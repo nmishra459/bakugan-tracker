@@ -1,0 +1,14 @@
+{
+  "description": "The BakuTech tab of your Bakugan Inventory sheet.",
+  "link": "https://docs.google.com/spreadsheets/d/1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw/edit",
+  "source": {
+    "args": {
+      "range": "BakuTech!A1:F",
+      "spreadsheetId": "1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw"
+    },
+    "connector": "Google Sheets",
+    "kind": "call",
+    "tool": "get_values"
+  },
+  "title": "BakuTech pieces"
+}

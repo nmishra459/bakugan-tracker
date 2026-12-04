@@ -1,0 +1,14 @@
+{
+  "description": "The Priced tab of your Bakugan Inventory sheet: pieces with your own values.",
+  "link": "https://docs.google.com/spreadsheets/d/1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw/edit",
+  "source": {
+    "args": {
+      "range": "Priced!A1:F",
+      "spreadsheetId": "1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw"
+    },
+    "connector": "Google Sheets",
+    "kind": "call",
+    "tool": "get_values"
+  },
+  "title": "Priced pieces"
+}

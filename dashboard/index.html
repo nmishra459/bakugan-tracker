@@ -1,0 +1,990 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+/* VOICE everyday collector's showcase, sleek and lively
+   IDEA a night-lit battle arena: every ball glowing in its attribute colour
+   PICTURE balls dropping into a packed display case, then a live force swarm of every price
+   COLOUR near-black blue ground, cool white ink, six attribute colours as glowing light
+   TYPE Russo One (chunky, angular) for the title, headings and big numbers; Chakra Petch for the rest
+   LAYOUT title and figures across the top, then full-width case, attribute champions, swarm, two-column bands */
+@font-face{font-family:'BK Russo';src:url('/_blob/81910ff01c91b5362bfdbc311ad9c3b9') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'BK Chakra';src:url('/_blob/c71a49f2f5423c318c33e18fce13f47f') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'BK Chakra';src:url('/_blob/b3a4a50eec043bbeb0c72bdeda0c6854') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'BK Chakra';src:url('/_blob/2c96a1661ba96709d9a3858b19440e50') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+#dash-root{--dash-gutter:0}
+.bk{--bg:#070a12;--panel:#0d1320;--panel2:#111a2b;--line:rgba(160,180,220,.12);--fg:#e8edf6;--mut:#8b96ab;--py:#ff5a3d;--aq:#3b8cff;--dk:#9b6bff;--ha:#ffc425;--su:#d08a3e;--ve:#2fd07a;--sp:#9aa3b2;
+  --ease:cubic-bezier(.2,.8,.2,1);background:radial-gradient(1200px 500px at 85% -10%,rgba(59,140,255,.16),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(155,107,255,.12),transparent 60%),var(--bg);
+  color:var(--fg);font-family:'BK Chakra',system-ui,sans-serif;padding:clamp(20px,4vw,52px) max(5vw,16px) clamp(28px,5vw,64px);overflow:hidden}
+.bk *{box-sizing:border-box}
+.bk-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.bk-title{font-family:'BK Russo',Georgia,serif;font-weight:400;font-size:clamp(38px,6vw,72px);line-height:1;letter-spacing:.01em;text-transform:uppercase;font-style:italic;margin:0;background:linear-gradient(100deg,#fff 30%,#9cc4ff 60%,#c7a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bk-lede{font-size:17px;line-height:1.55;margin:16px 0 0;max-width:56ch;color:#c4cddd}
+.bk-lede b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:24px}
+.bk-kpi{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden}
+.bk-kpi::after{content:"";position:absolute;inset:auto -30% -60% auto;width:120px;height:120px;border-radius:50%;background:var(--g,var(--aq));filter:blur(40px);opacity:.28}
+.bk-kpi .l{font-size:13px;color:var(--mut)}
+.bk-kpi .v{font-family:'BK Russo',Georgia,serif;font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-variant-numeric:tabular-nums;margin-top:6px;color:#fff;white-space:nowrap}
+.bk-kpi .s{font-size:13px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-ballc{width:100%;height:100%;border-radius:50%;position:relative;background:radial-gradient(circle at 32% 28%,#fff 0 6%,color-mix(in srgb,var(--c) 55%,#fff) 14%,var(--c) 48%,color-mix(in srgb,var(--c) 45%,#000) 100%);box-shadow:0 0 24px color-mix(in srgb,var(--c) 70%,transparent),0 0 60px color-mix(in srgb,var(--c) 35%,transparent)}
+.bk-sec{margin-top:clamp(24px,4vw,44px)}
+.bk-card{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.4vw,26px);min-width:0;position:relative}
+.bk-card h2{font-family:'BK Russo',system-ui,sans-serif;font-size:22px;font-weight:400;letter-spacing:.01em;margin:0 0 4px;color:#fff;line-height:1.2}
+.bk-card .sub{font-size:14px;color:var(--mut);margin:0 0 16px;line-height:1.45}
+.bk-card .sub b{color:#fff;font-variant-numeric:tabular-nums}
+.bk-champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.bk-champ{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:18px;padding:16px;background:radial-gradient(140% 70% at 0% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 60%),rgba(0,0,0,.22);min-width:0;transition:transform .3s var(--ease),border-color .3s,box-shadow .3s}
+.bk-champ:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 14px 40px -14px color-mix(in srgb,var(--c) 60%,transparent)}
+.bk-champ header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.bk-champ .orb{width:60px;height:60px;flex:none}
+.bk-champ h3{margin:0;font-family:'BK Russo',system-ui,sans-serif;font-size:20px;font-weight:400;text-transform:uppercase;letter-spacing:.06em;color:var(--c);line-height:1.1}
+.bk-champ .tot{font-size:13px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
+.bk-champ .tot b{color:#fff}
+.bk-champ ol{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.bk-champ li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:3px 8px;align-items:baseline;font-size:14px}
+.bk-champ li .rk{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.bk-champ li .nm{color:#fff;line-height:1.3;overflow-wrap:anywhere}
+.bk-champ li .nm small{display:block;color:var(--mut);font-size:12px}
+.bk-champ li .pr{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.bk-champ li .bk-bar{grid-column:2/4;height:5px}
+.bk-fig{position:relative;min-height:380px}
+.bk-fig svg{display:block;width:100%;overflow:visible}
+.bk-swarm{min-height:300px}
+.bk-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:13px;color:var(--mut)}
+.bk-legend span{display:inline-flex;align-items:center;gap:7px}
+.bk-legend i{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:clamp(16px,2vw,24px)}
+.bk-attr{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:18px;align-items:center}
+.bk-donut{position:relative;aspect-ratio:1;width:100%;max-width:240px;margin:0 auto}
+.bk-donut svg{width:100%;height:100%}
+.bk-dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.bk-dc .v{font-family:'BK Russo',Georgia,serif;font-size:26px;color:#fff;font-variant-numeric:tabular-nums}
+.bk-dc .l{font-size:12px;color:var(--mut)}
+.bk-rows{display:grid;gap:9px}
+.bk-row{display:grid;grid-template-columns:20px minmax(70px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bk-row .dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 10px var(--c);background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 45%,color-mix(in srgb,var(--c) 45%,#000))}
+.bk-row .n{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;text-align:right}
+.bk-row .n b{color:#fff;font-weight:600}
+.bk-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+.bk-bar>i{display:block;height:100%;border-radius:6px;transition:width 1.1s var(--ease)}
+.bk-tier{display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr) auto;gap:5px 10px;align-items:center;font-size:14px;margin-bottom:12px}
+.bk-tier .n{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;text-align:right}
+.bk-key{display:flex;gap:18px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.bk-key i{display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:6px;vertical-align:middle}
+.bk-tl{display:grid;gap:8px}
+.bk-tlrow{display:grid;grid-template-columns:92px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.18)}
+.bk-tlbadge{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;color:#0b0f18;text-align:center;position:relative}
+.bk-tlbadge .L{font-family:'BK Russo',Georgia,serif;font-size:40px;line-height:1}
+.bk-tlbadge .r{font-size:12px;font-weight:700;margin-top:4px;white-space:nowrap}
+.bk-tlbadge .c{font-size:12px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-content:flex-start}
+.bk-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:rgba(255,255,255,.04);white-space:nowrap;max-width:100%;transition:transform .2s var(--ease),border-color .2s,background .2s}
+.bk-chip:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
+.bk-chip .dot{width:20px;height:20px;border-radius:50%;flex:none;position:relative;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 46%,color-mix(in srgb,var(--c) 40%,#000));box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent)}
+.bk-chip .dot.clear{opacity:.6}
+.bk-chip .dot.gold{--c:#e8b93a;background:radial-gradient(circle at 35% 30%,#fff 0 8%,#ffe38a 30%,#c9971c 60%,#6e4c08)}
+.bk-chip span{overflow:hidden;text-overflow:ellipsis}
+.bk-chip b{font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+.bk-more{font:inherit;font-size:13px;border:1px dashed rgba(255,255,255,.25);border-radius:999px;background:none;color:var(--mut);padding:4px 12px;cursor:pointer;min-height:30px}
+.bk-more:hover{color:#fff;border-color:#fff}
+.bk-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.bk-piece{border:1px solid var(--line);border-radius:16px;padding:14px 12px 12px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--c) 18%,transparent),transparent 70%),rgba(0,0,0,.2);transition:transform .3s var(--ease),border-color .3s,box-shadow .3s}
+.bk-piece:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 14px 40px -12px color-mix(in srgb,var(--c) 60%,transparent)}
+.bk-piece .orb{width:84px;height:84px;margin:4px auto 12px}
+.bk-ballc.clear{opacity:.62}
+.bk-ballc.gold{--c:#e8b93a;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#fff0b0 15%,#e0b43a 46%,#6e4c08 100%)}
+.bk-ballc.rainbow{--c:#ff7ad9;background:radial-gradient(circle at 32% 26%,#fff 0 5%,transparent 20%),conic-gradient(from 30deg,#ff4d6d,#ffb703,#3bd16f,#3a86ff,#9b5de5,#ff4d6d);box-shadow:0 0 30px rgba(255,120,200,.5)}
+.bk-ballc.steel{--c:#9fb6d6;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#e8eef7 15%,#7f93b0 50%,#2a3446 100%)}
+.bk-ballc.bronze{--c:#d08a4a;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#f5d0a8 15%,#b8743c 50%,#4a2810 100%)}
+.bk-piece .rk{font-size:12px;color:var(--mut);letter-spacing:.02em}
+.bk-piece .nm{font-weight:600;font-size:14px;line-height:1.25;color:#fff;margin-top:2px}
+.bk-piece .ft{font-size:12px;color:var(--mut);min-height:1.3em;margin-top:2px}
+.bk-piece .pr{font-family:'BK Russo',Georgia,serif;font-size:26px;font-variant-numeric:tabular-nums;margin-top:4px;color:#fff}
+.bk-mold{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bk-mold:last-child{border-bottom:0}
+.bk-dots{display:flex;flex-wrap:wrap;gap:4px}
+.bk-dots i{width:14px;height:14px;border-radius:50%;display:block;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 46%,color-mix(in srgb,var(--c) 40%,#000));box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
+.bk-mold .n{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.bk-mold .n span{color:var(--mut);font-size:12px;display:block}
+.bk-tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.bk-tools input,.bk .dash-select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background-color:rgba(255,255,255,.05);color:var(--fg);min-width:min(100%,240px)}
+.bk-scroll{overflow:auto;max-height:560px;border-radius:12px;border:1px solid var(--line)}
+.bk-table{width:100%;border-collapse:collapse;font-size:14px}
+.bk-table th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0f1726}
+.bk-table td{padding:7px 10px;border-bottom:1px solid var(--line)}
+.bk-table tbody tr:hover{background:rgba(255,255,255,.04)}
+.bk-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk-table .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 6px currentColor}
+.bk-tip{position:absolute;pointer-events:none;background:rgba(10,15,26,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.5);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.4;max-width:230px;z-index:5;color:#fff;backdrop-filter:blur(6px)}
+.bk-tip .t2{color:var(--mut)}
+.bk-fig text{paint-order:stroke;stroke:#0d1320;stroke-width:4px;stroke-linejoin:round}
+.bk-note{font-size:14px;color:var(--mut);margin:14px 0 0}
+.bk-note b{color:#ffc425}
+.bk-foot{margin-top:28px;font-size:13px;color:var(--mut)}
+@keyframes bkhue{from{filter:hue-rotate(0deg) saturate(1.3)}to{filter:hue-rotate(360deg) saturate(1.3)}}
+@keyframes bkfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes bkpop{from{opacity:0;transform:scale(.4) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bkpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+@media (prefers-reduced-motion:no-preference){
+  .bk-piece .orb,.bk-champ .orb{animation:bkfloat 3.6s ease-in-out infinite;animation-delay:var(--fd,0s)}
+  .bk-ballc.rainbow,.bk-chip .dot.rainbow{animation:bkhue 5s linear infinite}
+  .bk-pop .bk-chip,.bk-pop .bk-dots i,.bk-pop .bk-piece,.bk-pop .bk-champ{animation:bkpop .55s var(--ease) backwards;animation-delay:var(--d,0s)}
+}
+@media (max-width:600px){.bk-attr{grid-template-columns:minmax(0,1fr)}.bk-tlrow{grid-template-columns:66px minmax(0,1fr)}.bk-tlbadge .L{font-size:30px}.bk-mold{grid-template-columns:minmax(92px,120px) minmax(0,1fr) auto}.bk-row{grid-template-columns:16px minmax(64px,auto) minmax(0,1fr) auto}}
+
+.bk{position:relative}
+.bk-btn{font:inherit;font-family:'BK Russo',system-ui,sans-serif;font-size:15px;letter-spacing:.04em;text-transform:uppercase;padding:10px 18px;min-height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c,#ffc425) 60%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--c,#ffc425) 30%,#1a2335),color-mix(in srgb,var(--c,#ffc425) 12%,#0d1320));color:#fff;cursor:pointer;transition:transform .15s var(--ease),box-shadow .2s}
+.bk-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px -8px color-mix(in srgb,var(--c,#ffc425) 70%,transparent)}
+.bk-btn:active{transform:translateY(1px)}
+.bk-btn.ghost{background:rgba(255,255,255,.05);border-color:var(--line)}
+.bk-btn.go{--c:#ff5a3d}
+.bk-orbx{flex:none;position:relative}
+.bk-tc-tier{font-family:'BK Russo',system-ui,sans-serif;display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:#fff;color:#0d1320;font-size:17px}
+/* spotlight */
+.bk-spot{margin-top:18px;border:1px solid color-mix(in srgb,var(--c,#9cc4ff) 45%,transparent);border-radius:18px;padding:14px 16px;background:radial-gradient(120% 140% at 0% 50%,color-mix(in srgb,var(--c,#9cc4ff) 22%,transparent),transparent 65%),rgba(0,0,0,.25);position:relative;overflow:hidden}
+.bk-spot-l{font-family:'BK Russo',system-ui,sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffc425;margin-bottom:8px}
+.bk-spot-body{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:72px}
+.bk-spot-info{flex:1 1 180px;min-width:0}
+.bk-spot-name{font-family:'BK Russo',system-ui,sans-serif;font-size:clamp(22px,3vw,30px);line-height:1.1;color:#fff}
+.bk-spot-sub{font-size:14px;color:var(--mut);margin-top:3px}
+.bk-spot-val{display:flex;align-items:center;gap:10px}
+.bk-spot-val b{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:30px;color:#fff;font-variant-numeric:tabular-nums}
+/* clickable pieces */
+.bk-piece,.bk-chip,.bk-champ li,.bk-table tbody tr{cursor:pointer}
+.bk-champ li:hover .nm{color:var(--c)}
+/* piece card */
+.bk-cv{position:absolute;inset:0;z-index:20;pointer-events:none}
+.bk-cv.open{pointer-events:auto}
+.bk-cv-back{position:absolute;inset:0;background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
+.bk-tc{position:absolute;left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 32px));border-radius:22px;padding:18px 18px 16px;text-align:center;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 38%,#141c2c),#0b111d 55%,color-mix(in srgb,var(--c) 18%,#0b111d));
+  border:2px solid color-mix(in srgb,var(--c) 70%,#fff 10%);box-shadow:0 0 0 5px rgba(0,0,0,.35),0 0 50px -6px color-mix(in srgb,var(--c) 70%,transparent),0 30px 60px rgba(0,0,0,.6)}
+.bk-tc::before{content:"";position:absolute;inset:8px;border-radius:15px;border:1px dashed color-mix(in srgb,var(--c) 45%,transparent);pointer-events:none}
+.bk-tc-x{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:1}
+.bk-tc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:44px}
+.bk-tc-attr{font-family:'BK Russo',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.12em;font-size:14px;color:var(--c)}
+.bk-tc-stage{display:grid;place-items:center;height:160px;margin:6px 0 4px;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 35%,transparent),transparent)}
+.bk-tc-name{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:26px;line-height:1.1;margin:0}
+.bk-tc-sub{font-size:13px;color:#b9c3d6;margin-top:4px}
+.bk-tc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 12px;text-align:left}
+.bk-tc-stat{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
+.bk-tc-stat .l,.bk-tc-vers .l{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.bk-tc-stat .v{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+.bk-tc-vers{margin-bottom:14px}
+.bk-tc-dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.bk-tc-dots i{width:20px;height:20px;border-radius:50%;border:2px solid var(--c);opacity:.35}
+.bk-tc-dots i.on{background:var(--c);opacity:1;box-shadow:0 0 10px var(--c)}
+.bk-tc .bk-btn{width:100%}
+.bk:has(#brawl[hidden]) .bk-tc .bk-btn{display:none}
+.bk-tc-price{display:inline-block;margin-top:10px;font-size:12px;color:var(--mut);text-decoration:underline;text-decoration-color:rgba(139,150,171,.4);text-underline-offset:3px;padding:6px 4px}
+.bk-tc-price:hover{color:#fff;text-decoration-color:#fff}
+/* brawl */
+.bk-arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:260px;padding:8px 0 16px;position:relative}
+.bk-vs{font-family:'BK Russo',system-ui,sans-serif;font-style:italic;font-size:clamp(30px,5vw,54px);color:#ffc425;text-shadow:0 0 24px rgba(255,196,37,.6),3px 3px 0 #9a2b12;transition:opacity .3s,transform .3s}
+.bk-fighter{text-align:center;padding:12px 8px;border-radius:18px;position:relative;transition:transform .4s var(--ease),filter .4s,opacity .4s;background:radial-gradient(80% 60% at 50% 30%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%)}
+.bk-fball{margin:0 auto 10px;cursor:pointer}
+.bk-fname{font-family:'BK Russo',system-ui,sans-serif;font-size:clamp(16px,2.4vw,22px);line-height:1.15;color:#fff;overflow-wrap:anywhere}
+.bk-fsub{font-size:12px;color:var(--mut);margin-top:3px;min-height:1.3em}
+.bk-fval{font-family:'BK Russo',system-ui,sans-serif;font-size:clamp(26px,4vw,38px);margin-top:6px;color:#fff;font-variant-numeric:tabular-nums}
+.bk-fval b{font-weight:400}
+.bk-fbadge{font-family:'BK Russo',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;font-size:13px;min-height:20px;color:var(--mut)}
+.bk-fighter.win .bk-fbadge{color:#ffc425;font-size:18px;text-shadow:0 0 14px rgba(255,196,37,.7)}
+.bk-fighter.win{transform:scale(1.06)}
+.bk-fighter.win .bk-orbx{filter:drop-shadow(0 0 22px var(--c))}
+.bk-fighter.lose{filter:grayscale(.85) brightness(.7);opacity:.75}
+.bk-fighter.lose .bk-orbx{transform:rotate(-24deg) translateY(10px)}
+.bk-fighter .bk-orbx{transition:transform .5s var(--ease),filter .5s}
+.bk-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+@media (max-width:520px){.bk-arena{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:2px}.bk-fighter .bk-orbx{width:76px!important;height:76px!important}.bk-tc-stats{grid-template-columns:1fr 1fr}}
+@keyframes bkcharge-a{0%{transform:translateX(0)}55%{transform:translateX(70%) rotate(540deg)}62%{transform:translateX(52%) rotate(520deg)}70%{transform:translateX(64%) rotate(530deg)}100%{transform:translateX(0) rotate(720deg)}}
+@keyframes bkcharge-b{0%{transform:translateX(0)}55%{transform:translateX(-70%) rotate(-540deg)}62%{transform:translateX(-52%) rotate(-520deg)}70%{transform:translateX(-64%) rotate(-530deg)}100%{transform:translateX(0) rotate(-720deg)}}
+@keyframes bkflash{0%,50%{opacity:0;transform:scale(.3)}58%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(2)}}
+@keyframes bkopen{0%{transform:scale(.2) rotate(-540deg);opacity:0}70%{transform:scale(1.12) rotate(10deg);opacity:1}100%{transform:none}}
+@keyframes bkcardin{from{opacity:0;transform:translateX(-50%) translateY(24px) scale(.94)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes bkrise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .bk-arena.phase-clash .side-a .bk-orbx{animation:bkcharge-a 1.5s cubic-bezier(.5,0,.3,1)}
+  .bk-arena.phase-clash .side-b .bk-orbx{animation:bkcharge-b 1.5s cubic-bezier(.5,0,.3,1)}
+  .bk-arena.phase-clash .bk-vs{animation:bkflash 1.5s ease-out}
+  .bk-arena.phase-done .bk-fval b,.bk-arena.phase-done .bk-fbadge{animation:bkrise .45s var(--ease) backwards}
+  .bk-tc.fresh{animation:bkcardin .35s var(--ease)}
+  .bk-tc.fresh .bk-orbx{animation:bkopen .8s cubic-bezier(.2,.9,.3,1.2)}
+  .bk-tc.fresh .bk-tc-stat,.bk-tc.fresh .bk-tc-vers,.bk-tc.fresh .bk-btn{animation:bkrise .4s var(--ease) backwards;animation-delay:.35s}
+  .bk-spot .bk-orbx{animation:bkfloat 3.6s ease-in-out infinite}
+}
+</style>
+
+<div class="bk">
+  <header class="bk-hero" id="overview">
+    <div>
+      <h1 class="bk-title">Bakugan Collection</h1>
+      <p class="bk-lede"><b data-draw="sPieces" data-source="summary" data-field="pieces" data-row="0" class="dash-skeleton">—</b> pieces worth <b data-draw="sValue" data-source="summary" data-field="value" data-row="0" class="dash-skeleton">—</b>. The 10 most valuable pieces hold <b data-draw="sTop10" data-source="summary" data-field="top10Share" data-row="0" class="dash-skeleton">—</b> of that value, led by <b data-draw="sTopName" data-source="summary" data-field="topName" data-row="0" class="dash-skeleton">—</b>.</p>
+      <div class="bk-kpis" id="figures">
+        <div class="bk-kpi" style="--g:var(--aq)"><div class="l">Collection value</div><div class="v" data-draw="kValue" data-source="summary" data-field="value" data-row="0" data-fetchpriority="high">—</div><div class="s">All inventory tabs</div></div>
+        <div class="bk-kpi" style="--g:var(--dk)"><div class="l">Pieces</div><div class="v" data-draw="kPieces" data-source="summary" data-field="pieces" data-row="0">—</div><div class="s"><span data-draw="kMolds" data-source="summary" data-field="molds" data-row="0">—</span> different molds</div></div>
+        <div class="bk-kpi" style="--g:var(--ve)"><div class="l">Average piece</div><div class="v" data-draw="kAvg" data-source="summary" data-field="avg" data-row="0">—</div><div class="s">Median <span data-draw="kMedian" data-source="summary" data-field="median" data-row="0">—</span></div></div>
+        <div class="bk-kpi" style="--g:var(--py)"><div class="l">Most valuable</div><div class="v" data-draw="kTopValue" data-source="summary" data-field="topValue" data-row="0">—</div><div class="s" data-draw="kTopName" data-source="summary" data-field="topName" data-row="0">—</div></div>
+      </div>
+      <div class="bk-spot" id="spotlight" hidden>
+        <div class="bk-spot-l">Bakugan of the day</div>
+        <div class="bk-spot-body dash-skeleton" data-draw="spotlight" data-source="all facts"></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="bk-card bk-sec" id="display-case">
+    <h2>Every piece in one display case</h2>
+    <p class="sub">Each ball is one piece, sized by value and grouped by attribute. Point at a ball to see the piece, tap it to open its card.</p>
+    <div class="bk-fig" data-draw="field" data-source="all" role="img" aria-label="Packed balls of every piece, grouped by attribute and sized by value"></div>
+    <div class="bk-legend">
+      <span style="color:var(--py)"><i style="background:var(--py)"></i>Pyrus</span><span style="color:var(--aq)"><i style="background:var(--aq)"></i>Aquos</span><span style="color:var(--dk)"><i style="background:var(--dk)"></i>Darkus</span><span style="color:var(--ha)"><i style="background:var(--ha)"></i>Haos</span><span style="color:var(--su)"><i style="background:var(--su)"></i>Subterra</span><span style="color:var(--ve)"><i style="background:var(--ve)"></i>Ventus</span><span style="color:var(--sp)"><i style="background:var(--sp)"></i>Split or unlisted</span><span style="color:#e8b93a"><i style="background:linear-gradient(135deg,#fff3b0,#c9971c)"></i>BakuGold</span>
+    </div>
+  </section>
+
+  <section class="bk-card bk-sec" id="attribute-champions">
+    <h2>Attribute champions</h2>
+    <p class="sub">The five most valuable pieces in each attribute, with what the whole attribute is worth</p>
+    <div class="bk-champs" data-draw="champs" data-source="attrTop byAttribute"></div>
+  </section>
+
+  <section class="bk-card bk-sec" id="price-swarm">
+    <h2>Every price, side by side</h2>
+    <p class="sub">One ball per piece, placed by price on a log scale so the cheap pieces don't pile up. The dashed line is the median piece.</p>
+    <div class="bk-fig bk-swarm" data-draw="swarm" data-source="all summary" role="img" aria-label="Swarm chart of every piece placed by its price"></div>
+  </section>
+
+  <div class="bk-grid bk-sec">
+    <section class="bk-card" id="attributes">
+      <h2>Value by attribute</h2>
+      <p class="sub">Share of the collection's value, with piece counts</p>
+      <div class="bk-attr">
+        <div class="bk-donut" data-draw="donut" data-source="byAttribute summary" role="img" aria-label="Donut of collection value by attribute"></div>
+        <div class="bk-rows" data-draw="attrs" data-source="byAttribute"></div>
+      </div>
+    </section>
+    <section class="bk-card" id="tiers">
+      <h2>Where the value sits</h2>
+      <p class="sub">Pieces under $25 are <b data-draw="lowPieces" data-source="summary" data-field="lowPieceShare" data-row="0">—</b> of the collection but <b data-draw="lowValue" data-source="summary" data-field="lowValueShare" data-row="0">—</b> of its value.</p>
+      <div class="bk-key"><span><i style="background:#8b96ab"></i>Share of pieces</span><span><i style="background:var(--aq)"></i>Share of value</span></div>
+      <div data-draw="tiers" data-source="tiers"></div>
+    </section>
+  </div>
+
+  <section class="bk-card bk-sec" id="tier-list">
+    <h2>Tier list by price</h2>
+    <div class="bk-tl" data-draw="tierlist" data-source="tierList all"></div>
+  </section>
+
+  <section class="bk-card bk-sec" id="top-shelf">
+    <h2>Top shelf</h2>
+    <p class="sub">The 12 most valuable pieces</p>
+    <div class="bk-shelf" data-draw="shelf" data-source="top"></div>
+  </section>
+
+  <section class="bk-card bk-sec" id="brawl" hidden>
+    <h2>Brawl</h2>
+    <p class="sub">Two pieces face off and the more valuable one wins. Roll random fighters, or open any piece's card and send it into the arena.</p>
+    <div class="bk-arena" data-draw="brawl" data-source="all"></div>
+    <div class="bk-btns"><button type="button" class="bk-btn ghost" data-brawl="random">Random fighters</button><button type="button" class="bk-btn go" data-brawl="fight">Brawl!</button></div>
+  </section>
+
+  <div class="bk-grid bk-sec">
+    <section class="bk-card" id="molds">
+      <h2>Most-collected molds</h2>
+      <p class="sub">One ball per copy, coloured by attribute</p>
+      <div data-draw="molds" data-source="molds"></div>
+    </section>
+  </div>
+
+  <section class="bk-card bk-sec" id="all-pieces">
+    <h2>All pieces</h2>
+    <p class="sub">Search or filter the full list</p>
+    <div class="bk-tools">
+      <input id="bk-q" type="search" placeholder="Search name, finish or notes" aria-label="Search pieces">
+      <select id="bk-attr" class="dash-select" aria-label="Attribute">
+        <option value="">All attributes</option><option>Pyrus</option><option>Aquos</option><option>Darkus</option><option>Haos</option><option>Subterra</option><option>Ventus</option><option value="Other">Split or unlisted</option>
+      </select>
+    </div>
+    <div class="bk-scroll">
+      <table class="bk-table" data-source="all" data-row-key="id">
+        <thead><tr><th data-field="bakugan">Bakugan</th><th data-field="attribute">Attribute</th><th data-field="finish">Finish</th><th data-field="notes">Notes</th><th data-field="value" class="num">Value</th><th data-field="tab">Tab</th></tr></thead>
+        <tbody data-draw="table"></tbody>
+      </table>
+    </div>
+    <p class="bk-note" id="unid-note" hidden>Still to identify: <b data-draw="unid" data-source="all">—</b></p>
+  </section>
+  <p class="bk-foot">Read live from the Bakugan Inventory Google Sheet: the Priced, B1 and BakuTech tabs. Tap any ball, card or row to open that piece.</p>
+  <div class="bk-cv" data-draw="cardview" data-source="all facts"></div>
+</div>
+
+<script>
+{
+  const load = ({answer}) => {
+    const v = (answer && (answer.values || (answer.content && answer.content.values))) || [];
+    const num = (x) => { if (x === undefined || x === null || String(x).trim() === '') return null; const n = Number(String(x).replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : null; };
+    const rows = v.slice(1).filter((r) => r && r[1] && String(r[1]).trim()).map((r) => ({
+      num: num(r[0]), bakugan: String(r[1]).trim(), attribute: String(r[2] || '').trim(),
+      finish: String(r[3] || '').trim(), notes: String(r[4] || '').trim(), value: num(r[5])
+    }));
+    return {columns: ['num', 'bakugan', 'attribute', 'finish', 'notes', 'value'], rows};
+  };
+  const desc = 'Reads the tab as one row per piece, skipping blank rows and turning "$1,234" into 1234.';
+  ['priced', 'b1', 'bakutech'].forEach((id) => dash.loader(id, {description: desc, fn: load}));
+
+  dash.calc('all', {title: 'Every piece', description: 'The Priced, B1 and BakuTech tabs stacked, with a grouped attribute.',
+    inputs: ['priced', 'b1', 'bakutech'],
+    fn: (priced, b1, bakutech) => {
+      const six = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+      const tag = (rows, tab) => rows.map((r) => ({...r, tab, id: tab + '-' + (r.num ?? r.bakugan),
+        group: six.includes(r.attribute) ? r.attribute : (r.attribute.includes('/') ? 'Split' : 'Unlisted')}));
+      return [...tag(priced, 'Priced'), ...tag(b1, 'B1'), ...tag(bakutech, 'BakuTech')];
+    }});
+
+  dash.calc('summary', {title: 'Collection totals', description: 'Totals, average, median and how concentrated the value is.',
+    inputs: ['all'],
+    fn: (all) => {
+      const vals = all.map((r) => r.value).filter((v) => v != null).sort((a, b) => b - a);
+      const value = vals.reduce((s, v) => s + v, 0);
+      const top = all.filter((r) => r.value != null).sort((a, b) => b.value - a.value)[0] || {};
+      const low = all.filter((r) => r.value != null && r.value < 25);
+      const mid = vals.length ? (vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2) : null;
+      return [{pieces: all.length, value, avg: vals.length ? value / vals.length : null, median: mid,
+        molds: new Set(all.map((r) => r.bakugan.replace(/\?$/, ''))).size,
+        top10Share: value ? vals.slice(0, 10).reduce((s, v) => s + v, 0) / value : null,
+        topName: top.bakugan ? (top.attribute ? top.attribute + ' ' : '') + top.bakugan : null, topValue: top.value ?? null,
+        lowPieceShare: all.length ? low.length / all.length : null,
+        lowValueShare: value ? low.reduce((s, r) => s + r.value, 0) / value : null}];
+    }});
+
+  dash.calc('byAttribute', {title: 'Value by attribute', inputs: ['all'],
+    fn: (all) => {
+      const order = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Split', 'Unlisted'];
+      const total = all.reduce((s, r) => s + (r.value || 0), 0);
+      return order.map((a) => { const rs = all.filter((r) => r.group === a); const value = rs.reduce((s, r) => s + (r.value || 0), 0);
+        return {attribute: a, pieces: rs.length, value, share: total ? value / total : 0}; }).filter((r) => r.pieces > 0).sort((a, b) => b.value - a.value);
+    }});
+
+  dash.calc('tiers', {title: 'Value bands', description: 'Pieces and value in each price band.', inputs: ['all'],
+    fn: (all) => {
+      const bands = [[0, 10, 'Under $10'], [10, 25, '$10–24'], [25, 50, '$25–49'], [50, 100, '$50–99'], [100, 200, '$100–199'], [200, Infinity, '$200+']];
+      const rs = all.filter((r) => r.value != null); const tv = rs.reduce((s, r) => s + r.value, 0);
+      return bands.map(([lo, hi, tier]) => { const b = rs.filter((r) => r.value >= lo && r.value < hi); const value = b.reduce((s, r) => s + r.value, 0);
+        return {tier, pieces: b.length, value, pieceShare: rs.length ? b.length / rs.length : 0, valueShare: tv ? value / tv : 0}; });
+    }});
+
+  dash.calc('tierList', {title: 'Tier list', description: 'Pieces and value in each letter tier: S $200+, A $100–199, B $50–99, C $25–49, D $10–24, F under $10.', inputs: ['all'],
+    fn: (all) => {
+      const tiers = [['S', 200, Infinity], ['A', 100, 200], ['B', 50, 100], ['C', 25, 50], ['D', 10, 25], ['F', 0, 10]];
+      const rs = all.filter((r) => r.value != null);
+      return tiers.map(([tier, lo, hi]) => { const b = rs.filter((r) => r.value >= lo && r.value < hi);
+        return {tier, pieces: b.length, value: b.reduce((s, r) => s + r.value, 0)}; });
+    }});
+
+  dash.calc('attrTop', {title: 'Top pieces per attribute', description: 'The five most valuable pieces in each of the six attributes.', inputs: ['all'],
+    fn: (all) => ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].flatMap((a) => all.filter((r) => r.group === a && r.value != null)
+      .sort((x, y) => y.value - x.value || x.bakugan.localeCompare(y.bakugan)).slice(0, 5)
+      .map((r, i) => ({attribute: a, rank: i + 1, id: r.id, bakugan: r.bakugan, finish: r.finish, notes: r.notes, value: r.value})))});
+
+  dash.calc('top', {title: 'Top 12 pieces', inputs: ['all'],
+    fn: (all) => all.filter((r) => r.value != null).sort((a, b) => b.value - a.value || a.bakugan.localeCompare(b.bakugan)).slice(0, 12)});
+
+  dash.calc('molds', {title: 'Most-collected molds', description: 'Copies of each mold across all tabs.', inputs: ['all'],
+    fn: (all) => {
+      const m = d3.group(all, (r) => r.bakugan.replace(/\?$/, ''));
+      return [...m].map(([mold, rs]) => ({mold, copies: rs.length, value: rs.reduce((s, r) => s + (r.value || 0), 0), groups: rs.map((r) => r.group).join(',')}))
+        .sort((a, b) => b.copies - a.copies || b.value - a.value).slice(0, 10);
+    }});
+}
+</script>
+
+<script>
+{
+  const money = d3.format('$,.0f'), pct = d3.format('.0%'), int = d3.format(',');
+  const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
+  const C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a', Split: '#9aa3b2', Unlisted: '#b4bcc9', Other: '#9aa3b2'};
+  const kind = (r) => {
+    const f = ((r.finish || '') + ' ' + (r.notes || '')).toLowerCase();
+    if (f.includes('gold')) return 'gold'; if (f.includes('rainbow')) return 'rainbow';
+    if (f.includes('bronze')) return 'bronze'; if (f.includes('diecast') || f.includes('steel')) return 'steel';
+    return 'a-' + r.group;
+  };
+  const clear = (r) => /translucent|clear|neon/i.test(r.finish || '');
+  const pearl = (r) => /pearl/i.test(r.finish || '');
+  // Armoured ball art: six panel layouts, chosen per mould, painted in each piece's attribute or finish.
+  const arcBand = (cx, cy, r1, r2, a0, a1) => {
+    const P = (r, a) => [(cx + r * Math.cos(a * Math.PI / 180)).toFixed(1), (cy + r * Math.sin(a * Math.PI / 180)).toFixed(1)].join(',');
+    return `M${P(r1, a0)} A${r1},${r1} 0 0 1 ${P(r1, a1)} L${P(r2, a1)} A${r2},${r2} 0 0 0 ${P(r2, a0)} Z`;
+  };
+  const VARIANTS = [
+    {c: [['a', arcBand(50, 40, 30, 25, 205, 335)], ['a', 'M38,34 L62,34 L57,61 L44,61 Z'], ['b', 'M27,72 L34,62 L44,59 L56,59 L66,62 L73,72 L69,80 L31,80 Z'], ['l', 'M41,80 L44,100 M59,80 L56,100']],
+     s: [['a', 'M16,25 L22,20 L26,39 L39,49 L43,62 L37,62 L33,54 L20,45 Z'], ['a', 'M3,48 L8,47 L13,62 L9,66 Z'], ['l', 'M14,10 L38,34 M0,42 L20,46 M10,64 L30,66 L27,72 M30,66 L34,62']]},
+    {c: [['a', 'M14,44 L86,44 L80,56 L56,56 L50,62 L44,56 L20,56 Z'], ['a', 'M45,2 L55,2 L53,38 L47,38 Z'], ['b', 'M38,70 L62,70 L56,86 L44,86 Z']],
+     s: [['a', 'M22,16 L32,10 L40,26 L30,34 Z'], ['l', 'M0,40 L14,44 M20,56 L24,70 L38,70 M24,70 L14,90 M44,86 L41,100']]},
+    {c: [['a', 'M22,18 L50,46 L78,18 L84,26 L50,60 L16,26 Z'], ['a', 'M44,64 L56,64 L54,74 L46,74 Z'], ['l', 'M50,74 L50,100 M50,0 L50,32']],
+     s: [['a', 'M5,44 L18,48 L16,58 L4,56 Z'], ['a', 'M8,62 L20,64 L18,72 L10,70 Z'], ['l', 'M28,6 L36,28 M22,60 L34,82 L30,100 M34,82 L46,74']]},
+    {c: [['a', arcBand(50, 50, 41, 33, 200, 340)], ['b', arcBand(50, 50, 41, 33, 25, 155)], ['a', 'M50,38 L61,52 L50,66 L39,52 Z']],
+     s: [['l', 'M0,52 L39,52 M14,26 L26,33 M14,78 L26,71 M30,84 L36,100']]},
+    {c: [['a', 'M40,50 A10,10 0 1 0 60,50 A10,10 0 1 0 40,50 Z'], ['l', 'M50,0 L50,40 M50,60 L50,100']],
+     s: [['a', 'M18,42 L9,12 L23,21 L35,38 Z'], ['b', 'M20,62 L40,58 L44,70 L26,79 Z'], ['l', 'M0,52 L40,50 M26,79 L22,100 M35,38 L42,44']]},
+    {c: [['a', 'M0,45 L100,45 L100,56 L0,56 Z'], ['l', 'M50,45 L50,56'], ['a', 'M40,6 L60,6 L56,26 L44,26 Z']],
+     s: [['a', 'M13,64 L26,62 L30,74 L19,79 Z'], ['l', 'M23,45 L21,56 M44,26 L30,45 M30,56 L40,82 L50,82 M40,82 L38,100 M44,6 L40,0']]}
+  ];
+  const hash = (t) => { let h = 7; for (const ch of String(t || '').replace(/\?$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const variantOf = (r) => VARIANTS[(r.variant != null ? r.variant : hash(r.bakugan || r.mold || r.group)) % VARIANTS.length];
+  const palette = (r, rb) => {
+    const k = kind(r);
+    const PAIRS = {Aquos: {b: '#2563c4', a: '#3cc49a'}, Pyrus: {b: '#c42a1c', a: '#ff8a1f'}, Darkus: {b: '#6b3fc4', a: '#120d18'},
+      Ventus: {b: '#1f9a55', a: '#f6f8f4'}, Subterra: {b: '#5b341a', a: '#c99a66'}, Haos: {b: '#f2f0e9', a: '#ffd21f'}};
+    const g = r.group || 'Other';
+    const base = PAIRS[g] || {b: d3.color(C[g] || C.Other).darker(.55).formatHex(), a: '#f6a821'};
+    // Special finishes keep the attribute's own colour and only change the trim, with a light tint on the shell.
+    const tint = (hex, t) => d3.color(d3.interpolateRgb(base.b, hex)(t)).formatHex();
+    if (k === 'gold') return {b: tint('#d4a017', .18), a: g === 'Haos' ? '#d99a0e' : '#f2c14a'};
+    if (k === 'bronze') return {b: tint('#9a5a2a', .18), a: '#d8955a'};
+    if (k === 'steel') return {b: tint('#8d99ab', .28), a: '#d9e1ec'};
+    if (k === 'rainbow') return {b: `url(#${rb})`, a: `url(#${rb}R)`};
+    return base;
+  };
+  const INK = '#1b100b';
+  const armorBody = (r, ids) => {
+    const v = variantOf(r), pl = palette(r, ids.rb);
+    const paint = (list) => list.map(([t, d]) => t === 'l'
+      ? `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`
+      : `<path d="${d}" fill="${t === 'a' ? pl.a : pl.b}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`).join('');
+    let s = `<g clip-path="url(#${ids.clip})"><circle cx="50" cy="50" r="48" fill="${pl.b}"/>${paint(v.c)}${paint(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>`;
+    if (pearl(r)) s += `<circle cx="50" cy="50" r="48" fill="#fff" opacity=".25"/>`;
+    s += `<circle cx="50" cy="50" r="48" fill="url(#${ids.shade})"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/>`;
+    return s;
+  };
+  const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
+  const uriCache = new Map();
+  const ballBg = (r) => {
+    const v = VARIANTS.indexOf(variantOf(r)), key = [v, kind(r), r.group, pearl(r)].join('|');
+    if (!uriCache.has(key)) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>${armorDefs('u')}<linearGradient id="urbR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59e"/><stop offset=".3" stop-color="#8ffcff"/><stop offset=".6" stop-color="#ff9cf3"/><stop offset="1" stop-color="#b6ff8a"/></linearGradient><linearGradient id="urb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".25" stop-color="#ffb703"/><stop offset=".5" stop-color="#3bd16f"/><stop offset=".75" stop-color="#3a86ff"/><stop offset="1" stop-color="#9b5de5"/></linearGradient></defs>${armorBody(r, {clip: 'uclip', shade: 'ushade', rb: 'urb'})}</svg>`;
+      uriCache.set(key, `center / 100% 100% no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+    }
+    return uriCache.get(key);
+  };
+  const defs = (p) => {
+    const rg = (id, a, b, c) => `<radialGradient id="${p}${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+    let s = Object.entries(C).map(([k, hex]) => { const c = d3.color(hex); return rg('a-' + k, c.brighter(1).formatHex(), hex, c.darker(1.6).formatHex()); }).join('');
+    s += rg('gold', '#fff0b0', '#e0b43a', '#6e4c08') + rg('bronze', '#f5d0a8', '#b8743c', '#4a2810') + rg('steel', '#eef3fa', '#8fa3bd', '#2a3446');
+    s += `<linearGradient id="${p}rainbowR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59e"/><stop offset=".3" stop-color="#8ffcff"/><stop offset=".6" stop-color="#ff9cf3"/><stop offset="1" stop-color="#b6ff8a"/></linearGradient>`;
+    s += `<linearGradient id="${p}rainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".25" stop-color="#ffb703"/><stop offset=".5" stop-color="#3bd16f"/><stop offset=".75" stop-color="#3a86ff"/><stop offset="1" stop-color="#9b5de5"/></linearGradient>`;
+    s += armorDefs(p);
+    s += `<filter id="${p}glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>`;
+    return `<defs>${s}</defs>`;
+  };
+  const ball = (p, r, cx, cy, rad) => {
+    if (rad < 3) return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${palette(r, p + 'rainbow').b}" stroke="${INK}" stroke-width=".5" opacity="${clear(r) ? .6 : 1}"/>`;
+    return `<g transform="translate(${cx},${cy}) scale(${rad / 50}) translate(-50,-50)" opacity="${clear(r) ? .6 : 1}">${armorBody(r, {clip: p + 'clip', shade: p + 'shade', rb: p + 'rainbow'})}</g>`;
+  };
+  const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') ? '' : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: C[r.group] || C.Other}; };
+  const openCard = (r, ev) => window.dispatchEvent(new CustomEvent('bk:open', {detail: {id: r.id, y: ev && ev.clientY != null ? ev.clientY : null}}));
+  window.bkOpen = openCard;
+
+  const one = (name, src, field, fmt, count) => dash.draw(name, {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data(src);
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0][field] : null;
+      d3.select(el).interrupt();
+      if (v == null) { el.textContent = '—'; return; }
+      if (count && motion && !st.p) {
+        st.p = true;
+        d3.select(el).transition().duration(1600).ease(d3.easeCubicOut)
+          .tween('text', () => { const i = d3.interpolateNumber(0, v); return (t) => { el.textContent = fmt(i(t)); }; })
+          .on('end interrupt', () => { el.textContent = fmt(v); });
+      } else { st.p = true; el.textContent = fmt(v); }
+    }
+  });
+  one('sPieces', 'summary', 'pieces', int); one('sValue', 'summary', 'value', money); one('sTop10', 'summary', 'top10Share', pct);
+  one('sTopName', 'summary', 'topName', String); one('kValue', 'summary', 'value', money, true); one('kPieces', 'summary', 'pieces', int, true);
+  one('kMolds', 'summary', 'molds', int); one('kAvg', 'summary', 'avg', money, true); one('kMedian', 'summary', 'median', money);
+  one('kTopValue', 'summary', 'topValue', money, true); one('kTopName', 'summary', 'topName', String);
+  one('lowPieces', 'summary', 'lowPieceShare', pct); one('lowValue', 'summary', 'lowValueShare', pct);
+
+  const failed = (el, d, msg) => { if (d.status === 'error') { el.textContent = msg; return true; } if (d.status !== 'ok') { el.textContent = '—'; return true; } return false; };
+  const tipFor = (el) => { const t = document.createElement('div'); t.className = 'bk-tip'; t.hidden = true; el.append(t); return t; };
+  const showTip = (el, tip, r, x, y) => {
+    tip.replaceChildren();
+    const a = document.createElement('div'); a.style.fontWeight = '600'; a.textContent = r.bakugan;
+    const b = document.createElement('div'); b.className = 't2'; b.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · ') || 'Standard';
+    const c = document.createElement('div'); c.textContent = (r.value == null ? 'No value' : money(r.value)) + ' · ' + r.tab + ' tab';
+    tip.append(a, b, c); tip.hidden = false;
+    tip.style.left = Math.max(0, Math.min(x + 14, el.clientWidth - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px';
+  };
+  const grow = (el, st) => {
+    const bars = el.querySelectorAll('.bk-bar>i');
+    if (motion && !st.p) { st.p = true; bars.forEach((b) => { b.style.width = '0%'; }); requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach((b, i) => { b.style.transitionDelay = (i * 70) + 'ms'; b.style.width = b.dataset.w; }))); }
+    else { st.p = true; bars.forEach((b) => { b.style.transition = 'none'; b.style.width = b.dataset.w; }); }
+  };
+
+  dash.draw('field', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('all');
+      if (failed(el, d, 'The pieces could not load.')) return;
+      const W = el.clientWidth || 600, H = Math.round(Math.max(380, Math.min(700, W * (W < 520 ? 1.05 : .6))));
+      const order = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Split', 'Unlisted'];
+      const kids = order.map((g) => ({name: g, children: d.data.filter((r) => r.group === g).map((r) => ({r}))})).filter((g) => g.children.length);
+      const root = d3.hierarchy({children: kids}).sum((n) => n.r ? Math.max(n.r.value || 0, 4) : 0).sort((a, b) => b.value - a.value);
+      d3.pack().size([W, H]).padding((n) => n.depth === 0 ? 12 : 1.4)(root);
+      const p = 'bkf';
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Every piece grouped by attribute and sized by value">${defs(p)}<g class="gp"></g><g class="lv"></g><g class="lb"></g></svg>`;
+      const svg = d3.select(el).select('svg'), tip = tipFor(el);
+      const anim = motion && !st.p && root.leaves().length > 0;
+      svg.select('.gp').selectAll('circle').data(root.children).join('circle')
+        .attr('cx', (g) => g.x).attr('cy', (g) => g.y).attr('r', (g) => anim ? 0 : g.r)
+        .attr('fill', (g) => C[g.data.name]).attr('fill-opacity', .06).attr('stroke', (g) => C[g.data.name]).attr('stroke-opacity', .4).attr('stroke-dasharray', '3 4')
+        .call((s) => { if (anim) s.transition().duration(900).ease(d3.easeCubicOut).attr('r', (g) => g.r); });
+      const leaves = root.leaves();
+      const lv = svg.select('.lv').selectAll('g').data(leaves).join('g').style('cursor', 'pointer').html((l) => ball(p, l.data.r, 0, 0, l.r));
+      if (anim) {
+        lv.attr('transform', (l) => `translate(${l.x},${-40 - Math.random() * 120}) scale(.5)`).attr('opacity', 0)
+          .transition().delay(() => 200 + Math.random() * 1100).duration(1200).ease(d3.easeBounceOut)
+          .attr('transform', (l) => `translate(${l.x},${l.y}) scale(1)`).attr('opacity', 1);
+      } else lv.attr('transform', (l) => `translate(${l.x},${l.y})`);
+      st.p = st.p || leaves.length > 0;
+      lv.on('pointerenter', function (ev, l) {
+        d3.select(this).raise().interrupt().attr('opacity', 1).transition().duration(220).ease(d3.easeBackOut).attr('transform', `translate(${l.x},${l.y}) scale(${Math.min(2.4, 1 + 12 / Math.max(l.r, 4))})`);
+        const b = el.getBoundingClientRect(); showTip(el, tip, l.data.r, ev.clientX - b.left, ev.clientY - b.top);
+      }).on('pointermove', (ev, l) => { const b = el.getBoundingClientRect(); showTip(el, tip, l.data.r, ev.clientX - b.left, ev.clientY - b.top); })
+        .on('pointerleave', function (ev, l) { tip.hidden = true; d3.select(this).transition().duration(260).attr('transform', `translate(${l.x},${l.y}) scale(1)`); })
+        .on('click', (ev, l) => { tip.hidden = true; openCard(l.data.r, ev); });
+      const lb = svg.select('.lb').selectAll('g').data(root.children).join('g').attr('opacity', anim ? 0 : 1);
+      lb.each(function (g) {
+        const tot = g.leaves().reduce((a, l) => a + (l.data.r.value || 0), 0), y = Math.max(18, g.y - g.r + 18);
+        d3.select(this).html(`<text x="${g.x}" y="${y}" text-anchor="middle" font-size="14" font-weight="700" fill="${C[g.data.name]}">${g.data.name}</text><text x="${g.x}" y="${y + 16}" text-anchor="middle" font-size="12" fill="#e8edf6">${money(tot)}</text>`);
+      });
+      if (anim) lb.transition().delay(1500).duration(600).attr('opacity', 1);
+    }
+  });
+
+  dash.draw('swarm', {
+    mount: () => ({p: false, sim: null}),
+    update: (el, st) => {
+      if (st.sim) st.sim.stop();
+      const d = dash.data('all'), sm = dash.data('summary');
+      if (failed(el, d, 'The prices could not load.')) return;
+      const rows = d.data.filter((r) => r.value != null && r.value > 0);
+      if (!rows.length) { el.textContent = '—'; return; }
+      const W = el.clientWidth || 600, narrow = W < 560, H = narrow ? 380 : 320, m = {l: 18, r: 18, t: 16, b: 34};
+      const lo = Math.max(1, d3.min(rows, (r) => r.value) * .8), hi = d3.max(rows, (r) => r.value) * 1.15;
+      const x = d3.scaleLog().domain([lo, hi]).range([m.l, W - m.r]);
+      const base = narrow ? 3.4 : 5, vmax = d3.max(rows, (r) => r.value);
+      const cy = (m.t + H - m.b) / 2, anim = motion && !st.p;
+      const nodes = rows.map((r) => ({r, rad: base * (.75 + .9 * Math.sqrt(r.value / vmax)), x: anim ? W / 2 + (Math.random() - .5) * 40 : x(r.value), y: anim ? cy + (Math.random() - .5) * 40 : cy}));
+      const ticks = [2, 5, 10, 25, 50, 100, 200, 400, 1000].filter((t) => t >= lo && t <= hi && (!narrow || [5, 25, 100, 400].includes(t)));
+      const med = sm.status === 'ok' && sm.data[0] ? sm.data[0].median : null;
+      const p = 'bks';
+      let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${defs(p)}`;
+      ticks.forEach((t) => { s += `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="rgba(160,180,220,.1)"/><text x="${x(t)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#8b96ab">${money(t)}</text>`; });
+      if (med) s += `<line x1="${x(med)}" x2="${x(med)}" y1="${m.t - 6}" y2="${H - m.b}" stroke="#ffc425" stroke-dasharray="4 4" stroke-opacity=".8"/><text x="${x(med) + 6}" y="${m.t + 6}" font-size="12" fill="#ffc425">median</text>`;
+      s += '<g class="nd"></g></svg>';
+      el.innerHTML = s;
+      const tip = tipFor(el);
+      const circ = d3.select(el).select('.nd').selectAll('g').data(nodes).join('g').style('cursor', 'pointer').html((n) => ball(p, n.r, 0, 0, n.rad))
+        .on('pointerenter pointermove', (ev, n) => { const b = el.getBoundingClientRect(); showTip(el, tip, n.r, ev.clientX - b.left, ev.clientY - b.top); })
+        .on('pointerleave', () => { tip.hidden = true; })
+        .on('click', (ev, n) => { tip.hidden = true; openCard(n.r, ev); });
+      const place = () => circ.attr('transform', (n) => `translate(${n.x},${Math.max(m.t + n.rad, Math.min(H - m.b - n.rad, n.y))})`);
+      const sim = d3.forceSimulation(nodes).force('x', d3.forceX((n) => x(n.r.value)).strength(.7)).force('y', d3.forceY(cy).strength(.07))
+        .force('c', d3.forceCollide((n) => n.rad + .7).iterations(2)).alphaDecay(anim ? .018 : .05);
+      if (anim) { st.p = true; sim.on('tick', place); }
+      else { sim.stop(); for (let i = 0; i < 260; i++) sim.tick(); place(); st.p = true; }
+      st.sim = sim;
+    },
+    unmount: (el, st) => { if (st && st.sim) st.sim.stop(); }
+  });
+
+  dash.draw('donut', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('byAttribute'), sm = dash.data('summary');
+      if (failed(el, d, 'Attribute totals could not load.')) return;
+      const S = 240, R = S / 2 - 6, arc = d3.arc().innerRadius(R * .64).outerRadius(R).cornerRadius(4).padAngle(.012);
+      const pie = d3.pie().sort(null).value((r) => r.value)(d.data);
+      el.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><g transform="translate(${S / 2},${S / 2})"></g></svg>`;
+      const g = d3.select(el).select('g');
+      const paths = g.selectAll('path').data(pie).join('path').attr('fill', (a) => C[a.data.attribute]).style('filter', (a) => `drop-shadow(0 0 6px ${C[a.data.attribute]}88)`);
+      if (motion && !st.p) {
+        paths.attr('d', (a) => arc({...a, endAngle: a.startAngle})).transition().delay((a, i) => 150 + i * 120).duration(900).ease(d3.easeCubicOut)
+          .attrTween('d', (a) => { const i = d3.interpolate(a.startAngle, a.endAngle); return (t) => arc({...a, endAngle: i(t)}); });
+      } else paths.attr('d', arc);
+      st.p = true;
+      const c = document.createElement('div'); c.className = 'bk-dc';
+      const v = document.createElement('div'); v.className = 'v'; v.dataset.source = 'summary'; v.dataset.field = 'value'; v.dataset.row = '0';
+      v.textContent = sm.status === 'ok' && sm.data[0] ? money(sm.data[0].value) : '—';
+      const l = document.createElement('div'); l.className = 'l'; l.textContent = 'total value';
+      c.append(v, l); el.append(c);
+    }
+  });
+
+  dash.draw('attrs', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('byAttribute');
+      if (failed(el, d, 'Attribute totals could not load.')) return;
+      const max = d3.max(d.data, (r) => r.value) || 1;
+      el.innerHTML = d.data.map((r) => { const w = `data-where="attribute=${encodeURIComponent(r.attribute)}"`;
+        return `<div class="bk-row"><i class="dot" style="--c:${C[r.attribute]}"></i><span>${r.attribute}</span><div class="bk-bar"><i data-w="${(r.value / max * 100).toFixed(1)}%" style="background:linear-gradient(90deg,${C[r.attribute]}88,${C[r.attribute]})"></i></div>
+        <span class="n"><b data-source="byAttribute" data-field="value" ${w}>${money(r.value)}</b> · <span data-source="byAttribute" data-field="pieces" ${w}>${r.pieces}</span></span></div>`; }).join('');
+      grow(el, st);
+    }
+  });
+
+  dash.draw('tiers', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('tiers');
+      if (failed(el, d, 'Value bands could not load.')) return;
+      const max = d3.max(d.data, (r) => Math.max(r.pieceShare, r.valueShare)) || 1;
+      el.innerHTML = d.data.map((r) => { const w = `data-where="tier=${encodeURIComponent(r.tier)}"`;
+        return `<div class="bk-tier"><span>${r.tier}</span><div class="bk-bar"><i data-w="${(r.pieceShare / max * 100).toFixed(1)}%" style="background:#8b96ab"></i></div><span class="n"><span data-source="tiers" data-field="pieces" ${w}>${r.pieces}</span> pcs</span>
+        <span></span><div class="bk-bar"><i data-w="${(r.valueShare / max * 100).toFixed(1)}%" style="background:linear-gradient(90deg,#3b8cff,#9b6bff)"></i></div><span class="n"><span data-source="tiers" data-field="value" ${w}>${money(r.value)}</span></span></div>`; }).join('');
+      grow(el, st);
+    }
+  });
+
+  const TL = {S: ['#ff6b6b', '$200+', 200, Infinity], A: ['#ffa94d', '$100–199', 100, 200], B: ['#ffd43b', '$50–99', 50, 100], C: ['#8ce99a', '$25–49', 25, 50], D: ['#74c0fc', '$10–24', 10, 25], F: ['#b197fc', 'Under $10', 0, 10]};
+  const LIMIT = 30;
+  dash.draw('tierlist', {
+    mount: () => ({open: {}, p: false}),
+    update: (el, st) => {
+      const t = dash.data('tierList'), a = dash.data('all');
+      if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier list could not load.'; return; }
+      if (t.status !== 'ok' || a.status !== 'ok') { el.textContent = '—'; return; }
+      if (motion && !st.p) el.classList.add('bk-pop'); else el.classList.remove('bk-pop');
+      st.p = true;
+      let k = 0;
+      el.replaceChildren(...t.data.map((row) => {
+        const [col, range, lo, hi] = TL[row.tier];
+        const wrap = document.createElement('div'); wrap.className = 'bk-tlrow';
+        const badge = document.createElement('div'); badge.className = 'bk-tlbadge'; badge.style.background = `linear-gradient(160deg,${col},${d3.color(col).darker(.6).formatHex()})`;
+        badge.style.boxShadow = `inset -1px 0 0 rgba(0,0,0,.2), 0 0 24px ${col}55`;
+        const L = document.createElement('div'); L.className = 'L'; L.textContent = row.tier;
+        const r = document.createElement('div'); r.className = 'r'; r.textContent = range;
+        const c = document.createElement('div'); c.className = 'c';
+        const cp = document.createElement('span'); cp.dataset.source = 'tierList'; cp.dataset.field = 'pieces'; cp.dataset.where = 'tier=' + row.tier; cp.textContent = row.pieces;
+        const cv = document.createElement('span'); cv.dataset.source = 'tierList'; cv.dataset.field = 'value'; cv.dataset.where = 'tier=' + row.tier; cv.textContent = money(row.value);
+        c.append(cp, ' pcs · ', cv); badge.append(L, r, c);
+        const chips = document.createElement('div'); chips.className = 'bk-chips';
+        const pcs = a.data.filter((p) => p.value != null && p.value >= lo && p.value < hi).sort((x, y) => y.value - x.value || x.bakugan.localeCompare(y.bakugan));
+        const showAll = st.open[row.tier] || pcs.length <= LIMIT + 5;
+        (showAll ? pcs : pcs.slice(0, LIMIT)).forEach((p) => {
+          const chip = document.createElement('span'); chip.className = 'bk-chip'; chip.style.setProperty('--d', Math.min(k++ * 12, 1400) + 'ms');
+          chip.title = [p.attribute, p.finish, p.notes].filter(Boolean).join(' · ');
+          const b = cssBall(p); const dot = document.createElement('i'); dot.className = ('dot ' + b.cls).trim(); dot.style.setProperty('--c', b.c); dot.style.background = ballBg(p);
+          const nm = document.createElement('span'); nm.textContent = (p.finish ? p.finish + ' ' : '') + p.bakugan;
+          const pr = document.createElement('b'); pr.textContent = money(p.value);
+          chip.append(dot, nm, pr); chip.addEventListener('click', (ev) => openCard(p, ev)); chips.append(chip);
+        });
+        if (!pcs.length) { const e = document.createElement('span'); e.className = 'bk-chip'; e.textContent = 'Nothing here yet'; chips.append(e); }
+        if (pcs.length > LIMIT + 5) {
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bk-more';
+          btn.textContent = st.open[row.tier] ? 'Show fewer' : 'Show all ' + pcs.length;
+          btn.addEventListener('click', () => { st.open[row.tier] = !st.open[row.tier]; dash.draw('tierlist'); });
+          chips.append(btn);
+        }
+        wrap.append(badge, chips); return wrap;
+      }));
+    }
+  });
+
+  dash.draw('shelf', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('top');
+      if (failed(el, d, 'The top pieces could not load.')) return;
+      if (motion && !st.p) el.classList.add('bk-pop'); else el.classList.remove('bk-pop');
+      st.p = true;
+      el.replaceChildren(...d.data.map((r, i) => {
+        const b = cssBall(r);
+        const card = document.createElement('div'); card.className = 'bk-piece'; card.style.setProperty('--c', b.c); card.style.setProperty('--d', (i * 70) + 'ms');
+        const orb = document.createElement('div'); orb.className = 'orb'; orb.style.setProperty('--fd', (-i * .37) + 's');
+        const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + b.cls).trim(); ballEl.style.setProperty('--c', b.c); ballEl.style.background = ballBg(r); orb.append(ballEl);
+        const rk = document.createElement('div'); rk.className = 'rk'; rk.textContent = '#' + (i + 1);
+        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.bakugan;
+        const ft = document.createElement('div'); ft.className = 'ft'; ft.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · ');
+        const pr = document.createElement('div'); pr.className = 'pr'; pr.dataset.source = 'top'; pr.dataset.field = 'value'; pr.dataset.row = i; pr.textContent = money(r.value);
+        card.append(orb, rk, nm, ft, pr); card.tabIndex = 0; card.addEventListener('click', (ev) => openCard(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openCard(r, null); }); return card;
+      }));
+    }
+  });
+
+  dash.draw('champs', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('attrTop'), ba = dash.data('byAttribute');
+      if (d.status === 'error' || ba.status === 'error') { el.textContent = 'The attribute leaders could not load.'; return; }
+      if (d.status !== 'ok' || ba.status !== 'ok') { el.textContent = '—'; return; }
+      if (motion && !st.p) el.classList.add('bk-pop'); else el.classList.remove('bk-pop');
+      const attrs = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => d.data.some((r) => r.attribute === a));
+      el.replaceChildren(...attrs.map((a, ai) => {
+        const rows = d.data.filter((r) => r.attribute === a), tot = ba.data.find((r) => r.attribute === a);
+        const card = document.createElement('article'); card.className = 'bk-champ'; card.style.setProperty('--c', C[a]); card.style.setProperty('--d', (ai * 90) + 'ms');
+        const head = document.createElement('header');
+        const orb = document.createElement('div'); orb.className = 'orb'; orb.style.setProperty('--fd', (-ai * .5) + 's');
+        const champ = {finish: rows[0].finish, notes: rows[0].notes, group: a, bakugan: rows[0].bakugan, variant: ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].indexOf(a)};
+        const b = cssBall(champ);
+        const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + b.cls).trim(); ballEl.style.setProperty('--c', b.c); ballEl.style.background = ballBg(champ); orb.append(ballEl);
+        const info = document.createElement('div');
+        const h = document.createElement('h3'); h.textContent = a;
+        const t = document.createElement('div'); t.className = 'tot';
+        if (tot) {
+          const w = 'attribute=' + encodeURIComponent(a);
+          const tv = document.createElement('b'); tv.dataset.source = 'byAttribute'; tv.dataset.field = 'value'; tv.dataset.where = w; tv.textContent = money(tot.value);
+          const tp = document.createElement('span'); tp.dataset.source = 'byAttribute'; tp.dataset.field = 'pieces'; tp.dataset.where = w; tp.textContent = tot.pieces;
+          t.append(tv, ' across ', tp, ' pieces');
+        }
+        info.append(h, t); head.append(orb, info);
+        const ol = document.createElement('ol'); const max = rows[0].value || 1;
+        rows.forEach((r) => {
+          const li = document.createElement('li');
+          const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = r.rank;
+          const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.bakugan;
+          const extra = [r.finish, r.notes].filter(Boolean).join(' · ');
+          if (extra) { const sm = document.createElement('small'); sm.textContent = extra; nm.append(sm); }
+          const pr = document.createElement('span'); pr.className = 'pr'; pr.dataset.source = 'attrTop'; pr.dataset.field = 'value';
+          pr.dataset.where = 'attribute=' + encodeURIComponent(a) + '&rank=' + r.rank; pr.textContent = money(r.value);
+          const bar = document.createElement('div'); bar.className = 'bk-bar';
+          const fill = document.createElement('i'); fill.dataset.w = (r.value / max * 100).toFixed(1) + '%'; fill.style.background = `linear-gradient(90deg,${C[a]}55,${C[a]})`; bar.append(fill);
+          li.append(rk, nm, pr, document.createElement('span'), bar); if (r.id) li.addEventListener('click', (ev) => openCard(r, ev)); ol.append(li);
+        });
+        card.append(head, ol); return card;
+      }));
+      grow(el, st);
+    }
+  });
+
+  dash.draw('molds', {
+    mount: () => ({p: false}),
+    update: (el, st) => {
+      const d = dash.data('molds');
+      if (failed(el, d, 'Molds could not load.')) return;
+      if (motion && !st.p) el.classList.add('bk-pop'); else el.classList.remove('bk-pop');
+      st.p = true;
+      let k = 0;
+      el.replaceChildren(...d.data.map((r, i) => {
+        const row = document.createElement('div'); row.className = 'bk-mold';
+        const nm = document.createElement('span'); nm.textContent = r.mold;
+        const dots = document.createElement('div'); dots.className = 'bk-dots';
+        r.groups.split(',').forEach((g) => { const dot = document.createElement('i'); dot.style.setProperty('--c', C[g] || C.Other); dot.style.background = ballBg({group: g, mold: r.mold}); dot.style.setProperty('--d', (k++ * 25) + 'ms'); dot.title = g; dots.append(dot); });
+        const n = document.createElement('div'); n.className = 'n';
+        const c = document.createElement('b'); c.dataset.source = 'molds'; c.dataset.field = 'copies'; c.dataset.row = i; c.textContent = r.copies;
+        const v = document.createElement('span'); v.dataset.source = 'molds'; v.dataset.field = 'value'; v.dataset.row = i; v.textContent = money(r.value);
+        n.append(c, ' copies', v); row.append(nm, dots, n); return row;
+      }));
+    }
+  });
+
+  dash.draw('table', {
+    mount: () => {
+      const rerun = () => dash.draw('table');
+      const q = document.getElementById('bk-q'), a = document.getElementById('bk-attr');
+      if (q) q.addEventListener('input', rerun); if (a) a.addEventListener('change', rerun);
+      return {};
+    },
+    update: (el) => {
+      const d = dash.data('all');
+      if (d.status !== 'ok') { el.replaceChildren(); return; }
+      const q = (document.getElementById('bk-q')?.value || '').toLowerCase().trim();
+      const a = document.getElementById('bk-attr')?.value || '';
+      const six = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+      const rows = d.data.filter((r) => (!a || (a === 'Other' ? !six.includes(r.group) : r.group === a))
+        && (!q || [r.bakugan, r.finish, r.notes, r.attribute].join(' ').toLowerCase().includes(q)))
+        .sort((x, y) => (y.value ?? -1) - (x.value ?? -1) || x.bakugan.localeCompare(y.bakugan));
+      el.replaceChildren(...rows.map((r) => {
+        const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(r.id);
+        const td = (t, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = t; return c; };
+        const at = td(r.attribute || '—'); const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = C[r.group] || C.Other; dot.style.color = C[r.group] || C.Other; at.prepend(dot);
+        tr.append(td(r.bakugan), at, td(r.finish), td(r.notes), td(r.value == null ? '—' : money(r.value), 'num'), td(r.tab)); tr.addEventListener('click', (ev) => openCard(r, ev)); return tr;
+      }));
+    }
+  });
+
+  dash.draw('unid', (el) => {
+    const d = dash.data('all');
+    const list = d.status === 'ok' ? d.data.filter((r) => /\?$/.test(r.bakugan)) : [];
+    el.textContent = list.length ? list.map((r) => (r.attribute ? r.attribute + ' ' : '') + '“' + r.bakugan + '” (' + r.tab + ')').join(', ') : '—';
+  });
+  dash.onData(() => {
+    const d = dash.data('all');
+    const has = d.status === 'ok' && d.data.some((r) => /\?$/.test(r.bakugan));
+    document.querySelectorAll('#unid-note').forEach((n) => { n.hidden = !has; });
+  });
+  window.bk = {ballBg, cssBall, C, money, kind};
+}
+</script>
+
+<script>
+{
+  dash.calc('facts', {title: 'Piece card facts', description: 'For each piece: its rank by value, the share of priced pieces it is worth more than, its price tier, how many copies of its mold you own and which attributes of that mold you have.',
+    inputs: ['all'],
+    fn: (all) => {
+      const priced = all.filter((r) => r.value != null);
+      const mold = (r) => r.bakugan.replace(/\?$/, '');
+      const byMold = d3.group(all, mold);
+      const tier = (v) => v == null ? null : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F';
+      return all.map((r) => {
+        const same = byMold.get(mold(r)) || [];
+        return {id: r.id,
+          rank: r.value == null ? null : priced.filter((o) => o.value > r.value).length + 1,
+          beats: r.value == null || !priced.length ? null : priced.filter((o) => o.value < r.value).length / priced.length,
+          tier: tier(r.value), copies: same.length, versions: [...new Set(same.map((o) => o.group))].join(',')};
+      });
+    }});
+}
+</script>
+
+<script>
+{
+  const {ballBg, cssBall, C, money} = window.bk;
+  const pct = d3.format('.0%');
+  const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
+  const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+  const enc = (v) => encodeURIComponent(String(v));
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const mark = (e, src, field, id) => { e.dataset.source = src; e.dataset.field = field; e.dataset.where = 'id=' + enc(id); return e; };
+  const orbOf = (r, size) => {
+    const b = cssBall(r); const o = mk('div', 'bk-orbx'); o.style.width = o.style.height = size + 'px';
+    const ball = mk('div', ('bk-ballc ' + b.cls).trim()); ball.style.setProperty('--c', b.c); ball.style.background = ballBg(r); o.append(ball); return o;
+  };
+  const rowById = (id) => { const d = dash.data('all'); return d.status === 'ok' ? d.data.find((r) => r.id === id) : null; };
+  const factById = (id) => { const f = dash.data('facts'); return f.status === 'ok' && f.data ? f.data.find((x) => x.id === id) : null; };
+  const subline = (r) => [r.attribute || 'No attribute', r.finish, r.notes].filter(Boolean).join(' · ');
+
+  // Brawl state shared by the card's "Send to Brawl" button and the arena.
+  const brawl = window.bkBrawl = window.bkBrawl || {a: null, b: null, phase: 'ready', next: 'a'};
+  const sendToBrawl = (id) => {
+    if (brawl.a === id || brawl.b === id) return;
+    brawl[brawl.next] = id; brawl.next = brawl.next === 'a' ? 'b' : 'a'; brawl.phase = 'ready';
+    dash.draw('brawl');
+    document.querySelectorAll('#brawl').forEach((s) => s.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'}));
+  };
+
+  // Piece card: opens over the page wherever a piece is tapped.
+  dash.draw('cardview', {
+    mount: (el) => {
+      const st = {id: null, y: null, ac: new AbortController()};
+      const close = () => { st.id = null; dash.draw('cardview'); };
+      window.addEventListener('bk:open', (ev) => { st.id = ev.detail.id; st.y = ev.detail.y; st.fresh = true; dash.draw('cardview'); }, {signal: st.ac.signal});
+      window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && st.id) close(); }, {signal: st.ac.signal});
+      st.close = close; return st;
+    },
+    update: (el, st) => {
+      const r = st.id ? rowById(st.id) : null;
+      el.classList.toggle('open', !!r);
+      if (!r) { el.replaceChildren(); return; }
+      const f = factById(r.id);
+      const back = mk('div', 'bk-cv-back'); back.addEventListener('click', st.close);
+      const card = mk('article', 'bk-tc' + (st.fresh && motion ? ' fresh' : '')); card.style.setProperty('--c', C[r.group] || C.Other);
+      card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', r.bakugan);
+      const x = mk('button', 'bk-tc-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', st.close);
+      const top = mk('div', 'bk-tc-top'); top.append(mk('span', 'bk-tc-attr', r.group === 'Split' || r.group === 'Unlisted' ? (r.attribute || 'No attribute') : r.group));
+      if (f && f.tier) top.append(mark(mk('span', 'bk-tc-tier', f.tier), 'facts', 'tier', r.id));
+      const stage = mk('div', 'bk-tc-stage'); stage.append(orbOf(r, 132));
+      const nm = mk('h3', 'bk-tc-name', r.bakugan);
+      const sub = mk('div', 'bk-tc-sub', [r.finish, r.notes].filter(Boolean).join(' · ') || 'Standard');
+      const stats = mk('div', 'bk-tc-stats');
+      const stat = (label, valEl) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('span', 'l', label), valEl); stats.append(s); };
+      stat('Value', mark(mk('b', 'v', r.value == null ? '—' : money(r.value)), 'all', 'value', r.id));
+      if (f && f.rank != null) { const v = mk('b', 'v'); v.append('#', mark(mk('span', null, String(f.rank)), 'facts', 'rank', r.id)); stat('Rank', v); }
+      if (f && f.beats != null) stat('Worth more than', mark(mk('b', 'v', pct(f.beats)), 'facts', 'beats', r.id));
+      if (f) stat('Copies of this mold', mark(mk('b', 'v', String(f.copies)), 'facts', 'copies', r.id));
+      const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Versions you own'));
+      const owned = f ? f.versions.split(',') : [];
+      const row = mk('div', 'bk-tc-dots');
+      SIX.forEach((g) => { const d = mk('i', owned.includes(g) ? 'on' : ''); d.style.setProperty('--c', C[g]); d.title = g + (owned.includes(g) ? ' — owned' : ' — missing'); row.append(d); });
+      vers.append(row);
+      const go = mk('button', 'bk-btn', 'Send to Brawl'); go.type = 'button';
+      go.addEventListener('click', () => { const id = r.id; st.close(); sendToBrawl(id); });
+      // Discreet price check: eBay sold listings for this exact piece.
+      const q = ['Bakugan', r.group === 'Split' || r.group === 'Unlisted' ? r.attribute.replace(/\s*\/\s*/g, ' ') : r.group, r.bakugan.replace(/\?$/, ''), r.finish].filter(Boolean).join(' ');
+      const price = mk('a', 'bk-tc-price', 'Check sold prices on eBay ↗');
+      price.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '&LH_Sold=1&LH_Complete=1';
+      price.target = '_blank'; price.rel = 'noopener noreferrer';
+      card.append(x, top, stage, nm, sub, stats, vers, go, price);
+      el.replaceChildren(back, card);
+      // Place the card beside where the piece was tapped, kept inside the page.
+      const host = el.parentElement; const hr = host.getBoundingClientRect();
+      const ch = card.offsetHeight || 520;
+      const want = (st.y != null ? st.y - hr.top : (window.innerHeight / 2) - hr.top) - ch / 2;
+      card.style.top = Math.max(16, Math.min(want, host.scrollHeight - ch - 16)) + 'px';
+      if (st.fresh) { st.fresh = false; requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
+    },
+    unmount: (el, st) => { if (st && st.ac) st.ac.abort(); }
+  });
+
+  // Bakugan of the day: the same piece all day, a new one each day.
+  dash.draw('spotlight', (el) => {
+    const d = dash.data('all');
+    if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok' || !d.data.length) { el.textContent = d.status === 'error' ? 'The spotlight could not load.' : '—'; return; }
+    const pool = d.data.filter((r) => r.value != null).sort((a, b) => a.id.localeCompare(b.id));
+    if (!pool.length) { el.textContent = '—'; return; }
+    const day = d3.timeFormat('%Y-%m-%d')(new Date());
+    let h = 2166136261; for (const ch of day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const r = pool[h % pool.length], f = factById(r.id);
+    el.style.setProperty('--c', C[r.group] || C.Other);
+    const info = mk('div', 'bk-spot-info');
+    info.append(mk('div', 'bk-spot-name', r.bakugan), mk('div', 'bk-spot-sub', subline(r)));
+    const val = mk('div', 'bk-spot-val'); val.append(mark(mk('b', null, money(r.value)), 'all', 'value', r.id));
+    if (f && f.tier) val.append(mark(mk('span', 'bk-tc-tier', f.tier), 'facts', 'tier', r.id));
+    const open = mk('button', 'bk-btn ghost', 'Open card'); open.type = 'button';
+    open.addEventListener('click', (ev) => window.bkOpen(r, ev));
+    el.replaceChildren(orbOf(r, 72), info, val, open);
+  });
+
+  // Brawl arena.
+  dash.draw('brawl', {
+    mount: (el) => {
+      const st = {ac: new AbortController(), timer: null};
+      const sec = el.closest('section') || document;
+      const pick = () => {
+        const d = dash.data('all'); const pool = d.status === 'ok' ? d.data.filter((r) => r.value != null) : [];
+        if (pool.length < 2) return;
+        const i = Math.floor(Math.random() * pool.length); let j = Math.floor(Math.random() * (pool.length - 1)); if (j >= i) j++;
+        brawl.a = pool[i].id; brawl.b = pool[j].id; brawl.phase = 'ready'; brawl.next = 'a';
+      };
+      st.pick = pick;
+      sec.querySelectorAll('[data-brawl]').forEach((btn) => btn.addEventListener('click', () => {
+        clearTimeout(st.timer);
+        if (btn.dataset.brawl === 'random') { pick(); dash.draw('brawl'); return; }
+        if (!brawl.a || !brawl.b) pick();
+        brawl.phase = motion ? 'clash' : 'done'; dash.draw('brawl');
+        if (motion) st.timer = setTimeout(() => { brawl.phase = 'done'; dash.draw('brawl'); }, 1500);
+      }, {signal: st.ac.signal}));
+      return st;
+    },
+    update: (el, st) => {
+      const d = dash.data('all');
+      if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'The fighters could not load.' : '—'; return; }
+      if (!brawl.a || !brawl.b || !rowById(brawl.a) || !rowById(brawl.b)) st.pick();
+      const A = rowById(brawl.a), B = rowById(brawl.b);
+      if (!A || !B) { el.textContent = '—'; return; }
+      const done = brawl.phase === 'done';
+      const res = done ? (A.value === B.value ? 'tie' : A.value > B.value ? 'a' : 'b') : null;
+      el.className = 'bk-arena phase-' + brawl.phase;
+      const fighter = (r, side) => {
+        const w = mk('div', 'bk-fighter side-' + side + (res ? (res === 'tie' ? ' tie' : res === side ? ' win' : ' lose') : ''));
+        w.style.setProperty('--c', C[r.group] || C.Other);
+        const o = orbOf(r, 104); o.classList.add('bk-fball');
+        const badge = mk('div', 'bk-fbadge', res === 'tie' ? 'Draw' : res === side ? 'Wins!' : res ? 'Knocked out' : '');
+        const val = mk('div', 'bk-fval');
+        if (done) val.append(mark(mk('b', null, money(r.value)), 'all', 'value', r.id)); else val.textContent = '?';
+        w.append(badge, o, mk('div', 'bk-fname', r.bakugan), mk('div', 'bk-fsub', subline(r)), val);
+        w.addEventListener('click', (ev) => { if (ev.target.closest('.bk-fball')) window.bkOpen(r, ev); });
+        return w;
+      };
+      el.replaceChildren(fighter(A, 'a'), mk('div', 'bk-vs', 'VS'), fighter(B, 'b'));
+    },
+    unmount: (el, st) => { if (st) { clearTimeout(st.timer); st.ac.abort(); } }
+  });
+}
+</script>
