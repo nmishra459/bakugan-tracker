@@ -1,9 +1,9 @@
 {
-  "description": "The Priced tab of your Bakugan Inventory sheet: pieces with your own values.",
+  "description": "The Priced tab of your Bakugan Inventory sheet: pieces with your own values, and the season each mold debuted in.",
   "link": "https://docs.google.com/spreadsheets/d/1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw/edit",
   "source": {
     "args": {
-      "range": "Priced!A1:F",
+      "range": "Priced!A1:G",
       "spreadsheetId": "1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw"
     },
     "connector": "Google Sheets",

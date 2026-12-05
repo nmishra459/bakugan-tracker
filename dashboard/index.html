@@ -49,10 +49,11 @@
 .bk-champ li .bk-bar{grid-column:2/4;height:5px}
 .bk-fig{position:relative;min-height:380px}
 .bk-fig svg{display:block;width:100%;overflow:visible}
-.bk-swarm{min-height:300px}
+.bk-swarm{min-height:282px}
 .bk-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:13px;color:var(--mut)}
 .bk-legend span{display:inline-flex;align-items:center;gap:7px}
 .bk-legend i{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+.bk-legend .bk-aico{width:18px;height:18px;box-shadow:0 0 8px color-mix(in srgb,currentColor 45%,transparent)}
 .bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:clamp(16px,2vw,24px)}
 .bk-attr{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:18px;align-items:center}
 .bk-donut{position:relative;aspect-ratio:1;width:100%;max-width:240px;margin:0 auto}
@@ -66,7 +67,7 @@
 .bk-row .n{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;text-align:right}
 .bk-row .n b{color:#fff;font-weight:600}
 .bk-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
-.bk-bar>i{display:block;height:100%;border-radius:6px;transition:width 1.1s var(--ease)}
+.bk-bar>i{display:block;height:100%;border-radius:6px;transition:width .6s ease-out}
 .bk-tier{display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr) auto;gap:5px 10px;align-items:center;font-size:14px;margin-bottom:12px}
 .bk-tier .n{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;text-align:right}
 .bk-key{display:flex;gap:18px;font-size:13px;color:var(--mut);margin-bottom:12px}
@@ -93,7 +94,7 @@
 .bk-piece .orb{width:84px;height:84px;margin:4px auto 12px}
 .bk-ballc.clear{opacity:.62}
 .bk-ballc.gold{--c:#e8b93a;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#fff0b0 15%,#e0b43a 46%,#6e4c08 100%)}
-.bk-ballc.rainbow{--c:#ff7ad9;background:radial-gradient(circle at 32% 26%,#fff 0 5%,transparent 20%),conic-gradient(from 30deg,#ff4d6d,#ffb703,#3bd16f,#3a86ff,#9b5de5,#ff4d6d);box-shadow:0 0 30px rgba(255,120,200,.5)}
+.bk-ballc.rainbow{--c:#c3ccd8;background:radial-gradient(circle at 50% 50%,#c42a1c 0 18%,transparent 19%),conic-gradient(#ff5a3d 0 16.6%,#3b8cff 0 33.3%,#9b6bff 0 50%,#ffc425 0 66.6%,#d08a3e 0 83.3%,#2fd07a 0);box-shadow:0 0 24px rgba(200,210,225,.35)}
 .bk-ballc.steel{--c:#9fb6d6;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#e8eef7 15%,#7f93b0 50%,#2a3446 100%)}
 .bk-ballc.bronze{--c:#d08a4a;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#f5d0a8 15%,#b8743c 50%,#4a2810 100%)}
 .bk-piece .rk{font-size:12px;color:var(--mut);letter-spacing:.02em}
@@ -108,13 +109,48 @@
 .bk-mold .n span{color:var(--mut);font-size:12px;display:block}
 .bk-tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .bk-tools input,.bk .dash-select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background-color:rgba(255,255,255,.05);color:var(--fg);min-width:min(100%,240px)}
-.bk-scroll{overflow:auto;max-height:560px;border-radius:12px;border:1px solid var(--line)}
+.bk-scroll{overflow:auto;max-height:560px;border-radius:12px;border:1px solid var(--line);scrollbar-width:thin;scrollbar-color:rgba(160,180,220,.28) transparent}
+.bk-scroll::-webkit-scrollbar{width:8px;height:8px}.bk-scroll::-webkit-scrollbar-track{background:transparent}
+.bk-scroll::-webkit-scrollbar-thumb{background:rgba(160,180,220,.25);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.bk-scroll::-webkit-scrollbar-thumb:hover{background-color:rgba(160,180,220,.45)}
+#all-pieces .bk-tools{flex-direction:column;align-items:stretch;gap:10px}
+#all-pieces .bk-tools input{width:100%;min-width:0;min-height:44px}
+.bk-afs{display:flex;flex-wrap:wrap;gap:6px}
+.bk-af{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;padding:6px 12px 6px 8px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.bk-af[data-attr=""],.bk-af[data-season]{padding-left:12px}
+.bk-af:hover{color:#fff;border-color:rgba(255,255,255,.25)}
+.bk-af[aria-pressed=true]{color:#fff;border-color:var(--c,#fff);background:color-mix(in srgb,var(--c,#fff) 16%,transparent)}
+.bk-af .bk-aico{width:18px;height:18px;box-shadow:none}
+.bk-table{table-layout:fixed}
+.bk-table th:nth-child(1){width:36%}.bk-table th:nth-child(2){width:22%}.bk-table th:nth-child(3){width:26%}.bk-table th:nth-child(4){width:16%}
+.bk-table th:last-child,.bk-table td:last-child{padding-right:28px}
+.bk-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-table tr.bk-tdet td{white-space:normal}
+.bk-table tr.bk-more td{text-align:center;padding:6px;border-bottom:0}
+.bk-table tr.bk-more button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:7px 16px;min-height:36px;cursor:pointer}
+.bk-table tr.bk-more button:hover{background:rgba(255,255,255,.1)}
 .bk-table{width:100%;border-collapse:collapse;font-size:14px}
-.bk-table th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0f1726}
+.bk-table th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);background:#0f1726;position:sticky;top:0;z-index:1}
+.bk-table th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+.bk-table th.sortable:hover,.bk-table th[aria-sort=ascending],.bk-table th[aria-sort=descending]{color:#fff}
+.bk-table th[aria-sort=ascending]::after{content:' ▲';font-size:9px}
+.bk-table th[aria-sort=descending]::after{content:' ▼';font-size:9px}
 .bk-table td{padding:7px 10px;border-bottom:1px solid var(--line)}
 .bk-table tbody tr:hover{background:rgba(255,255,255,.04)}
 .bk-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bk-table .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 6px currentColor}
+.bk-aico{display:inline-block;flex:none;width:22px;height:22px;border-radius:50%;box-shadow:0 0 10px color-mix(in srgb,var(--c) 55%,transparent)}
+.bk-table .bk-aico{width:20px;height:20px;margin-right:8px;vertical-align:-5px}
+.bk-table tbody tr.has-notes td:first-child::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-radius:50%;background:var(--mut);vertical-align:2px;opacity:.7}
+.bk-table tbody tr.open{background:rgba(255,255,255,.06)}
+.bk-table tr.bk-tdet td{padding:2px 16px 14px 38px;color:#c4cddd;font-size:13px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.06)}
+.bk-tdet .lbl{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.bk-dg{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 32px;padding:12px 0 6px}
+.bk-dg .it{display:grid;gap:4px;min-width:0}
+.bk-dg .it.wide{flex:1 1 220px}
+.bk-dg .val{color:#e8edf6;font-size:14px;line-height:1.45}
+.bk-tdet button{font:inherit;font-size:12px;margin-left:auto;padding:6px 14px;min-height:34px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.bk-row .bk-aico{justify-self:center}
 .bk-tip{position:absolute;pointer-events:none;background:rgba(10,15,26,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.5);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.4;max-width:230px;z-index:5;color:#fff;backdrop-filter:blur(6px)}
 .bk-tip .t2{color:var(--mut)}
 .bk-fig text{paint-order:stroke;stroke:#0d1320;stroke-width:4px;stroke-linejoin:round}
@@ -123,12 +159,14 @@
 .bk-foot{margin-top:28px;font-size:13px;color:var(--mut)}
 @keyframes bkhue{from{filter:hue-rotate(0deg) saturate(1.3)}to{filter:hue-rotate(360deg) saturate(1.3)}}
 @keyframes bkfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes bkpop{from{opacity:0;transform:scale(.4) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bkpop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes bkfade{from{opacity:0}to{opacity:1}}
 @keyframes bkpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @media (prefers-reduced-motion:no-preference){
   .bk-piece .orb,.bk-champ .orb{animation:bkfloat 3.6s ease-in-out infinite;animation-delay:var(--fd,0s)}
-  .bk-ballc.rainbow,.bk-chip .dot.rainbow{animation:bkhue 5s linear infinite}
-  .bk-pop .bk-chip,.bk-pop .bk-dots i,.bk-pop .bk-piece,.bk-pop .bk-champ{animation:bkpop .55s var(--ease) backwards;animation-delay:var(--d,0s)}
+
+  .bk-pop .bk-chip,.bk-pop .bk-dots i,.bk-pop .bk-piece,.bk-pop .bk-champ{animation:bkpop .35s ease-out backwards;animation-delay:min(var(--d,0s),.25s)}
+  .bk-fadein{animation:bkfade .4s ease-out both}
 }
 @media (max-width:600px){.bk-attr{grid-template-columns:minmax(0,1fr)}.bk-tlrow{grid-template-columns:66px minmax(0,1fr)}.bk-tlbadge .L{font-size:30px}.bk-mold{grid-template-columns:minmax(92px,120px) minmax(0,1fr) auto}.bk-row{grid-template-columns:16px minmax(64px,auto) minmax(0,1fr) auto}}
 
@@ -172,8 +210,8 @@
 .bk-tc-stat .v{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
 .bk-tc-vers{margin-bottom:14px}
 .bk-tc-dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
-.bk-tc-dots i{width:20px;height:20px;border-radius:50%;border:2px solid var(--c);opacity:.35}
-.bk-tc-dots i.on{background:var(--c);opacity:1;box-shadow:0 0 10px var(--c)}
+.bk-tc-dots i{width:26px;height:26px;border-radius:50%;opacity:.25;filter:grayscale(.85)}
+.bk-tc-dots i.on{opacity:1;filter:none;box-shadow:0 0 10px color-mix(in srgb,var(--c) 55%,transparent)}
 .bk-tc .bk-btn{width:100%}
 .bk:has(#brawl[hidden]) .bk-tc .bk-btn{display:none}
 .bk-tc-price{display:inline-block;margin-top:10px;font-size:12px;color:var(--mut);text-decoration:underline;text-decoration-color:rgba(139,150,171,.4);text-underline-offset:3px;padding:6px 4px}
@@ -212,9 +250,194 @@
   .bk-tc.fresh .bk-tc-stat,.bk-tc.fresh .bk-tc-vers,.bk-tc.fresh .bk-btn{animation:bkrise .4s var(--ease) backwards;animation-delay:.35s}
   .bk-spot .bk-orbx{animation:bkfloat 3.6s ease-in-out infinite}
 }
+
+/* tabs */
+.bk-tabs{display:flex;gap:6px;margin:0 0 clamp(18px,3vw,28px);padding:5px;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.28);width:max-content;max-width:100%}
+.bk-tab{font:inherit;font-family:'BK Russo',system-ui,sans-serif;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:9px 18px;min-height:42px;border-radius:12px;border:0;background:none;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.bk-tab:hover{color:#fff}
+.bk-tab[aria-selected=true]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(59,140,255,.6)}
+.bk-tab[data-tab=wishlist][aria-selected=true]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(255,138,31,.7)}
+/* wishlist */
+#wishlist{position:relative}
+.bk-title.wish{background:linear-gradient(100deg,#fff 25%,#ffd23f 60%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bk-wbar{position:sticky;top:0;z-index:6;display:flex;gap:10px;align-items:center;margin:clamp(20px,3vw,32px) 0 0;padding:10px 0;background:linear-gradient(180deg,var(--bg) 70%,transparent)}
+.bk-wchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;mask-image:linear-gradient(90deg,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.bk-wchips::-webkit-scrollbar{display:none}
+.bk-wchip{flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 13px;min-height:38px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;transition:border-color .2s,background .2s}
+.bk-wchip:hover,.bk-wchip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.bk-wchip i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.bk-wchip b{font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}
+.bk-wsize{display:flex;flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.04)}
+.bk-wsize button{font:inherit;font-family:'BK Russo',system-ui,sans-serif;width:38px;height:38px;border:0;background:none;color:var(--mut);cursor:pointer}
+.bk-wsize button[aria-pressed=true]{background:rgba(255,255,255,.12);color:#fff}
+.bk-wgroup{font-family:'BK Russo',system-ui,sans-serif;font-size:clamp(20px,2.6vw,28px);letter-spacing:.02em;color:var(--mut);margin:clamp(28px,4vw,44px) 0 0}
+.bk-wsec{scroll-margin-top:70px;border-color:color-mix(in srgb,var(--c) 30%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,var(--panel2)),var(--panel) 160px)}
+.bk-wsec::before{content:"";position:absolute;left:22px;right:22px;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--c),transparent)}
+.bk-wsec .bk-wh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bk-wsec h2{margin:0}
+.bk-wsec .n{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+#wishlist{--fig:190px;--crd:128px}
+#wishlist.sz-s{--fig:130px;--crd:92px}
+#wishlist.sz-l{--fig:270px;--crd:176px}
+.bk-wgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min)),1fr))}
+.bk-wgrid.fig{--min:var(--fig)}
+.bk-wgrid.card{--min:var(--crd)}
+.bk-wtile{position:relative;display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:#fff;aspect-ratio:4/3;cursor:zoom-in;box-shadow:0 0 0 1px rgba(255,255,255,.06);transition:box-shadow .18s,transform .18s var(--ease)}
+.bk-wgrid.card .bk-wtile{aspect-ratio:.72;background:#0a0c10}
+.bk-wtile img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.bk-wgrid.card .bk-wtile img{object-fit:cover}
+.bk-wtile:hover{box-shadow:0 0 0 2px var(--c),0 10px 26px -10px var(--c);transform:translateY(-2px)}
+.bk-wtile:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.bk-wtag{position:absolute;left:8px;bottom:8px;background:rgba(13,15,20,.85);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
+.bk-wnew{position:absolute;left:8px;top:8px;background:var(--c);color:#0d0f14;font-family:'BK Russo',system-ui,sans-serif;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.bk-wgallery{min-height:240px}
+/* photo viewer */
+.bk-wv{position:absolute;inset:0;z-index:20;pointer-events:none}
+.bk-wv.open{pointer-events:auto}
+.bk-wv-back{position:absolute;inset:0;background:rgba(3,6,12,.86);backdrop-filter:blur(4px)}
+.bk-wv-box{position:absolute;left:50%;transform:translateX(-50%);width:min(820px,calc(100% - 24px));border-radius:22px;padding:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,#141c2c),#0b111d 60%);border:2px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 50px -8px color-mix(in srgb,var(--c) 70%,transparent),0 30px 60px rgba(0,0,0,.6)}
+.bk-wv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bk-wv-top b{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:18px;color:#fff}
+.bk-wv-top span{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;margin-left:8px}
+.bk-wv-stage{position:relative;border-radius:14px;overflow:hidden;background:#fff;display:grid;place-items:center;height:min(68vh,560px)}
+.bk-wv-stage.card{background:#0a0c10}
+.bk-wv-stage img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.bk-wv-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(13,19,32,.85);color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center}
+.bk-wv-nav.p{left:8px}.bk-wv-nav.n{right:8px}
+.bk-wv-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:24px;line-height:1;cursor:pointer;flex:none}
+@media (prefers-reduced-motion:no-preference){.bk-wv-box.fresh{animation:bkcardin .3s var(--ease)}}
+@media (max-width:600px){#wishlist{--fig:140px;--crd:96px}#wishlist.sz-s{--fig:100px;--crd:72px}#wishlist.sz-l{--fig:220px;--crd:140px}.bk-wv-stage{height:min(60vh,460px)}}
+
+/* wishlist editing */
+.bk-wtile.got img{opacity:.45;filter:grayscale(.6)}
+.bk-wgot{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:6px;background:rgba(13,15,20,.9);color:#fff;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-wgot::before{content:"✓";color:var(--ve);font-weight:800}
+.bk-wadd{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:inherit;font-size:13px;padding:7px 14px;min-height:38px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--c) 70%,var(--line));background:color-mix(in srgb,var(--c) 12%,transparent);color:#fff;cursor:pointer}
+.bk-wadd:hover{background:color-mix(in srgb,var(--c) 24%,transparent)}
+.bk-wadd input{display:none}
+.bk-wv-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+.bk-wv-acts .bk-btn{min-height:42px;padding:8px 16px;font-size:14px}
+.bk-btn.danger{--c:#ff5a3d;background:rgba(255,90,61,.08)}
+.bk-btn[disabled]{opacity:.5;cursor:default;transform:none}
+.bk-wv-status{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-right:auto;align-self:center}
+.bk-wv-status b{color:#fff;font-weight:600}
+.bk-gform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:12px}
+.bk-gform label{display:grid;gap:5px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.bk-gform input,.bk-gform select{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.bk-gform select{appearance:none}
+.bk-gform input:focus,.bk-gform select:focus{outline:2px solid var(--c);outline-offset:1px}
+.bk-gform .wide{grid-column:1/-1}
+.bk-gform .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.bk-gform h3{grid-column:1/-1;margin:0;font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:20px;color:#fff}
+.bk-wv-box.form .bk-wv-stage{height:min(32vh,240px)}
+.bk-wtoast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;max-width:calc(100vw - 32px)}
+.bk-wtoast>div{background:#eef1f6;color:#0d1320;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.bk-wtoast>div.bad{background:#ffd9d2;color:#4a0d02}
+/* phone pass */
+@media (max-width:600px){
+  .bk-tabs{width:100%}.bk-tab{flex:1;padding:9px 10px}
+  .bk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .bk-table th,.bk-table td{padding:7px 6px}
+  .bk-afs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px}.bk-afs::-webkit-scrollbar{display:none}.bk-af{flex:none}
+  .bk-table th:nth-child(1){width:38%}.bk-table th:nth-child(2){width:26%}.bk-table th:nth-child(3){width:18%}.bk-table th:nth-child(4){width:18%}
+  .bk-table th:last-child,.bk-table td:last-child{padding-right:16px}
+  .bk-wbar{gap:6px}.bk-wsize button{width:34px}
+  .bk-wsec .bk-wh{gap:8px}.bk-wadd{padding:7px 11px}
+  .bk-wv-box{width:calc(100% - 16px);padding:10px}
+  .bk-wv-acts .bk-btn{flex:1 1 auto}
+  .bk-tc{width:calc(100% - 24px)}
+}
+@media (max-width:380px){.bk-kpis{grid-template-columns:minmax(0,1fr)!important}.bk-wgrid.fig{--min:120px}}
+
+.bk-ttr{display:none}
+.bk-zl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin-top:6px;text-align:center}
+.bk-zl>div{display:grid;gap:2px}
+.bk-zl .n{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.bk-zl b{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:18px;color:#fff;font-variant-numeric:tabular-nums}
+.bk-zl .k{font-size:11px;color:var(--mut)}
+@media (max-width:600px){
+  /* phone: each row is a simple grid of name, attribute ball and value */
+  .bk-table,.bk-table thead,.bk-table tbody{display:block;width:100%}
+  .bk-table tr{display:grid;grid-template-columns:minmax(0,1fr) 40px 78px;align-items:center}
+  .bk-table th,.bk-table td{display:block;min-width:0}
+  .bk-table th:nth-child(3),.bk-table td:nth-child(3){display:none}
+  .bk-table th:nth-child(n){width:auto}
+  .bk-table th:nth-child(2){font-size:0;padding:0}
+  .bk-table th:nth-child(2)::after{font-size:9px}
+  .bk-table .bk-atxt{display:none}
+  .bk-table td:nth-child(2){text-align:center;padding:7px 0}
+  .bk-table td:nth-child(2) .bk-aico{margin:0;vertical-align:middle}
+  .bk-table td:first-child{white-space:normal;line-height:1.25}
+  .bk-table th:last-child,.bk-table td:last-child{padding-right:14px}
+  .bk-ttr{display:block;font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bk-table tr.has-notes td:first-child::after{display:none}
+  .bk-table tr.bk-tdet,.bk-table tr.bk-more{display:block}
+  .bk-table tr.bk-tdet td{padding:4px 14px 12px}
+  .bk-afs{min-width:0;max-width:100%;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+  .bk-tlrow{grid-template-columns:78px minmax(0,1fr)!important}
+  .bk-tlbadge{padding:10px 4px}
+  .bk-tlbadge .r{font-size:11px}
+  .bk-tlbadge .c{white-space:normal;font-size:10px;line-height:1.35}
+}
+@media (hover:none){.bk-af:hover{color:var(--mut);border-color:var(--line)}.bk-af[aria-pressed=true]:hover{color:#fff;border-color:var(--c,#fff)}}
+/* wide screens: keep the page to a readable width, and let Value by Attribute fill its card */
+.bk{padding-inline:max(5vw,16px,calc((100% - 1360px) / 2))}
+#attributes{display:flex;flex-direction:column}
+#attributes .bk-attr{flex:1;align-content:start;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2.2vw,24px)}
+#attributes .bk-donut{max-width:240px}
+#attributes .bk-rows{align-content:center;gap:clamp(9px,1.4vw,14px)}
+@media (min-width:1000px){.bk-dots i{width:16px;height:16px}.bk-dots{gap:5px}}
+@media (max-width:600px){#attributes .bk-attr{grid-template-columns:minmax(0,1fr)}}
+#attributes .bk-row{grid-template-columns:20px minmax(0,1fr) auto;row-gap:5px}
+#attributes .bk-row>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#attributes .bk-row .bk-bar{grid-column:2/-1;grid-row:2;height:8px}
+#attributes .bk-row .bk-aico{grid-row:1}
+.bk-b1.bt{color:#0d1320;background:linear-gradient(135deg,#9aa6b8,#e6ebf2 50%,#7d889b)}
+.bk-b1{display:inline-block;margin-left:7px;padding:1px 6px;border-radius:5px;font-family:'BK Russo',system-ui,sans-serif;font-size:10px;letter-spacing:.06em;color:#e9c48d;background:#3a2414;vertical-align:middle;line-height:1.5}
+/* Most-Collected Molds stretches its rows to fill the card when it sits beside Value by Attribute */
+#molds{display:flex;flex-direction:column}
+#molds>[data-draw=molds]{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+/* All Pieces filters: one tidy toolbar. Search, then two segmented controls (attribute icons, seasons). */
+#all-pieces .bk-tools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
+#all-pieces .bk-tools input{flex:1 1 260px;width:auto;min-height:42px}
+#all-pieces .bk-afs{display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;margin:0;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25);-webkit-mask-image:none;mask-image:none;max-width:100%;overflow-x:auto;scrollbar-width:none}
+#all-pieces .bk-afs::-webkit-scrollbar{display:none}
+#all-pieces .bk-af{flex:none;border:0;border-radius:10px;min-height:34px;padding:0 11px;background:transparent;color:var(--mut);font-size:13px;gap:0}
+#all-pieces .bk-af[data-attr]:not([data-attr=""]){width:38px;padding:0;justify-content:center}
+#all-pieces .bk-af .bk-aico{width:22px;height:22px;opacity:.55;transition:opacity .15s,transform .15s}
+#all-pieces .bk-af:hover{color:#fff;background:rgba(255,255,255,.05)}
+#all-pieces .bk-af:hover .bk-aico{opacity:.9}
+#all-pieces .bk-af[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#fff) 70%,transparent)}
+#all-pieces .bk-af[aria-pressed=true] .bk-aico{opacity:1;transform:scale(1.08)}
+#all-pieces .bk-tools .bk-afs+.bk-afs{margin-top:0}
+@media (max-width:600px){#all-pieces .bk-tools input{flex-basis:100%}#all-pieces .bk-afs{padding:2px}#all-pieces .bk-af[data-attr]:not([data-attr=""]){width:34px}#all-pieces .bk-af{padding:0 9px}}
+/* Top pieces: every card lines up — name and details get a fixed two-line slot, price sits at the bottom */
+.bk-piece{display:flex;flex-direction:column}
+.bk-piece .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em}
+.bk-piece .ft{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;min-height:2.7em}
+.bk-piece .pr{margin-top:auto;padding-top:6px}
+/* seasons, inside Value by Attribute */
+.bk-tc-season{display:block;margin-top:4px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.bk-tools .bk-afs+.bk-afs{margin-top:-2px}
+.bk-sch{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.bk-sc{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;padding:5px 11px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--mut);cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s,border-color .15s,color .15s}
+.bk-sc b{font-family:'BK Russo',system-ui,sans-serif;font-weight:400;color:var(--c);letter-spacing:.04em}
+.bk-sc::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--bg,var(--c))}
+.bk-sc:hover{color:#fff;border-color:color-mix(in srgb,var(--c) 60%,var(--line))}
+.bk-sc[aria-pressed=true]{color:#fff;border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.bk-sc:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.bk-bar.seg{display:flex;gap:1px}
+.bk-bar.seg>i{flex:none;border-radius:0;transition:width .6s ease-out,opacity .2s}
+.bk-bar.seg>i:first-child{border-radius:6px 0 0 6px}.bk-bar.seg>i:last-child{border-radius:0 6px 6px 0}.bk-bar.seg>i:only-child{border-radius:6px}
+.bk-rows.picked .bk-bar.seg>i:not(.on){opacity:.16}
+@media (hover:none){.bk-sc:hover{color:var(--mut);border-color:var(--line)}.bk-sc[aria-pressed=true]:hover{color:#fff;border-color:var(--c)}}
+@media (max-width:600px){.bk-sch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bk-sch::-webkit-scrollbar{display:none}.bk-sc{flex:none}}
 </style>
 
 <div class="bk">
+  <nav class="bk-tabs" role="tablist" aria-label="Pages"><button type="button" class="bk-tab" role="tab" data-tab="collection" aria-selected="true" aria-controls="collection">Collection</button><button type="button" class="bk-tab" role="tab" data-tab="wishlist" aria-selected="false" aria-controls="wishlist">Wishlist</button></nav>
+
+  <section class="bk-page" id="collection" role="tabpanel">
   <header class="bk-hero" id="overview">
     <div>
       <h1 class="bk-title">Bakugan Collection</h1>
@@ -233,87 +456,93 @@
   </header>
 
   <section class="bk-card bk-sec" id="display-case">
-    <h2>Every piece in one display case</h2>
-    <p class="sub">Each ball is one piece, sized by value and grouped by attribute. Point at a ball to see the piece, tap it to open its card.</p>
+    <h2>Display Case</h2>
     <div class="bk-fig" data-draw="field" data-source="all" role="img" aria-label="Packed balls of every piece, grouped by attribute and sized by value"></div>
     <div class="bk-legend">
-      <span style="color:var(--py)"><i style="background:var(--py)"></i>Pyrus</span><span style="color:var(--aq)"><i style="background:var(--aq)"></i>Aquos</span><span style="color:var(--dk)"><i style="background:var(--dk)"></i>Darkus</span><span style="color:var(--ha)"><i style="background:var(--ha)"></i>Haos</span><span style="color:var(--su)"><i style="background:var(--su)"></i>Subterra</span><span style="color:var(--ve)"><i style="background:var(--ve)"></i>Ventus</span><span style="color:var(--sp)"><i style="background:var(--sp)"></i>Split or unlisted</span><span style="color:#e8b93a"><i style="background:linear-gradient(135deg,#fff3b0,#c9971c)"></i>BakuGold</span>
+      <span style="color:var(--py)"><i class="bk-aico" data-icon="Pyrus" style="--c:var(--py)"></i>Pyrus</span><span style="color:var(--aq)"><i class="bk-aico" data-icon="Aquos" style="--c:var(--aq)"></i>Aquos</span><span style="color:var(--dk)"><i class="bk-aico" data-icon="Darkus" style="--c:var(--dk)"></i>Darkus</span><span style="color:var(--ha)"><i class="bk-aico" data-icon="Haos" style="--c:var(--ha)"></i>Haos</span><span style="color:var(--su)"><i class="bk-aico" data-icon="Subterra" style="--c:var(--su)"></i>Subterra</span><span style="color:var(--ve)"><i class="bk-aico" data-icon="Ventus" style="--c:var(--ve)"></i>Ventus</span><span style="color:var(--sp)"><i class="bk-aico" data-icon="Attribute-less" style="--c:var(--sp)"></i>Attribute-less</span>
     </div>
   </section>
 
   <section class="bk-card bk-sec" id="attribute-champions">
-    <h2>Attribute champions</h2>
-    <p class="sub">The five most valuable pieces in each attribute, with what the whole attribute is worth</p>
+    <h2>Attribute Champions</h2>
     <div class="bk-champs" data-draw="champs" data-source="attrTop byAttribute"></div>
   </section>
 
   <section class="bk-card bk-sec" id="price-swarm">
-    <h2>Every price, side by side</h2>
-    <p class="sub">One ball per piece, placed by price on a log scale so the cheap pieces don't pile up. The dashed line is the median piece.</p>
-    <div class="bk-fig bk-swarm" data-draw="swarm" data-source="all summary" role="img" aria-label="Swarm chart of every piece placed by its price"></div>
+    <h2>Price Spread</h2>
+    <p class="sub">Pieces under $25 are <b data-draw="lowPieces" data-source="summary" data-field="lowPieceShare" data-row="0">—</b> of the collection but <b data-draw="lowValue" data-source="summary" data-field="lowValueShare" data-row="0">—</b> of its value.</p>
+    <div class="bk-fig bk-swarm" data-draw="swarm" data-source="all summary tiers"></div>
   </section>
 
   <div class="bk-grid bk-sec">
     <section class="bk-card" id="attributes">
-      <h2>Value by attribute</h2>
-      <p class="sub">Share of the collection's value, with piece counts</p>
+      <h2>Value by Attribute</h2>
+      <div class="bk-sch" data-draw="seasonChips" data-source="bySeason summary" role="group" aria-label="Season"></div>
       <div class="bk-attr">
-        <div class="bk-donut" data-draw="donut" data-source="byAttribute summary" role="img" aria-label="Donut of collection value by attribute"></div>
-        <div class="bk-rows" data-draw="attrs" data-source="byAttribute"></div>
+        <div class="bk-donut" data-draw="donut" data-source="byAttribute attrSeason summary bySeason" role="img" aria-label="Donut of collection value by attribute"></div>
+        <div class="bk-rows" data-draw="attrs" data-source="byAttribute attrSeason"></div>
       </div>
     </section>
-    <section class="bk-card" id="tiers">
-      <h2>Where the value sits</h2>
-      <p class="sub">Pieces under $25 are <b data-draw="lowPieces" data-source="summary" data-field="lowPieceShare" data-row="0">—</b> of the collection but <b data-draw="lowValue" data-source="summary" data-field="lowValueShare" data-row="0">—</b> of its value.</p>
-      <div class="bk-key"><span><i style="background:#8b96ab"></i>Share of pieces</span><span><i style="background:var(--aq)"></i>Share of value</span></div>
-      <div data-draw="tiers" data-source="tiers"></div>
+    <section class="bk-card" id="molds">
+      <h2>Most-Collected Molds</h2>
+      <div data-draw="molds" data-source="molds all"></div>
     </section>
   </div>
 
   <section class="bk-card bk-sec" id="tier-list">
-    <h2>Tier list by price</h2>
+    <h2>Tier List</h2>
     <div class="bk-tl" data-draw="tierlist" data-source="tierList all"></div>
   </section>
 
   <section class="bk-card bk-sec" id="top-shelf">
-    <h2>Top shelf</h2>
-    <p class="sub">The 12 most valuable pieces</p>
+    <h2>Top Shelf</h2>
     <div class="bk-shelf" data-draw="shelf" data-source="top"></div>
   </section>
 
   <section class="bk-card bk-sec" id="brawl" hidden>
     <h2>Brawl</h2>
-    <p class="sub">Two pieces face off and the more valuable one wins. Roll random fighters, or open any piece's card and send it into the arena.</p>
     <div class="bk-arena" data-draw="brawl" data-source="all"></div>
     <div class="bk-btns"><button type="button" class="bk-btn ghost" data-brawl="random">Random fighters</button><button type="button" class="bk-btn go" data-brawl="fight">Brawl!</button></div>
   </section>
 
-  <div class="bk-grid bk-sec">
-    <section class="bk-card" id="molds">
-      <h2>Most-collected molds</h2>
-      <p class="sub">One ball per copy, coloured by attribute</p>
-      <div data-draw="molds" data-source="molds"></div>
-    </section>
-  </div>
-
   <section class="bk-card bk-sec" id="all-pieces">
-    <h2>All pieces</h2>
-    <p class="sub">Search or filter the full list</p>
+    <h2>All Pieces</h2>
     <div class="bk-tools">
-      <input id="bk-q" type="search" placeholder="Search name, finish or notes" aria-label="Search pieces">
-      <select id="bk-attr" class="dash-select" aria-label="Attribute">
-        <option value="">All attributes</option><option>Pyrus</option><option>Aquos</option><option>Darkus</option><option>Haos</option><option>Subterra</option><option>Ventus</option><option value="Other">Split or unlisted</option>
-      </select>
+      <input id="bk-q" type="search" placeholder="Search pieces" aria-label="Search by name, treatment or notes">
+      <div class="bk-afs" role="group" aria-label="Attribute"><button type="button" class="bk-af" data-attr="" aria-pressed="true">All</button><button type="button" class="bk-af" data-attr="Pyrus" aria-pressed="false" title="Pyrus" aria-label="Pyrus"><i class="bk-aico" data-icon="Pyrus"></i></button><button type="button" class="bk-af" data-attr="Aquos" aria-pressed="false" title="Aquos" aria-label="Aquos"><i class="bk-aico" data-icon="Aquos"></i></button><button type="button" class="bk-af" data-attr="Darkus" aria-pressed="false" title="Darkus" aria-label="Darkus"><i class="bk-aico" data-icon="Darkus"></i></button><button type="button" class="bk-af" data-attr="Haos" aria-pressed="false" title="Haos" aria-label="Haos"><i class="bk-aico" data-icon="Haos"></i></button><button type="button" class="bk-af" data-attr="Subterra" aria-pressed="false" title="Subterra" aria-label="Subterra"><i class="bk-aico" data-icon="Subterra"></i></button><button type="button" class="bk-af" data-attr="Ventus" aria-pressed="false" title="Ventus" aria-label="Ventus"><i class="bk-aico" data-icon="Ventus"></i></button><button type="button" class="bk-af" data-attr="Other" aria-pressed="false" title="Attribute-less" aria-label="Attribute-less"><i class="bk-aico" data-icon="Attribute-less"></i></button></div>
+      <div class="bk-afs" role="group" aria-label="Season"><button type="button" class="bk-af" data-season="" aria-pressed="true" title="All seasons" aria-label="All seasons">All</button><button type="button" class="bk-af" data-season="Battle Brawlers" aria-pressed="false" title="Battle Brawlers" aria-label="Battle Brawlers">BB</button><button type="button" class="bk-af" data-season="New Vestroia" aria-pressed="false" title="New Vestroia" aria-label="New Vestroia">NV</button><button type="button" class="bk-af" data-season="Gundalian Invaders" aria-pressed="false" title="Gundalian Invaders" aria-label="Gundalian Invaders">GI</button><button type="button" class="bk-af" data-season="Mechtanium Surge" aria-pressed="false" title="Mechtanium Surge" aria-label="Mechtanium Surge">MS</button><button type="button" class="bk-af" data-season="BakuTech" aria-pressed="false" title="BakuTech" aria-label="BakuTech">BT</button></div>
     </div>
     <div class="bk-scroll">
       <table class="bk-table" data-source="all" data-row-key="id">
-        <thead><tr><th data-field="bakugan">Bakugan</th><th data-field="attribute">Attribute</th><th data-field="finish">Finish</th><th data-field="notes">Notes</th><th data-field="value" class="num">Value</th><th data-field="tab">Tab</th></tr></thead>
+        <thead><tr><th data-field="bakugan">Bakugan</th><th data-field="attribute">Attribute</th><th data-field="finish">Treatment</th><th data-field="value" class="num">Value</th></tr></thead>
         <tbody data-draw="table"></tbody>
       </table>
     </div>
     <p class="bk-note" id="unid-note" hidden>Still to identify: <b data-draw="unid" data-source="all">—</b></p>
   </section>
-  <p class="bk-foot">Read live from the Bakugan Inventory Google Sheet: the Priced, B1 and BakuTech tabs. Tap any ball, card or row to open that piece.</p>
+  <p class="bk-foot">Source: Bakugan Inventory Google Sheet (Priced, B1 and BakuTech tabs).</p>
+  </section>
+
+  <section class="bk-page" id="wishlist" role="tabpanel" hidden>
+    <header class="bk-hero">
+      <div>
+        <h1 class="bk-title wish">Bakugan Wishlist</h1>
+        <p class="bk-lede">Everything I'm hunting for.</p>
+        <div class="bk-kpis">
+          <div class="bk-kpi" style="--g:var(--py)"><div class="l">Figures</div><div class="v" data-draw="wFigs" data-source="wishCounts" data-field="figures" data-row="0">—</div><div class="s">Still wanted</div></div>
+          <div class="bk-kpi" style="--g:var(--ha)"><div class="l">Cards</div><div class="v" data-draw="wCards" data-source="wishCounts" data-field="cards" data-row="0">—</div><div class="s">Still wanted</div></div>
+          <div class="bk-kpi" style="--g:var(--ve)"><div class="l">Got</div><div class="v" data-draw="wGot" data-source="wishCounts" data-field="got" data-row="0">—</div><div class="s">Moved into the collection</div></div>
+        </div>
+      </div>
+    </header>
+    <div class="bk-wbar">
+      <nav class="bk-wchips" data-draw="wChips" data-source="wishSections" aria-label="Wishlist sections"></nav>
+      <div class="bk-wsize" role="group" aria-label="Photo size"><button type="button" data-wsize="s" aria-pressed="false" aria-label="Small photos">S</button><button type="button" data-wsize="m" aria-pressed="true" aria-label="Medium photos">M</button><button type="button" data-wsize="l" aria-pressed="false" aria-label="Large photos">L</button></div>
+    </div>
+    <div class="bk-wgallery dash-skeleton" id="wish-gallery" data-draw="wGallery" data-source="wishlist wishSections"></div>
+    <div class="bk-wv" data-draw="wViewer" data-source="wishlist"></div>
+    <div class="bk-wtoast" data-draw="wToast" role="status" aria-live="polite"></div>
+  </section>
   <div class="bk-cv" data-draw="cardview" data-source="all facts"></div>
 </div>
 
@@ -324,9 +553,9 @@
     const num = (x) => { if (x === undefined || x === null || String(x).trim() === '') return null; const n = Number(String(x).replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : null; };
     const rows = v.slice(1).filter((r) => r && r[1] && String(r[1]).trim()).map((r) => ({
       num: num(r[0]), bakugan: String(r[1]).trim(), attribute: String(r[2] || '').trim(),
-      finish: String(r[3] || '').trim(), notes: String(r[4] || '').trim(), value: num(r[5])
+      finish: String(r[3] || '').trim(), notes: String(r[4] || '').trim(), value: num(r[5]), season: String(r[6] || '').trim()
     }));
-    return {columns: ['num', 'bakugan', 'attribute', 'finish', 'notes', 'value'], rows};
+    return {columns: ['num', 'bakugan', 'attribute', 'finish', 'notes', 'value', 'season'], rows};
   };
   const desc = 'Reads the tab as one row per piece, skipping blank rows and turning "$1,234" into 1234.';
   ['priced', 'b1', 'bakutech'].forEach((id) => dash.loader(id, {description: desc, fn: load}));
@@ -335,9 +564,21 @@
     inputs: ['priced', 'b1', 'bakutech'],
     fn: (priced, b1, bakutech) => {
       const six = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+      const SEASONS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
       const tag = (rows, tab) => rows.map((r) => ({...r, tab, id: tab + '-' + (r.num ?? r.bakugan),
-        group: six.includes(r.attribute) ? r.attribute : (r.attribute.includes('/') ? 'Split' : 'Unlisted')}));
-      return [...tag(priced, 'Priced'), ...tag(b1, 'B1'), ...tag(bakutech, 'BakuTech')];
+        season: tab === 'Priced' ? (SEASONS.includes(r.season) ? r.season : '') : tab === 'B1' ? 'Battle Brawlers' : tab === 'BakuTech' ? 'BakuTech' : '',
+        group: six.includes(r.attribute) ? r.attribute : 'Attribute-less'}));
+      const out = [...tag(priced, 'Priced'), ...tag(b1, 'B1'), ...tag(bakutech, 'BakuTech')];
+      // The most valuable piece in each attribute gives its base design to its whole mold, so every copy of a mold
+      // shares one design. If two attributes' top pieces share a mold, the more valuable one wins.
+      const base = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'];
+      const moldOf = (r) => r.bakugan.replace(/\?$/, '');
+      const claims = base.map((g, i) => ({i, top: out.filter((r) => r.group === g && r.value != null).sort((a, b) => b.value - a.value)[0]})).filter((c) => c.top)
+        .sort((a, b) => b.top.value - a.top.value);
+      const byMold = new Map();
+      claims.forEach((c) => { if (!byMold.has(moldOf(c.top))) byMold.set(moldOf(c.top), c.i); });
+      out.forEach((r) => { if (byMold.has(moldOf(r))) r.variant = byMold.get(moldOf(r)); });
+      return out;
     }});
 
   dash.calc('summary', {title: 'Collection totals', description: 'Totals, average, median and how concentrated the value is.',
@@ -358,10 +599,18 @@
 
   dash.calc('byAttribute', {title: 'Value by attribute', inputs: ['all'],
     fn: (all) => {
-      const order = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Split', 'Unlisted'];
+      const order = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'];
       const total = all.reduce((s, r) => s + (r.value || 0), 0);
       return order.map((a) => { const rs = all.filter((r) => r.group === a); const value = rs.reduce((s, r) => s + (r.value || 0), 0);
         return {attribute: a, pieces: rs.length, value, share: total ? value / total : 0}; }).filter((r) => r.pieces > 0).sort((a, b) => b.value - a.value);
+    }});
+
+  dash.calc('attrSeason', {title: 'Value by attribute and season', description: 'Each attribute split by the season its pieces debuted in; season is blank for BakuTech and unidentified pieces.', inputs: ['all'],
+    fn: (all) => {
+      const out = [];
+      d3.rollup(all, (rs) => ({pieces: rs.length, value: rs.reduce((s, r) => s + (r.value || 0), 0)}), (r) => r.group, (r) => r.season || '')
+        .forEach((m, attribute) => m.forEach((v, season) => out.push({attribute, season, ...v})));
+      return out;
     }});
 
   dash.calc('tiers', {title: 'Value bands', description: 'Pieces and value in each price band.', inputs: ['all'],
@@ -385,14 +634,24 @@
       .sort((x, y) => y.value - x.value || x.bakugan.localeCompare(y.bakugan)).slice(0, 5)
       .map((r, i) => ({attribute: a, rank: i + 1, id: r.id, bakugan: r.bakugan, finish: r.finish, notes: r.notes, value: r.value})))});
 
+  dash.calc('bySeason', {title: 'Value by season', description: 'Pieces and value from each season of the show, by the season the mold debuted in (from the Seasons tab).', inputs: ['all'],
+    fn: (all) => {
+      const total = all.reduce((s, r) => s + (r.value || 0), 0);
+      return ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech'].map((s, i) => {
+        const rs = all.filter((r) => r.season === s), value = rs.reduce((a, r) => a + (r.value || 0), 0);
+        const top = rs.filter((r) => r.value != null).sort((a, b) => b.value - a.value)[0] || {};
+        return {season: s, n: i + 1, pieces: rs.length, value, share: total ? value / total : 0, topId: top.id || '', topName: top.bakugan || '', topAttr: top.attribute || '', topValue: top.value ?? null};
+      });
+    }});
+
   dash.calc('top', {title: 'Top 12 pieces', inputs: ['all'],
     fn: (all) => all.filter((r) => r.value != null).sort((a, b) => b.value - a.value || a.bakugan.localeCompare(b.bakugan)).slice(0, 12)});
 
   dash.calc('molds', {title: 'Most-collected molds', description: 'Copies of each mold across all tabs.', inputs: ['all'],
     fn: (all) => {
       const m = d3.group(all, (r) => r.bakugan.replace(/\?$/, ''));
-      return [...m].map(([mold, rs]) => ({mold, copies: rs.length, value: rs.reduce((s, r) => s + (r.value || 0), 0), groups: rs.map((r) => r.group).join(',')}))
-        .sort((a, b) => b.copies - a.copies || b.value - a.value).slice(0, 10);
+      return [...m].map(([mold, rs]) => ({mold, copies: rs.length, value: rs.reduce((s, r) => s + (r.value || 0), 0), groups: rs.map((r) => r.group).join(','), ids: rs.map((r) => r.id).join('|')}))
+        .sort((a, b) => b.copies - a.copies || b.value - a.value).slice(0, 12);
     }});
 }
 </script>
@@ -401,11 +660,13 @@
 {
   const money = d3.format('$,.0f'), pct = d3.format('.0%'), int = d3.format(',');
   const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
-  const C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a', Split: '#9aa3b2', Unlisted: '#b4bcc9', Other: '#9aa3b2'};
+  const C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a', 'Attribute-less': '#b4bcc9', Other: '#9aa3b2'};
   const kind = (r) => {
     const f = ((r.finish || '') + ' ' + (r.notes || '')).toLowerCase();
+    // A plain "Gold" finish (the limited gold pieces) is solid metallic gold; BakuGold stays close to the attribute.
+    if (/^gold\b/.test((r.finish || '').toLowerCase())) return 'metalgold';
     if (f.includes('gold')) return 'gold'; if (f.includes('rainbow')) return 'rainbow';
-    if (f.includes('bronze')) return 'bronze'; if (f.includes('diecast') || f.includes('steel')) return 'steel';
+    if (f.includes('bronze')) return 'bronze'; if (f.includes('diecast') && f.includes('blue')) return 'bluecast'; if (f.includes('diecast') || f.includes('steel')) return 'steel';
     return 'a-' + r.group;
   };
   const clear = (r) => /translucent|clear|neon/i.test(r.finish || '');
@@ -430,11 +691,42 @@
      s: [['a', 'M13,64 L26,62 L30,74 L19,79 Z'], ['l', 'M23,45 L21,56 M44,26 L30,45 M30,56 L40,82 L50,82 M40,82 L38,100 M44,6 L40,0']]}
   ];
   const hash = (t) => { let h = 7; for (const ch of String(t || '').replace(/\?$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
-  const variantOf = (r) => VARIANTS[(r.variant != null ? r.variant : hash(r.bakugan || r.mold || r.group)) % VARIANTS.length];
+  // A seventh design that only Attribute-less uses as its base: a hexagon plate with a fin on each side.
+  const NEUTRAL = {c: [['a', 'M50,24 L72,37 L72,63 L50,76 L28,63 L28,37 Z'], ['b', 'M50,38 L60,44 L60,56 L50,62 L40,56 L40,44 Z'], ['l', 'M50,0 L50,24 M50,76 L50,100']],
+    s: [['a', 'M10,30 L22,34 L20,44 L8,42 Z'], ['l', 'M28,37 L8,22 M28,63 L10,80 M0,50 L28,50']]};
+  const ALLV = [...VARIANTS, NEUTRAL];
+  // Each attribute's base design: used for its icon and for its most valuable piece.
+  const BASE7 = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'];
+  const variantOf = (r) => (r.variant != null && ALLV[r.variant]) || VARIANTS[hash(r.bakugan || r.mold || r.group) % VARIANTS.length];
+  // Shell + accent colours change with the season the piece is from. BB and NV share one set; GI has its own;
+  // MS keeps the GI shell with a silver accent. Pieces with no season (keys, icons, BakuTech) use the BB/NV set.
+  const ERA_PAIRS = {
+    BB: {Pyrus: {b: '#c42a1c', a: '#ffb020'}, Subterra: {b: '#4a2a14', a: '#ff8a1f', p: '#ff8a1f'}, Aquos: {b: '#2563c4', a: '#3cc49a'},
+      Darkus: {b: '#17121f', a: '#8f5cf0'}, Haos: {b: '#9aa1ad', a: '#e8b923'}, Ventus: {b: '#1aa39a', a: '#1f6b3a'}, 'Attribute-less': {b: '#4a515e', a: '#cfd5de'}},
+    GI: {Pyrus: {b: '#c42a1c', a: '#ff7a1a'}, Subterra: {b: '#b98552', a: '#4a2a14'}, Aquos: {b: '#2563c4', a: '#d6342a'},
+      Darkus: {b: '#17121f', a: '#2fbf5a'}, Haos: {b: '#f2f0e9', a: '#ffd21f'}, Ventus: {b: '#3ddc5a', a: '#f6f8f4'}, 'Attribute-less': {b: '#4a515e', a: '#cfd5de'}}
+  };
+  ERA_PAIRS.MS = Object.fromEntries(Object.entries(ERA_PAIRS.GI).map(([g, p]) => [g, {b: p.b, a: '#c3ccd8'}]));
+  const eraOf = (r) => (r.season === 'Gundalian Invaders' ? 'GI' : r.season === 'Mechtanium Surge' ? 'MS' : 'BB');
+  // Rainbow pieces: the shell around the middle is split into six sections, one per attribute colour, with silver
+  // plates. The centre is red on rainbow #1 and blue on #2, and the sections run in a different order on each.
+  const RB_ORDERS = [['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'], ['Aquos', 'Ventus', 'Subterra', 'Pyrus', 'Haos', 'Darkus']];
+  const RB_CORE = ['#c42a1c', '#2563c4'];
+  const wedges = (cols) => cols.map((c, i) => { const a0 = (-90 + i * 60) * Math.PI / 180, a1 = (-30 + i * 60) * Math.PI / 180;
+    return `<path d="M50,50 L${(50 + 48 * Math.cos(a0)).toFixed(2)},${(50 + 48 * Math.sin(a0)).toFixed(2)} A48,48 0 0 1 ${(50 + 48 * Math.cos(a1)).toFixed(2)},${(50 + 48 * Math.sin(a1)).toFixed(2)} Z" fill="${c}" stroke="#1b100b" stroke-width="1.6"/>`; }).join('');
+  const rbOrder = (r) => { const m = /#\s*(\d+)/.exec(r.notes || ''); return m ? (Number(m[1]) - 1) % RB_ORDERS.length : 0; };
+  const goldDefs = (id) => `<linearGradient id="${id}G" gradientUnits="userSpaceOnUse" x1="10" y1="6" x2="90" y2="94"><stop offset="0" stop-color="#fff4c2"/><stop offset=".22" stop-color="#e9b93b"/><stop offset=".45" stop-color="#fff0a8"/><stop offset=".68" stop-color="#b9861a"/><stop offset=".85" stop-color="#f2cf63"/><stop offset="1" stop-color="#7a5408"/></linearGradient>`
+    + `<linearGradient id="${id}GA" gradientUnits="userSpaceOnUse" x1="90" y1="6" x2="10" y2="94"><stop offset="0" stop-color="#fffbe3"/><stop offset=".4" stop-color="#f6d56b"/><stop offset=".6" stop-color="#fff6c9"/><stop offset="1" stop-color="#c9971c"/></linearGradient>`;
+  const steelDefs = (id) => `<linearGradient id="${id}S" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="80" y2="100"><stop offset="0" stop-color="#eef2f7"/><stop offset=".35" stop-color="#7f8ca1"/><stop offset=".52" stop-color="#e2e8f0"/><stop offset=".78" stop-color="#4f5d73"/><stop offset="1" stop-color="#a9b4c4"/></linearGradient>`;
+  const rbDefs = (id) => goldDefs(id) + steelDefs(id) + RB_ORDERS.map((ord, i) => {
+    const cols = ord.map((g) => ERA_PAIRS.MS[g].b), n = cols.length;
+    const stops = cols.map((c, j) => `<stop offset="${(j / n).toFixed(3)}" stop-color="${c}"/><stop offset="${((j + 1) / n).toFixed(3)}" stop-color="${c}"/>`).join('');
+    return `<linearGradient id="${id}${i}" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="84" y2="84">${stops}</linearGradient>`
+      + `<linearGradient id="${id}${i}R" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".4" stop-color="#a9b4c4"/><stop offset=".6" stop-color="#e2e8f0"/><stop offset="1" stop-color="#7f8ca1"/></linearGradient>`;
+  }).join('');
   const palette = (r, rb) => {
     const k = kind(r);
-    const PAIRS = {Aquos: {b: '#2563c4', a: '#3cc49a'}, Pyrus: {b: '#c42a1c', a: '#ff8a1f'}, Darkus: {b: '#6b3fc4', a: '#120d18'},
-      Ventus: {b: '#1f9a55', a: '#f6f8f4'}, Subterra: {b: '#5b341a', a: '#c99a66'}, Haos: {b: '#f2f0e9', a: '#ffd21f'}};
+    const PAIRS = ERA_PAIRS[eraOf(r)];
     const g = r.group || 'Other';
     const base = PAIRS[g] || {b: d3.color(C[g] || C.Other).darker(.55).formatHex(), a: '#f6a821'};
     // Special finishes keep the attribute's own colour and only change the trim, with a light tint on the shell.
@@ -442,26 +734,63 @@
     if (k === 'gold') return {b: tint('#d4a017', .18), a: g === 'Haos' ? '#d99a0e' : '#f2c14a'};
     if (k === 'bronze') return {b: tint('#9a5a2a', .18), a: '#d8955a'};
     if (k === 'steel') return {b: tint('#8d99ab', .28), a: '#d9e1ec'};
-    if (k === 'rainbow') return {b: `url(#${rb})`, a: `url(#${rb}R)`};
-    return base;
+    if (k === 'bluecast') return {b: '#1f7cff', a: '#7fc0ff'};
+    if (k === 'metalgold') return {b: `url(#${rb}G)`, a: `url(#${rb}GA)`};
+    if (k === 'rainbow') { const o = rbOrder(r); return {b: RB_CORE[o], a: '#c3ccd8', shell: wedges(RB_ORDERS[o].map((g) => C[g]))}; }
+    // Secondary plates (the lower arc, the bottom trapezoid…) take the accent colour too, so no plate disappears into the shell.
+    return {...base, p: base.p || (g === 'Attribute-less' ? '#7d8695' : base.a)};
   };
   const INK = '#1b100b';
+  const SIX6 = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+  // A split piece ("Haos / Darkus") is drawn top half in the first attribute, bottom half in the second.
+  const splitOf = (r) => { const ps = String(r.attribute || '').split('/').map((x) => x.trim()); return ps.length === 2 && ps.every((x) => SIX6.includes(x)) ? ps : null; };
+  // A piece noted "bottom half translucent" (or top) gets that half see-through.
+  const halfClear = (r) => { const m = /(top|bottom) half (?:is )?(?:translucent|clear)/i.exec(r.notes || ''); return m ? m[1].toLowerCase() : null; };
+  // B1 pieces wear a simpler version of their mold's design: the main plates only, no side pieces.
+  const simpleCache = new Map();
+  const simpleOf = (v) => { if (!simpleCache.has(v)) simpleCache.set(v, {c: v.c, s: v.s.filter(([t]) => t === 'l').slice(0, 1)}); return simpleCache.get(v); };
+  const isB1 = (r) => r.tab === 'B1';
+  // BakuTech pieces wear a busier version of their mold's design: a chrome spine, chrome lower plates and extra panel lines.
+  const busyCache = new Map();
+  const busyOf = (v) => { if (!busyCache.has(v)) busyCache.set(v, {
+    c: [['m', 'M46,0 L54,0 L54,100 L46,100 Z'], ...v.c.map(([t, d]) => [t === 'b' ? 'm' : t, d])],
+    s: [...v.s.map(([t, d], i) => (t === 'a' && i === 0 ? ['m', d] : [t, d])), ['l', 'M0,30 L16,36 M0,70 L16,64 M22,8 L30,20']]}); return busyCache.get(v); };
+  const isBT = (r) => r.tab === 'BakuTech';
   const armorBody = (r, ids) => {
-    const v = variantOf(r), pl = palette(r, ids.rb);
-    const paint = (list) => list.map(([t, d]) => t === 'l'
-      ? `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`
-      : `<path d="${d}" fill="${t === 'a' ? pl.a : pl.b}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`).join('');
-    let s = `<g clip-path="url(#${ids.clip})"><circle cx="50" cy="50" r="48" fill="${pl.b}"/>${paint(v.c)}${paint(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>`;
-    if (pearl(r)) s += `<circle cx="50" cy="50" r="48" fill="#fff" opacity=".25"/>`;
+    const v = isB1(r) ? simpleOf(variantOf(r)) : isBT(r) ? busyOf(variantOf(r)) : variantOf(r), pre = ids.clip.replace(/clip$/, '');
+    // Translucent pieces: a see-through, slightly lighter shell with plates and lines kept solid,
+    // so they read as clear plastic rather than faded or missing.
+    const body = (pl, glass) => {
+      // On a near-black shell (Darkus) the panel lines are drawn light so they stay visible.
+      const sh = /^#/.test(pl.b) ? d3.hsl(pl.b) : null, ink = sh && sh.l < .16 ? '#8c82a8' : INK;
+      const fo = glass ? ' fill-opacity=".82"' : '';
+      const paint = (list) => list.map(([t, d]) => t === 'l'
+        ? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`
+        : `<path d="${d}" fill="${t === 'a' ? pl.a : t === 'm' ? `url(#${ids.rb}S)` : pl.p || pl.b}"${fo} stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>`).join('');
+      const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
+      const glassShell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${sh ? d3.color(pl.b).brighter(sh.l < .16 ? 1.4 : .45).formatHex() : pl.b}"/>`;
+      let b = (glass ? `<g opacity=".66">${glassShell}</g><circle cx="50" cy="50" r="48" fill="#fff" opacity=".1"/>` : shell)
+        + `${paint(v.c)}${paint(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>`;
+      if (pearl(r)) b += `<circle cx="50" cy="50" r="48" fill="#fff" opacity=".25"/>`;
+      return b;
+    };
+    const sp = splitOf(r), hc = halfClear(r);
+    let s = `<g clip-path="url(#${ids.clip})">`;
+    if (sp || hc) {
+      const whole = clear(r) && !hc;
+      const top = body(palette(sp ? {...r, group: sp[0]} : r, ids.rb), whole || hc === 'top'), bot = body(palette(sp ? {...r, group: sp[1]} : r, ids.rb), whole || hc === 'bottom');
+      s += `<g clip-path="url(#${pre}top)">${top}</g><g clip-path="url(#${pre}bot)">${bot}</g>`;
+      s += `<path d="M2,50 L98,50" stroke="${INK}" stroke-width="2.6"/>`;
+    } else s += body(palette(r, ids.rb), clear(r));
     s += `<circle cx="50" cy="50" r="48" fill="url(#${ids.shade})"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/>`;
     return s;
   };
-  const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
+  const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><clipPath id="${p}top"><rect x="0" y="0" width="100" height="50"/></clipPath><clipPath id="${p}bot"><rect x="0" y="50" width="100" height="50"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
   const uriCache = new Map();
   const ballBg = (r) => {
-    const v = VARIANTS.indexOf(variantOf(r)), key = [v, kind(r), r.group, pearl(r)].join('|');
+    const v = ALLV.indexOf(variantOf(r)), sp = splitOf(r), cl = clear(r), key = [v, kind(r), r.group, pearl(r), sp ? sp.join('/') : '', halfClear(r) || '', cl ? 'c' : '', isB1(r) ? 'b1' : isBT(r) ? 'bt' : '', eraOf(r), kind(r) === 'rainbow' ? 'o' + rbOrder(r) : ''].join('|');
     if (!uriCache.has(key)) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>${armorDefs('u')}<linearGradient id="urbR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59e"/><stop offset=".3" stop-color="#8ffcff"/><stop offset=".6" stop-color="#ff9cf3"/><stop offset="1" stop-color="#b6ff8a"/></linearGradient><linearGradient id="urb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".25" stop-color="#ffb703"/><stop offset=".5" stop-color="#3bd16f"/><stop offset=".75" stop-color="#3a86ff"/><stop offset="1" stop-color="#9b5de5"/></linearGradient></defs>${armorBody(r, {clip: 'uclip', shade: 'ushade', rb: 'urb'})}</svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>${armorDefs('u')}${rbDefs('urb')}</defs><g>${armorBody(r, {clip: 'uclip', shade: 'ushade', rb: 'urb'})}</g></svg>`;
       uriCache.set(key, `center / 100% 100% no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
     }
     return uriCache.get(key);
@@ -470,17 +799,21 @@
     const rg = (id, a, b, c) => `<radialGradient id="${p}${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
     let s = Object.entries(C).map(([k, hex]) => { const c = d3.color(hex); return rg('a-' + k, c.brighter(1).formatHex(), hex, c.darker(1.6).formatHex()); }).join('');
     s += rg('gold', '#fff0b0', '#e0b43a', '#6e4c08') + rg('bronze', '#f5d0a8', '#b8743c', '#4a2810') + rg('steel', '#eef3fa', '#8fa3bd', '#2a3446');
-    s += `<linearGradient id="${p}rainbowR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59e"/><stop offset=".3" stop-color="#8ffcff"/><stop offset=".6" stop-color="#ff9cf3"/><stop offset="1" stop-color="#b6ff8a"/></linearGradient>`;
-    s += `<linearGradient id="${p}rainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".25" stop-color="#ffb703"/><stop offset=".5" stop-color="#3bd16f"/><stop offset=".75" stop-color="#3a86ff"/><stop offset="1" stop-color="#9b5de5"/></linearGradient>`;
+    s += rbDefs(p + 'rainbow');
     s += armorDefs(p);
     s += `<filter id="${p}glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>`;
     return `<defs>${s}</defs>`;
   };
   const ball = (p, r, cx, cy, rad) => {
     if (rad < 3) return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${palette(r, p + 'rainbow').b}" stroke="${INK}" stroke-width=".5" opacity="${clear(r) ? .6 : 1}"/>`;
-    return `<g transform="translate(${cx},${cy}) scale(${rad / 50}) translate(-50,-50)" opacity="${clear(r) ? .6 : 1}">${armorBody(r, {clip: p + 'clip', shade: p + 'shade', rb: p + 'rainbow'})}</g>`;
+    return `<g transform="translate(${cx},${cy}) scale(${rad / 50}) translate(-50,-50)">${armorBody(r, {clip: p + 'clip', shade: p + 'shade', rb: p + 'rainbow'})}</g>`;
   };
-  const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') ? '' : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: C[r.group] || C.Other}; };
+  const SIXA = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+  // Attribute icons: each attribute's own armoured ball (the same six designs as the champions).
+  const attrBall = (g) => BASE7.includes(g) ? {group: g, variant: BASE7.indexOf(g)} : {group: g, bakugan: g};
+  const attrIcon = (g, size) => { const i = document.createElement('i'); i.className = 'bk-aico'; i.style.setProperty('--c', C[g] || C.Other); i.style.background = ballBg(attrBall(g)); if (size) { i.style.width = i.style.height = size + 'px'; } i.setAttribute('aria-hidden', 'true'); return i; };
+  const attrUri = (g) => { const m = ballBg(attrBall(g)).match(/url\("(.*)"\)$/); return m ? m[1] : ''; };
+  const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') ? '' : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: k === 'bluecast' ? '#3b8cff' : k === 'metalgold' ? '#e8b93a' : C[r.group] || C.Other}; };
   const openCard = (r, ev) => window.dispatchEvent(new CustomEvent('bk:open', {detail: {id: r.id, y: ev && ev.clientY != null ? ev.clientY : null}}));
   window.bkOpen = openCard;
 
@@ -493,7 +826,7 @@
       const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0][field] : null;
       d3.select(el).interrupt();
       if (v == null) { el.textContent = '—'; return; }
-      if (count && motion && !st.p) {
+      if (false) {
         st.p = true;
         d3.select(el).transition().duration(1600).ease(d3.easeCubicOut)
           .tween('text', () => { const i = d3.interpolateNumber(0, v); return (t) => { el.textContent = fmt(i(t)); }; })
@@ -513,13 +846,13 @@
     tip.replaceChildren();
     const a = document.createElement('div'); a.style.fontWeight = '600'; a.textContent = r.bakugan;
     const b = document.createElement('div'); b.className = 't2'; b.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · ') || 'Standard';
-    const c = document.createElement('div'); c.textContent = (r.value == null ? 'No value' : money(r.value)) + ' · ' + r.tab + ' tab';
+    const c = document.createElement('div'); c.textContent = (r.value == null ? 'No value' : money(r.value)) + (r.tab === 'Priced' ? '' : ' · ' + r.tab);
     tip.append(a, b, c); tip.hidden = false;
     tip.style.left = Math.max(0, Math.min(x + 14, el.clientWidth - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px';
   };
   const grow = (el, st) => {
     const bars = el.querySelectorAll('.bk-bar>i');
-    if (motion && !st.p) { st.p = true; bars.forEach((b) => { b.style.width = '0%'; }); requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach((b, i) => { b.style.transitionDelay = (i * 70) + 'ms'; b.style.width = b.dataset.w; }))); }
+    if (motion && !st.p) { st.p = true; bars.forEach((b) => { b.style.width = '0%'; }); requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach((b, i) => { b.style.transitionDelay = Math.min(i * 20, 200) + 'ms'; b.style.width = b.dataset.w; }))); }
     else { st.p = true; bars.forEach((b) => { b.style.transition = 'none'; b.style.width = b.dataset.w; }); }
   };
 
@@ -529,14 +862,16 @@
       const d = dash.data('all');
       if (failed(el, d, 'The pieces could not load.')) return;
       const W = el.clientWidth || 600, H = Math.round(Math.max(380, Math.min(700, W * (W < 520 ? 1.05 : .6))));
-      const order = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Split', 'Unlisted'];
+      const order = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'];
       const kids = order.map((g) => ({name: g, children: d.data.filter((r) => r.group === g).map((r) => ({r}))})).filter((g) => g.children.length);
+      el.parentElement.querySelectorAll('.bk-legend .bk-aico[data-icon]').forEach((i) => { i.style.background = ballBg(attrBall(i.dataset.icon)); });
       const root = d3.hierarchy({children: kids}).sum((n) => n.r ? Math.max(n.r.value || 0, 4) : 0).sort((a, b) => b.value - a.value);
       d3.pack().size([W, H]).padding((n) => n.depth === 0 ? 12 : 1.4)(root);
       const p = 'bkf';
       el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Every piece grouped by attribute and sized by value">${defs(p)}<g class="gp"></g><g class="lv"></g><g class="lb"></g></svg>`;
       const svg = d3.select(el).select('svg'), tip = tipFor(el);
-      const anim = motion && !st.p && root.leaves().length > 0;
+      const anim = false;
+      if (motion && !st.p && root.leaves().length > 0) svg.classed('bk-fadein', true);
       svg.select('.gp').selectAll('circle').data(root.children).join('circle')
         .attr('cx', (g) => g.x).attr('cy', (g) => g.y).attr('r', (g) => anim ? 0 : g.r)
         .attr('fill', (g) => C[g.data.name]).attr('fill-opacity', .06).attr('stroke', (g) => C[g.data.name]).attr('stroke-opacity', .4).attr('stroke-dasharray', '3 4')
@@ -564,26 +899,43 @@
     }
   });
 
+  // Price Spread: every piece as a ball on a log price axis, split into price bands.
+  // Under each band: its name, the value it holds, and how many pieces are in it.
   dash.draw('swarm', {
     mount: () => ({p: false, sim: null}),
     update: (el, st) => {
       if (st.sim) st.sim.stop();
-      const d = dash.data('all'), sm = dash.data('summary');
+      const d = dash.data('all'), sm = dash.data('summary'), tb = dash.data('tiers');
       if (failed(el, d, 'The prices could not load.')) return;
       const rows = d.data.filter((r) => r.value != null && r.value > 0);
       if (!rows.length) { el.textContent = '—'; return; }
-      const W = el.clientWidth || 600, narrow = W < 560, H = narrow ? 380 : 320, m = {l: 18, r: 18, t: 16, b: 34};
-      const lo = Math.max(1, d3.min(rows, (r) => r.value) * .8), hi = d3.max(rows, (r) => r.value) * 1.15;
-      const x = d3.scaleLog().domain([lo, hi]).range([m.l, W - m.r]);
-      const base = narrow ? 3.4 : 5, vmax = d3.max(rows, (r) => r.value);
-      const cy = (m.t + H - m.b) / 2, anim = motion && !st.p;
-      const nodes = rows.map((r) => ({r, rad: base * (.75 + .9 * Math.sqrt(r.value / vmax)), x: anim ? W / 2 + (Math.random() - .5) * 40 : x(r.value), y: anim ? cy + (Math.random() - .5) * 40 : cy}));
-      const ticks = [2, 5, 10, 25, 50, 100, 200, 400, 1000].filter((t) => t >= lo && t <= hi && (!narrow || [5, 25, 100, 400].includes(t)));
+      const W = el.clientWidth || 600, narrow = W < 560;
+      const SH = narrow ? 230 : 220, BH = narrow ? 8 : 62, H = SH + BH, m = {l: 10, r: 10, t: 14};
+      const lo = Math.min(Math.max(1, d3.min(rows, (r) => r.value) * .8), 9), hi = Math.max(d3.max(rows, (r) => r.value) * 1.15, 260);
+      const x = d3.scaleLog().domain([lo, hi]).range([m.l, W - m.r]).clamp(true);
+      const edges = [lo, 10, 25, 50, 100, 200, hi];
+      const names = narrow ? ['Under $10', '$10–24', '$25–49', '$50–99', '$100–199', '$200+'] : ['Under $10', '$10–24', '$25–49', '$50–99', '$100–199', '$200+'];
+      const zones = edges.slice(0, -1).map((e, i) => ({x0: x(e), x1: x(edges[i + 1]), name: names[i], t: tb.status === 'ok' ? tb.data[i] : null}));
+      const base = narrow ? 3.2 : 4.4, vmax = d3.max(rows, (r) => r.value);
+      const yTop = m.t, yBot = SH - 16, cy = (yTop + yBot) / 2, fade = motion && !st.p;
+      // Never smaller than 3, so even the cheapest pieces still draw their armour on a phone.
+      const nodes = rows.map((r) => ({r, rad: Math.max(3, base * (.75 + .9 * Math.sqrt(r.value / vmax))), x: x(r.value), y: cy}));
       const med = sm.status === 'ok' && sm.data[0] ? sm.data[0].median : null;
-      const p = 'bks';
-      let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${defs(p)}`;
-      ticks.forEach((t) => { s += `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="rgba(160,180,220,.1)"/><text x="${x(t)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#8b96ab">${money(t)}</text>`; });
-      if (med) s += `<line x1="${x(med)}" x2="${x(med)}" y1="${m.t - 6}" y2="${H - m.b}" stroke="#ffc425" stroke-dasharray="4 4" stroke-opacity=".8"/><text x="${x(med) + 6}" y="${m.t + 6}" font-size="12" fill="#ffc425">median</text>`;
+      const p = 'bks', esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+      let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Every piece placed by price, with the value held in each price band">${defs(p)}`;
+      zones.forEach((z, i) => {
+        if (i) s += `<line x1="${z.x0}" x2="${z.x0}" y1="${yTop - 4}" y2="${SH - 4}" stroke="rgba(160,180,220,.1)" stroke-dasharray="2 5"/>`;
+      });
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${SH - 4}" y2="${SH - 4}" stroke="rgba(160,180,220,.16)"/>`;
+      if (med) s += `<line x1="${x(med)}" x2="${x(med)}" y1="${yTop - 6}" y2="${yBot}" stroke="#ffc425" stroke-dasharray="4 4" stroke-opacity=".8"/><text x="${x(med) + 5}" y="${yTop + 4}" font-size="11" fill="#ffc425">median</text>`;
+      if (!narrow) zones.forEach((z) => {
+        const cx = (z.x0 + z.x1) / 2;
+        s += `<text x="${cx}" y="${SH + 12}" text-anchor="middle" font-size="${narrow ? 9 : 10}" letter-spacing=".08em" fill="#8b96ab">${esc(z.name.toUpperCase())}</text>`;
+        if (!z.t) return;
+        const w = encodeURIComponent(z.t.tier);
+        s += `<text x="${cx}" y="${SH + (narrow ? 32 : 35)}" text-anchor="middle" font-family="'BK Russo',sans-serif" font-size="${narrow ? 14 : 19}" fill="#fff" data-source="tiers" data-field="value" data-where="tier=${w}">${money(z.t.value)}</text>`;
+        s += `<text x="${cx}" y="${SH + (narrow ? 48 : 53)}" text-anchor="middle" font-size="${narrow ? 9 : 11}" fill="#8b96ab"><tspan data-source="tiers" data-field="pieces" data-where="tier=${w}">${z.t.pieces}</tspan> pieces</text>`;
+      });
       s += '<g class="nd"></g></svg>';
       el.innerHTML = s;
       const tip = tipFor(el);
@@ -591,48 +943,106 @@
         .on('pointerenter pointermove', (ev, n) => { const b = el.getBoundingClientRect(); showTip(el, tip, n.r, ev.clientX - b.left, ev.clientY - b.top); })
         .on('pointerleave', () => { tip.hidden = true; })
         .on('click', (ev, n) => { tip.hidden = true; openCard(n.r, ev); });
-      const place = () => circ.attr('transform', (n) => `translate(${n.x},${Math.max(m.t + n.rad, Math.min(H - m.b - n.rad, n.y))})`);
+      const place = () => circ.attr('transform', (n) => `translate(${n.x},${Math.max(yTop + n.rad, Math.min(yBot - n.rad, n.y))})`);
       const sim = d3.forceSimulation(nodes).force('x', d3.forceX((n) => x(n.r.value)).strength(.7)).force('y', d3.forceY(cy).strength(.07))
-        .force('c', d3.forceCollide((n) => n.rad + .7).iterations(2)).alphaDecay(anim ? .018 : .05);
-      if (anim) { st.p = true; sim.on('tick', place); }
-      else { sim.stop(); for (let i = 0; i < 260; i++) sim.tick(); place(); st.p = true; }
-      st.sim = sim;
+        .force('c', d3.forceCollide((n) => n.rad + .6).iterations(2)).stop();
+      for (let i = 0; i < 260; i++) sim.tick();
+      place(); st.p = true; st.sim = sim;
+      if (narrow) {
+        const grid = document.createElement('div'); grid.className = 'bk-zl';
+        zones.forEach((z) => {
+          const c = document.createElement('div');
+          const n = document.createElement('span'); n.className = 'n'; n.textContent = z.name;
+          const v = document.createElement('b'); v.textContent = z.t ? money(z.t.value) : '—';
+          const k = document.createElement('span'); k.className = 'k';
+          if (z.t) {
+            const w = 'tier=' + encodeURIComponent(z.t.tier);
+            Object.assign(v.dataset, {source: 'tiers', field: 'value', where: w});
+            const pc = document.createElement('span'); pc.textContent = z.t.pieces; Object.assign(pc.dataset, {source: 'tiers', field: 'pieces', where: w});
+            k.append(pc, ' pieces');
+          }
+          c.append(n, v, k); grid.append(c);
+        });
+        el.append(grid);
+      }
+      if (fade) d3.select(el).select('svg').classed('bk-fadein', true);
     },
     unmount: (el, st) => { if (st && st.sim) st.sim.stop(); }
+  });
+
+  // Seasons live inside Value by Attribute: chips pick a season; bars are split by season.
+  const SEAS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech', ''];
+  const SEASON_AB = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS', BakuTech: 'BT', '': 'Other'};
+  const SEASON_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4', BakuTech: '#38c6d9', '': '#4a5366'};
+  // MS is drawn in brushed steel; the other seasons are flat colours.
+  const STEEL = 'linear-gradient(180deg,#f1f4f8 0%,#aab5c5 38%,#e3e8ef 55%,#6f7d92 82%,#b9c2cf 100%)';
+  const SEASON_BG = (s) => (s === 'Mechtanium Surge' ? STEEL : SEASON_C[s]);
+  const seasonSel = {s: null};
+  const pickSeason = (s) => { seasonSel.s = seasonSel.s === s ? null : s; dash.draw('seasonChips'); dash.draw('donut'); dash.draw('attrs'); };
+  dash.draw('seasonChips', (el) => {
+    const d = dash.data('bySeason');
+    if (d.status !== 'ok') { el.replaceChildren(); return; }
+    el.replaceChildren(...d.data.map((s, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.style.setProperty('--c', SEASON_C[s.season]); b.style.setProperty('--bg', SEASON_BG(s.season));
+      b.setAttribute('aria-pressed', String(seasonSel.s === s.season)); b.title = s.season;
+      b.setAttribute('aria-label', s.season + ', ' + money(s.value));
+      const k = document.createElement('b'); k.textContent = SEASON_AB[s.season];
+      const v = document.createElement('span'); v.textContent = money(s.value); v.dataset.source = 'bySeason'; v.dataset.field = 'value'; v.dataset.row = String(i);
+      b.append(k, v); b.addEventListener('click', () => pickSeason(s.season));
+      return b;
+    }));
   });
 
   dash.draw('donut', {
     mount: () => ({p: false}),
     update: (el, st) => {
-      const d = dash.data('byAttribute'), sm = dash.data('summary');
-      if (failed(el, d, 'Attribute totals could not load.')) return;
+      const d0 = dash.data('byAttribute'), sm = dash.data('summary'), as = dash.data('attrSeason'), bs = dash.data('bySeason');
+      if (failed(el, d0, 'Attribute totals could not load.')) return;
+      const sel = seasonSel.s, on = sel != null && as.status === 'ok';
+      const d = on ? {data: d0.data.map((r) => ({...r, value: (as.data.find((x) => x.attribute === r.attribute && x.season === sel) || {}).value || 0})).filter((r) => r.value > 0)} : d0;
       const S = 240, R = S / 2 - 6, arc = d3.arc().innerRadius(R * .64).outerRadius(R).cornerRadius(4).padAngle(.012);
       const pie = d3.pie().sort(null).value((r) => r.value)(d.data);
       el.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><g transform="translate(${S / 2},${S / 2})"></g></svg>`;
       const g = d3.select(el).select('g');
       const paths = g.selectAll('path').data(pie).join('path').attr('fill', (a) => C[a.data.attribute]).style('filter', (a) => `drop-shadow(0 0 6px ${C[a.data.attribute]}88)`);
-      if (motion && !st.p) {
+      if (false) {
         paths.attr('d', (a) => arc({...a, endAngle: a.startAngle})).transition().delay((a, i) => 150 + i * 120).duration(900).ease(d3.easeCubicOut)
           .attrTween('d', (a) => { const i = d3.interpolate(a.startAngle, a.endAngle); return (t) => arc({...a, endAngle: i(t)}); });
-      } else paths.attr('d', arc);
+      } else { paths.attr('d', arc); if (motion && !st.p) d3.select(el).select('svg').classed('bk-fadein', true); }
       st.p = true;
       const c = document.createElement('div'); c.className = 'bk-dc';
       const v = document.createElement('div'); v.className = 'v'; v.dataset.source = 'summary'; v.dataset.field = 'value'; v.dataset.row = '0';
-      v.textContent = sm.status === 'ok' && sm.data[0] ? money(sm.data[0].value) : '—';
-      const l = document.createElement('div'); l.className = 'l'; l.textContent = 'total value';
+      const si = on && bs.status === 'ok' ? bs.data.findIndex((x) => x.season === sel) : -1;
+      if (si >= 0) { v.dataset.source = 'bySeason'; v.dataset.row = String(si); v.textContent = money(bs.data[si].value); }
+      else v.textContent = sm.status === 'ok' && sm.data[0] ? money(sm.data[0].value) : '—';
+      const l = document.createElement('div'); l.className = 'l'; l.textContent = si >= 0 ? SEASON_AB[sel] + ' value' : 'total value';
+      if (si >= 0) l.style.color = SEASON_C[sel];
       c.append(v, l); el.append(c);
+      const icons = g.selectAll('image').data(pie.filter((a) => a.endAngle - a.startAngle > .3)).join('image')
+        .attr('href', (a) => attrUri(a.data.attribute)).attr('width', 26).attr('height', 26)
+        .attr('x', (a) => arc.centroid(a)[0] - 13).attr('y', (a) => arc.centroid(a)[1] - 13).style('pointer-events', 'none');
+      st.icons = true;
     }
   });
 
   dash.draw('attrs', {
     mount: () => ({p: false}),
     update: (el, st) => {
-      const d = dash.data('byAttribute');
+      const d = dash.data('byAttribute'), as = dash.data('attrSeason');
       if (failed(el, d, 'Attribute totals could not load.')) return;
-      const max = d3.max(d.data, (r) => r.value) || 1;
-      el.innerHTML = d.data.map((r) => { const w = `data-where="attribute=${encodeURIComponent(r.attribute)}"`;
-        return `<div class="bk-row"><i class="dot" style="--c:${C[r.attribute]}"></i><span>${r.attribute}</span><div class="bk-bar"><i data-w="${(r.value / max * 100).toFixed(1)}%" style="background:linear-gradient(90deg,${C[r.attribute]}88,${C[r.attribute]})"></i></div>
-        <span class="n"><b data-source="byAttribute" data-field="value" ${w}>${money(r.value)}</b> · <span data-source="byAttribute" data-field="pieces" ${w}>${r.pieces}</span></span></div>`; }).join('');
+      const max = d3.max(d.data, (r) => r.value) || 1, sel = seasonSel.s;
+      const part = (a, s) => (as.status === 'ok' ? as.data.find((x) => x.attribute === a && x.season === s) : null);
+      el.classList.toggle('picked', sel != null);
+      el.innerHTML = d.data.map((r) => {
+        const segs = as.status === 'ok'
+          ? SEAS.map((s) => { const p = part(r.attribute, s); return p && p.value > 0 ? `<i data-w="${(p.value / max * 100).toFixed(2)}%" class="${sel === s ? 'on' : ''}" style="background:${SEASON_BG(s)}" title="${SEASON_AB[s]} ${money(p.value)}"></i>` : ''; }).join('')
+          : `<i data-w="${(r.value / max * 100).toFixed(1)}%" style="background:${C[r.attribute]}"></i>`;
+        const p = sel != null ? part(r.attribute, sel) : null;
+        const n = sel != null
+          ? (p ? `<b data-source="attrSeason" data-field="value" data-where="attribute=${encodeURIComponent(r.attribute)}&amp;season=${encodeURIComponent(sel)}">${money(p.value)}</b> · <span data-source="attrSeason" data-field="pieces" data-where="attribute=${encodeURIComponent(r.attribute)}&amp;season=${encodeURIComponent(sel)}">${p.pieces}</span>` : '<b>$0</b> · 0')
+          : `<b data-source="byAttribute" data-field="value" data-where="attribute=${encodeURIComponent(r.attribute)}">${money(r.value)}</b> · <span data-source="byAttribute" data-field="pieces" data-where="attribute=${encodeURIComponent(r.attribute)}">${r.pieces}</span>`;
+        return `<div class="bk-row"><i class="bk-aico" data-attr="${r.attribute}"></i><span>${r.attribute}</span><div class="bk-bar seg">${segs}</div><span class="n">${n}</span></div>`; }).join('');
+      el.querySelectorAll('.bk-aico[data-attr]').forEach((i) => { const a = i.dataset.attr; i.replaceWith(attrIcon(a)); });
       grow(el, st);
     }
   });
@@ -709,7 +1119,7 @@
         const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + b.cls).trim(); ballEl.style.setProperty('--c', b.c); ballEl.style.background = ballBg(r); orb.append(ballEl);
         const rk = document.createElement('div'); rk.className = 'rk'; rk.textContent = '#' + (i + 1);
         const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.bakugan;
-        const ft = document.createElement('div'); ft.className = 'ft'; ft.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · ');
+        const ft = document.createElement('div'); ft.className = 'ft'; ft.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · '); ft.title = ft.textContent; nm.title = r.bakugan;
         const pr = document.createElement('div'); pr.className = 'pr'; pr.dataset.source = 'top'; pr.dataset.field = 'value'; pr.dataset.row = i; pr.textContent = money(r.value);
         card.append(orb, rk, nm, ft, pr); card.tabIndex = 0; card.addEventListener('click', (ev) => openCard(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openCard(r, null); }); return card;
       }));
@@ -730,6 +1140,8 @@
         const head = document.createElement('header');
         const orb = document.createElement('div'); orb.className = 'orb'; orb.style.setProperty('--fd', (-ai * .5) + 's');
         const champ = {finish: rows[0].finish, notes: rows[0].notes, group: a, bakugan: rows[0].bakugan, variant: ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].indexOf(a)};
+        // A one-off solid-gold piece is shown in its attribute's normal colours here.
+        if (kind(champ) === 'metalgold') champ.finish = '';
         const b = cssBall(champ);
         const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + b.cls).trim(); ballEl.style.setProperty('--c', b.c); ballEl.style.background = ballBg(champ); orb.append(ballEl);
         const info = document.createElement('div');
@@ -773,7 +1185,11 @@
         const row = document.createElement('div'); row.className = 'bk-mold';
         const nm = document.createElement('span'); nm.textContent = r.mold;
         const dots = document.createElement('div'); dots.className = 'bk-dots';
-        r.groups.split(',').forEach((g) => { const dot = document.createElement('i'); dot.style.setProperty('--c', C[g] || C.Other); dot.style.background = ballBg({group: g, mold: r.mold}); dot.style.setProperty('--d', (k++ * 25) + 'ms'); dot.title = g; dots.append(dot); });
+        // Draw each copy as itself, so rainbow, split and translucent pieces keep their own look.
+        const all = dash.data('all'), byId = all.status === 'ok' ? new Map(all.data.map((x) => [x.id, x])) : new Map();
+        const groups = r.groups.split(',');
+        r.ids.split('|').forEach((id, j) => { const p = byId.get(id), g = p ? p.group : groups[j]; const dot = document.createElement('i'); dot.style.setProperty('--c', C[g] || C.Other);
+          dot.style.background = ballBg(p || {group: g, mold: r.mold}); dot.style.setProperty('--d', (k++ * 25) + 'ms'); dot.title = p ? [p.attribute || 'Attribute-less', p.finish].filter(Boolean).join(' · ') : g; dots.append(dot); });
         const n = document.createElement('div'); n.className = 'n';
         const c = document.createElement('b'); c.dataset.source = 'molds'; c.dataset.field = 'copies'; c.dataset.row = i; c.textContent = r.copies;
         const v = document.createElement('span'); v.dataset.source = 'molds'; v.dataset.field = 'value'; v.dataset.row = i; v.textContent = money(r.value);
@@ -783,34 +1199,89 @@
   });
 
   dash.draw('table', {
-    mount: () => {
+    mount: (el) => {
       const rerun = () => dash.draw('table');
-      const q = document.getElementById('bk-q'), a = document.getElementById('bk-attr');
-      if (q) q.addEventListener('input', rerun); if (a) a.addEventListener('change', rerun);
-      return {};
+      const st = {open: new Set(), key: 'value', dir: -1, attr: '', season: '', limit: Infinity};
+      const q = document.getElementById('bk-q');
+      if (q) q.addEventListener('input', rerun);
+      const chips = [...document.querySelectorAll('.bk-af[data-attr]')];
+      chips.forEach((b) => {
+        const g = b.dataset.attr === 'Other' ? 'Attribute-less' : b.dataset.attr;
+        if (g) b.style.setProperty('--c', C[g] || C.Other);
+        b.querySelectorAll('.bk-aico').forEach((i) => { i.style.background = ballBg(attrBall(g)); });
+        b.addEventListener('click', () => { st.attr = b.dataset.attr; chips.forEach((c) => c.setAttribute('aria-pressed', String(c === b))); rerun(); });
+      });
+      const schips = [...document.querySelectorAll('.bk-af[data-season]')];
+      const pickSeason = (s) => { st.season = s; schips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.season === s))); rerun(); };
+      schips.forEach((b) => b.addEventListener('click', () => pickSeason(b.dataset.season)));
+      // Tap a column header to sort; tap again to flip.
+      const ths = el.closest('table') ? [...el.closest('table').querySelectorAll('thead th[data-field]')] : [];
+      const mark = () => ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.field === st.key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
+      ths.forEach((th) => {
+        th.tabIndex = 0; th.classList.add('sortable');
+        const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' ? -1 : 1; } mark(); rerun(); };
+        th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      });
+      mark();
+      return st;
     },
-    update: (el) => {
+    update: (el, st) => {
       const d = dash.data('all');
       if (d.status !== 'ok') { el.replaceChildren(); return; }
       const q = (document.getElementById('bk-q')?.value || '').toLowerCase().trim();
-      const a = document.getElementById('bk-attr')?.value || '';
+      const a = st.attr;
       const six = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
-      const rows = d.data.filter((r) => (!a || (a === 'Other' ? !six.includes(r.group) : r.group === a))
-        && (!q || [r.bakugan, r.finish, r.notes, r.attribute].join(' ').toLowerCase().includes(q)))
-        .sort((x, y) => (y.value ?? -1) - (x.value ?? -1) || x.bakugan.localeCompare(y.bakugan));
-      el.replaceChildren(...rows.map((r) => {
+      const rows = d.data.filter((r) => (!a || (a === 'Other' ? !six.includes(r.group) : r.group === a)) && (!st.season || r.season === st.season)
+        && (!q || [r.bakugan, r.finish, r.notes, r.attribute, r.season].join(' ').toLowerCase().includes(q)))
+        .sort((x, y) => {
+          const k = st.key;
+          if (k === 'value') { if (x.value == null || y.value == null) return (x.value == null) - (y.value == null); return st.dir * (x.value - y.value) || x.bakugan.localeCompare(y.bakugan); }
+          const a = String((k === 'attribute' ? (x.attribute || 'zzz') : x[k]) || ''), b = String((k === 'attribute' ? (y.attribute || 'zzz') : y[k]) || '');
+          if (!a !== !b) return !a - !b;
+          return st.dir * a.localeCompare(b) || (y.value ?? -1) - (x.value ?? -1);
+        });
+      // Notes stay folded away; tapping a row opens them underneath, with a button for the piece card.
+      const shown = rows.slice(0, st.limit);
+      const more = [];
+      if (rows.length > shown.length) {
+        const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 4;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Show all ' + rows.length;
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); st.limit = Infinity; dash.draw('table'); });
+        c.append(b); tr.append(c); more.push(tr);
+      } else if (!rows.length) {
+        const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 4; c.textContent = 'No pieces match.'; tr.append(c); more.push(tr);
+      }
+      el.replaceChildren(...shown.flatMap((r) => {
         const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(r.id);
         const td = (t, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = t; return c; };
-        const at = td(r.attribute || '—'); const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = C[r.group] || C.Other; dot.style.color = C[r.group] || C.Other; at.prepend(dot);
-        tr.append(td(r.bakugan), at, td(r.finish), td(r.notes), td(r.value == null ? '—' : money(r.value), 'num'), td(r.tab)); tr.addEventListener('click', (ev) => openCard(r, ev)); return tr;
-      }));
+        const at = document.createElement('td'); at.title = r.attribute || 'Attribute-less';
+        const ic = attrIcon(r.group); ic.style.background = ballBg(r);
+        at.append(ic, Object.assign(document.createElement('span'), {className: 'bk-atxt', textContent: r.attribute || '—'}));
+        const nm = td(r.bakugan);
+        if (isB1(r)) nm.append(Object.assign(document.createElement('small'), {className: 'bk-b1', textContent: 'B1'}));
+        if (r.finish) nm.append(Object.assign(document.createElement('small'), {className: 'bk-ttr', textContent: r.finish}));
+        tr.append(nm, at, td(r.finish), td(r.value == null ? '—' : money(r.value), 'num'));
+        if (r.notes) tr.classList.add('has-notes');
+        const open = st.open.has(r.id); tr.classList.toggle('open', open); tr.setAttribute('aria-expanded', String(open));
+        tr.addEventListener('click', () => { if (st.open.has(r.id)) st.open.delete(r.id); else st.open.add(r.id); dash.draw('table'); });
+        if (!open) return [tr];
+        const det = document.createElement('tr'); det.className = 'bk-tdet'; const c = document.createElement('td'); c.colSpan = 4;
+        // Details laid out as labelled fields (label above value), with the card button at the end.
+        const grid = document.createElement('div'); grid.className = 'bk-dg';
+        const field = (label, value, wide) => { const f = document.createElement('div'); f.className = 'it' + (wide ? ' wide' : '');
+          f.append(Object.assign(document.createElement('span'), {className: 'lbl', textContent: label}), Object.assign(document.createElement('span'), {className: 'val', textContent: value})); grid.append(f); };
+        if (r.season) field(r.season === 'BakuTech' ? 'Line' : 'Season', r.season);
+        field('Notes', r.notes || 'No notes', true);
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Open card'; b.addEventListener('click', (ev) => { ev.stopPropagation(); openCard(r, ev); });
+        grid.append(b); c.append(grid); det.append(c); return [tr, det];
+      }), ...more);
     }
   });
 
   dash.draw('unid', (el) => {
     const d = dash.data('all');
     const list = d.status === 'ok' ? d.data.filter((r) => /\?$/.test(r.bakugan)) : [];
-    el.textContent = list.length ? list.map((r) => (r.attribute ? r.attribute + ' ' : '') + '“' + r.bakugan + '” (' + r.tab + ')').join(', ') : '—';
+    el.textContent = list.length ? list.map((r) => (r.attribute ? r.attribute + ' ' : '') + '“' + r.bakugan + '”' + (r.tab === 'Priced' ? '' : ' (' + r.tab + ')')).join(', ') : '—';
   });
   dash.onData(() => {
     const d = dash.data('all');
@@ -885,10 +1356,13 @@
       const card = mk('article', 'bk-tc' + (st.fresh && motion ? ' fresh' : '')); card.style.setProperty('--c', C[r.group] || C.Other);
       card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', r.bakugan);
       const x = mk('button', 'bk-tc-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', st.close);
-      const top = mk('div', 'bk-tc-top'); top.append(mk('span', 'bk-tc-attr', r.group === 'Split' || r.group === 'Unlisted' ? (r.attribute || 'No attribute') : r.group));
+      const top = mk('div', 'bk-tc-top'); top.append(mk('span', 'bk-tc-attr', r.group === 'Attribute-less' ? (r.attribute || 'Attribute-less') : r.group));
       if (f && f.tier) top.append(mark(mk('span', 'bk-tc-tier', f.tier), 'facts', 'tier', r.id));
       const stage = mk('div', 'bk-tc-stage'); stage.append(orbOf(r, 132));
       const nm = mk('h3', 'bk-tc-name', r.bakugan);
+      if (r.tab === 'B1') nm.append(mk('small', 'bk-b1', 'B1'));
+      if (r.tab === 'BakuTech') nm.append(mk('small', 'bk-b1 bt', 'BT'));
+      if (r.season) nm.append(mk('span', 'bk-tc-season', r.season));
       const sub = mk('div', 'bk-tc-sub', [r.finish, r.notes].filter(Boolean).join(' · ') || 'Standard');
       const stats = mk('div', 'bk-tc-stats');
       const stat = (label, valEl) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('span', 'l', label), valEl); stats.append(s); };
@@ -899,12 +1373,12 @@
       const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Versions you own'));
       const owned = f ? f.versions.split(',') : [];
       const row = mk('div', 'bk-tc-dots');
-      SIX.forEach((g) => { const d = mk('i', owned.includes(g) ? 'on' : ''); d.style.setProperty('--c', C[g]); d.title = g + (owned.includes(g) ? ' — owned' : ' — missing'); row.append(d); });
+      SIX.forEach((g, gi) => { const d = mk('i', owned.includes(g) ? 'on' : ''); d.style.setProperty('--c', C[g]); d.style.background = ballBg({group: g, variant: gi}); d.title = g + (owned.includes(g) ? ' — owned' : ' — missing'); row.append(d); });
       vers.append(row);
       const go = mk('button', 'bk-btn', 'Send to Brawl'); go.type = 'button';
       go.addEventListener('click', () => { const id = r.id; st.close(); sendToBrawl(id); });
       // Discreet price check: eBay sold listings for this exact piece.
-      const q = ['Bakugan', r.group === 'Split' || r.group === 'Unlisted' ? r.attribute.replace(/\s*\/\s*/g, ' ') : r.group, r.bakugan.replace(/\?$/, ''), r.finish].filter(Boolean).join(' ');
+      const q = ['Bakugan', r.group === 'Attribute-less' ? r.attribute.replace(/\s*\/\s*/g, ' ') : r.group, r.bakugan.replace(/\?$/, ''), r.finish].filter(Boolean).join(' ');
       const price = mk('a', 'bk-tc-price', 'Check sold prices on eBay ↗');
       price.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '&LH_Sold=1&LH_Complete=1';
       price.target = '_blank'; price.rel = 'noopener noreferrer';
@@ -985,6 +1459,323 @@
       el.replaceChildren(fighter(A, 'a'), mk('div', 'bk-vs', 'VS'), fighter(B, 'b'));
     },
     unmount: (el, st) => { if (st) { clearTimeout(st.timer); st.ac.abort(); } }
+  });
+}
+</script>
+<script>
+{
+  // Wishlist rows come live from the Wishlist tab of the inventory sheet.
+  dash.loader('wishlist', {description: 'Reads the Wishlist tab: one row per photo, with its section, status (Wanted or Got) and photo link.',
+    fn: ({answer}) => {
+      const v = (answer && (answer.values || (answer.content && answer.content.values))) || [];
+      const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const t = (x) => String(x == null ? '' : x).trim();
+      const rows = v.slice(1).map((r) => ({id: t(r[0]), section: t(r[1]), group: t(r[2]) || 'Figures', kind: /card/i.test(t(r[3])) ? 'card' : 'fig',
+        tag: t(r[4]), image: t(r[5]), status: /^got/i.test(t(r[6])) ? 'Got' : 'Wanted', name: t(r[7])}))
+        .filter((r) => r.id && r.section).map((r) => ({...r, section_id: slug(r.section)}));
+      return {columns: ['id', 'section_id', 'section', 'group', 'kind', 'tag', 'image', 'status', 'name'], rows};
+    }});
+
+  dash.calc('wishSections', {title: 'Wishlist sections', description: 'Each wishlist section in sheet order, with how many photos are still wanted.', inputs: ['wishlist'],
+    fn: (photos) => {
+      const out = []; const at = new Map();
+      photos.forEach((p) => {
+        if (!at.has(p.section_id)) { at.set(p.section_id, out.length); out.push({section_id: p.section_id, section: p.section, group: p.group, kind: p.kind, photos: 0}); }
+        if (p.status !== 'Got') out[at.get(p.section_id)].photos++;
+      });
+      return out;
+    }});
+  dash.calc('wishCounts', {title: 'Wishlist totals', description: 'Figures and cards still wanted, and how many have been got.', inputs: ['wishlist'],
+    fn: (photos) => [{figures: photos.filter((p) => p.kind === 'fig' && p.status !== 'Got').length,
+      cards: photos.filter((p) => p.kind === 'card' && p.status !== 'Got').length, got: photos.filter((p) => p.status === 'Got').length}]});
+
+  // Tabs: Collection and Wishlist are two pages of this dashboard.
+  const showTab = (name, scroll) => {
+    document.querySelectorAll('.bk-page').forEach((p) => { p.hidden = p.id !== name; });
+    document.querySelectorAll('.bk-tab').forEach((t) => { t.setAttribute('aria-selected', String(t.dataset.tab === name)); });
+    if (dash.setLink) dash.setLink(name);
+    if (scroll) document.querySelectorAll('.bk-tabs').forEach((n) => n.scrollIntoView({block: 'start'}));
+  };
+  document.querySelectorAll('.bk-tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab, true)));
+  if ((location.hash || '').replace('#', '') === 'wishlist') showTab('wishlist', false);
+
+  // Photo size, remembered per viewer.
+  const setSize = (s) => {
+    document.querySelectorAll('#wishlist').forEach((w) => { w.classList.remove('sz-s', 'sz-l'); if (s !== 'm') w.classList.add('sz-' + s); });
+    document.querySelectorAll('[data-wsize]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wsize === s)));
+    try { localStorage.setItem('bk-wsize', s); } catch (e) {}
+  };
+  document.querySelectorAll('[data-wsize]').forEach((b) => b.addEventListener('click', () => setSize(b.dataset.wsize)));
+  try { const s = localStorage.getItem('bk-wsize'); if (s === 's' || s === 'l') setSize(s); } catch (e) {}
+}
+</script>
+
+<script>
+{
+  // Host runtime that provides connectors, user and asset access when the page is served from the dashboard host.
+  const runtime = window.runtime || {use: async () => null};
+  const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', WISH_TAB = 1118291699, GS = 'Google Sheets';
+  const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+  const int = d3.format(',');
+  const FIGCOL = ['--dk', '--ha', '--su', '--ve', '--py', '--aq', '--dk', '--ve', '--su'];
+  const CARDCOL = {'Copper Gate Cards': '#d9814a', 'Silver Gate Cards': '#c9d1dc', 'Gold Gate Cards': '#f2c14e', 'Blue Ability Cards': 'var(--aq)', 'Green Ability Cards': 'var(--ve)', 'Red Ability Cards': 'var(--py)'};
+  const colorOf = (secs) => { const m = new Map(); secs.forEach((s, i) => m.set(s.section_id, CARDCOL[s.section] || 'var(' + FIGCOL[i % FIGCOL.length] + ')')); return m; };
+  const enc = (v) => encodeURIComponent(String(v));
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const safeImg = (u) => typeof u === 'string' && (u.startsWith('/_blob/') || u.startsWith('data:image/')) ? u : '';
+  const short = (t) => t.replace(' Gate Cards', ' gate').replace(' Ability Cards', ' ability');
+
+  // ---- shared state for editing ----
+  const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
+  const say = (text, bad) => { W.msg = text ? {text, bad: !!bad, at: Date.now()} : null; dash.draw('wToast'); };
+  const redrawAll = () => { dash.draw('wGallery'); dash.draw('wViewer'); };
+  runtime.use('user').then((u) => (u ? u.canEdit() : false)).then((ok) => { W.canEdit = !!ok; redrawAll(); }).catch(() => {});
+
+  let mcpP = null;
+  const call = async (tool, input) => {
+    const m = await (mcpP = mcpP || runtime.use('mcp'));
+    if (!m) throw {code: 'not_granted'};
+    const r = await m.callTool(GS, tool, input, {cache: false});
+    return r && r.payload !== undefined ? r.payload : r;
+  };
+  const vals = (p) => (p && (p.values || (p.content && p.content.values))) || [];
+  const why = (e) => {
+    const c = e && e.code;
+    if (c === 'needs_reauth') return 'Reconnect the Google Sheets connector, then try again.';
+    if (c === 'server_not_connected' || c === 'selection_required') return 'Connect Google Sheets to edit the wishlist.';
+    if (c === 'not_in_manifest' || c === 'approval_required') return 'Google Sheets needs your OK for this page. Try again and allow it.';
+    if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Editing isn’t available in this view.';
+    if (c === 'server_unavailable' || c === 'upstream_error') return 'Google Sheets didn’t answer. Check the sheet before trying again.';
+    const m = e && typeof e.message === 'string' && e.message.length < 160 ? ': ' + e.message : '.';
+    return 'That didn’t save' + m;
+  };
+  const findRow = async (id) => {
+    const v = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!A:A'}));
+    const i = v.findIndex((r) => r && String(r[0]).trim() === id);
+    if (i < 1) throw {code: 'gone', message: 'That photo is no longer in the sheet'};
+    return i + 1;
+  };
+  const run = async (label, fn) => {
+    if (W.busy) return; W.busy = true; redrawAll(); say(label + '…');
+    try { await fn(); } catch (e) { say(e && e.code === 'gone' ? e.message + '.' : why(e), true); }
+    finally { W.busy = false; redrawAll(); }
+  };
+
+  // Shrink a photo before upload, as the old wishlist did.
+  const shrink = (file, max) => new Promise((res, rej) => {
+    const u = URL.createObjectURL(file); const im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/webp', .85); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('read')); }; im.src = u;
+  });
+
+  const addPhotos = (sec, files) => run('Adding ' + files.length + ' photo' + (files.length > 1 ? 's' : ''), async () => {
+    const assets = await runtime.use('assets');
+    if (!assets) throw {code: 'gone', message: 'Adding photos needs edit access to this dashboard'};
+    const urls = [];
+    for (const f of files) { const b = await shrink(f, 900); const r = await assets.upload(b); urls.push(r.url || '/_blob/' + r.id); }
+    const ids = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!A:A'})).map((r) => Number(String(r && r[0] || '').replace(/^W/, ''))).filter(Number.isFinite);
+    let n = ids.length ? Math.max(...ids) : 0;
+    const rows = urls.map((u) => ['W' + String(++n).padStart(3, '0'), sec.section, sec.group, sec.kind === 'card' ? 'Card' : 'Figure', '', u, 'Wanted', '']);
+    await call('append_values', {spreadsheetId: SHEET, range: 'Wishlist!A1', values: rows});
+    dash.refresh('wishlist');
+    say('Added ' + rows.length + ' to ' + sec.section + '.');
+  });
+
+  const removeItem = (p) => run('Removing', async () => {
+    const row = await findRow(p.id);
+    await call('update_spreadsheet', {spreadsheetId: SHEET, requests: [{deleteDimension: {range: {sheetId: WISH_TAB, dimension: 'ROWS', startIndex: row - 1, endIndex: row}}}]});
+    window.dispatchEvent(new CustomEvent('bk:wclose'));
+    dash.refresh('wishlist');
+    say('Removed from ' + p.section + '.');
+  });
+
+  const gotItem = (p, f) => run('Adding to your collection', async () => {
+    const nums = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Priced!A:A'})).map((r) => Number(r && r[0])).filter(Number.isFinite);
+    const next = (nums.length ? Math.max(...nums) : 0) + 1;
+    await call('append_values', {spreadsheetId: SHEET, range: 'Priced!A1', values: [[next, f.bakugan, f.attr, f.treatment, f.notes, '$' + f.price]]});
+    try {
+      const row = await findRow(p.id);
+      await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row + ':H' + row, values: [['Got', f.bakugan]]});
+    } catch (e) {
+      dash.refresh('priced');
+      throw {code: 'gone', message: f.bakugan + ' was added to the Priced tab, but the wishlist row wasn’t marked Got (' + why(e).replace(/\.$/, '') + ')'};
+    }
+    window.dispatchEvent(new CustomEvent('bk:wclose'));
+    dash.refresh('wishlist'); dash.refresh('priced');
+    say(f.bakugan + ' is in your collection at $' + f.price + '.');
+  });
+
+  // ---- drawings ----
+  const count = (name, field) => dash.draw(name, (el) => {
+    const d = dash.data('wishCounts');
+    if (d.status === 'loading') return;
+    el.textContent = d.status === 'ok' && d.data[0] ? int(d.data[0][field]) : '—';
+  });
+  count('wFigs', 'figures'); count('wCards', 'cards'); count('wGot', 'got');
+
+  dash.draw('wToast', {
+    mount: () => ({t: null}),
+    update: (el, st) => {
+      clearTimeout(st.t);
+      if (!W.msg) { el.replaceChildren(); return; }
+      const m = W.msg; el.replaceChildren(mk('div', m.bad ? 'bad' : '', m.text));
+      if (!W.busy) st.t = setTimeout(() => { if (W.msg === m) { W.msg = null; el.replaceChildren(); } }, m.bad ? 9000 : 5000);
+    },
+    unmount: (el, st) => clearTimeout(st && st.t)
+  });
+
+  dash.draw('wChips', (el) => {
+    const d = dash.data('wishSections');
+    if (d.status !== 'ok') { el.replaceChildren(); return; }
+    const col = colorOf(d.data);
+    el.replaceChildren(...d.data.map((s) => {
+      const b = mk('button', 'bk-wchip'); b.type = 'button'; b.style.setProperty('--c', col.get(s.section_id));
+      const n = mk('b', null, int(s.photos)); n.dataset.source = 'wishSections'; n.dataset.field = 'photos'; n.dataset.where = 'section_id=' + enc(s.section_id);
+      b.append(mk('i'), short(s.section) + ' ', n);
+      b.addEventListener('click', () => {
+        el.querySelectorAll('.bk-wchip').forEach((c) => c.classList.toggle('on', c === b));
+        document.querySelectorAll('#w-' + s.section_id).forEach((t) => t.scrollIntoView({behavior: 'smooth', block: 'start'}));
+      });
+      return b;
+    }));
+  });
+
+  dash.draw('wGallery', (el) => {
+    const d = dash.data('wishlist'), ss = dash.data('wishSections');
+    if (d.status === 'loading' || ss.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok' || ss.status !== 'ok') { el.textContent = d.status === 'error' ? 'The wishlist could not load.' : '—'; return; }
+    const col = colorOf(ss.data);
+    const out = []; let lastGroup = null;
+    ss.data.forEach((s) => {
+      if (s.group !== lastGroup) { lastGroup = s.group; if (s.group !== 'Figures') out.push(mk('h2', 'bk-wgroup', s.group)); }
+      const sec = mk('section', 'bk-card bk-sec bk-wsec'); sec.id = 'w-' + s.section_id; sec.style.setProperty('--c', col.get(s.section_id));
+      const head = mk('div', 'bk-wh'); const n = mk('span', 'n');
+      const k = mk('span', null, int(s.photos)); k.dataset.source = 'wishSections'; k.dataset.field = 'photos'; k.dataset.where = 'section_id=' + enc(s.section_id);
+      n.append(k, ' wanted'); head.append(mk('h2', null, s.section), n);
+      if (W.canEdit) {
+        const add = mk('label', 'bk-wadd'); const inp = mk('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.disabled = W.busy;
+        inp.addEventListener('change', () => { const fs = [...inp.files].filter((f) => f.type.startsWith('image/')); if (fs.length) addPhotos(s, fs); });
+        add.append('+ Add photo', inp); head.append(add);
+      }
+      const grid = mk('div', 'bk-wgrid ' + (s.kind === 'card' ? 'card' : 'fig'));
+      d.data.filter((p) => p.section_id === s.section_id).forEach((p, i) => {
+        const src = safeImg(p.image); if (!src) return;
+        const got = p.status === 'Got';
+        const t = mk('button', 'bk-wtile' + (got ? ' got' : '')); t.type = 'button'; t.setAttribute('aria-label', s.section + ' photo ' + (i + 1) + (got ? ', got' : ''));
+        const img = mk('img'); img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; t.append(img);
+        if (got) t.append(mk('span', 'bk-wgot', p.name || 'Got'));
+        else if (p.tag) t.append(mk('span', 'bk-wtag', p.tag));
+        t.addEventListener('click', (ev) => window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, id: p.id, y: ev.clientY}})));
+        grid.append(t);
+      });
+      sec.append(head, grid); out.push(sec);
+    });
+    el.replaceChildren(...out);
+  });
+
+  // Full-size viewer: previous / next, keys and swipes; for editors, Got it and Remove.
+  dash.draw('wViewer', {
+    mount: () => {
+      const st = {sec: null, id: null, y: null, mode: 'view', ac: new AbortController()};
+      const go = () => dash.draw('wViewer');
+      st.close = () => { st.sec = null; st.id = null; st.mode = 'view'; go(); };
+      st.step = (k) => { if (st.mode === 'got') return; st.move = k; st.mode = 'view'; go(); };
+      window.addEventListener('bk:wopen', (ev) => { Object.assign(st, ev.detail, {fresh: true, mode: 'view', move: 0}); go(); }, {signal: st.ac.signal});
+      window.addEventListener('bk:wclose', st.close, {signal: st.ac.signal});
+      window.addEventListener('keydown', (ev) => {
+        if (!st.sec || st.mode === 'got') return;
+        if (ev.key === 'Escape') st.close(); if (ev.key === 'ArrowRight') st.step(1); if (ev.key === 'ArrowLeft') st.step(-1);
+      }, {signal: st.ac.signal});
+      return st;
+    },
+    update: (el, st) => {
+      const d = dash.data('wishlist'), ss = dash.data('wishSections');
+      const items = st.sec && d.status === 'ok' ? d.data.filter((p) => p.section_id === st.sec && safeImg(p.image)) : [];
+      let i = items.findIndex((p) => p.id === st.id);
+      if (i < 0 && items.length && st.id) i = 0;
+      el.classList.toggle('open', items.length > 0 && i >= 0);
+      if (!items.length || i < 0) { el.replaceChildren(); st.formFor = null; return; }
+      if (st.move) { i = (i + st.move + items.length) % items.length; st.move = 0; }
+      const p = items[i]; st.id = p.id;
+      // A form someone is typing in stays as it is when data or width changes.
+      if (st.mode === 'got' && st.formFor === p.id && el.querySelector('form')) {
+        el.querySelectorAll('button').forEach((b) => { b.disabled = W.busy; });
+        return;
+      }
+      st.formFor = st.mode === 'got' ? p.id : null;
+      const secs = ss.status === 'ok' ? ss.data : [];
+      const back = mk('div', 'bk-wv-back'); back.addEventListener('click', () => { if (st.mode !== 'got') st.close(); });
+      const box = mk('div', 'bk-wv-box' + (st.fresh ? ' fresh' : '') + (st.mode === 'got' ? ' form' : ''));
+      box.style.setProperty('--c', colorOf(secs).get(st.sec) || 'var(--aq)');
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.section + ' photo viewer');
+      const top = mk('div', 'bk-wv-top'); const cap = mk('div'); cap.append(mk('b', null, p.section), mk('span', null, (i + 1) + ' / ' + items.length));
+      const x = mk('button', 'bk-wv-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', st.close);
+      top.append(cap, x);
+      const stage = mk('div', 'bk-wv-stage' + (p.kind === 'card' ? ' card' : '')); const img = mk('img'); img.src = safeImg(p.image); img.alt = p.section + ' photo ' + (i + 1); stage.append(img);
+      if (items.length > 1 && st.mode !== 'got') {
+        const pv = mk('button', 'bk-wv-nav p', '‹'); pv.type = 'button'; pv.setAttribute('aria-label', 'Previous'); pv.addEventListener('click', () => st.step(-1));
+        const nx = mk('button', 'bk-wv-nav n', '›'); nx.type = 'button'; nx.setAttribute('aria-label', 'Next'); nx.addEventListener('click', () => st.step(1));
+        stage.append(pv, nx);
+        let tx = null;
+        stage.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, {passive: true});
+        stage.addEventListener('touchend', (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) st.step(dx < 0 ? 1 : -1); });
+      }
+      box.append(top, stage);
+
+      if (st.mode === 'got' && W.canEdit) {
+        const form = mk('form', 'bk-gform'); form.noValidate = false;
+        form.append(mk('h3', null, 'Add to your collection'));
+        const field = (label, input, wide) => { const l = mk('label', wide ? 'wide' : null, label); l.append(input); form.append(l); return input; };
+        const nm = field('Bakugan', Object.assign(mk('input'), {name: 'bakugan', required: true, maxLength: 60, placeholder: 'e.g. Helios MK2', autocomplete: 'off', value: p.name || ''}));
+        const at = mk('select'); at.name = 'attr';
+        [['', 'Attribute-less'], ...SIX.map((a) => [a, a])].forEach(([v, t]) => at.append(new Option(t, v)));
+        field('Attribute', at);
+        field('Treatment', Object.assign(mk('input'), {name: 'treatment', maxLength: 40, placeholder: 'e.g. BakuGold, Translucent', autocomplete: 'off'}));
+        const pr = field('Price (USD)', Object.assign(mk('input'), {name: 'price', type: 'number', min: '0', step: '1', required: true, inputMode: 'numeric', placeholder: '0'}));
+        field('Notes', Object.assign(mk('input'), {name: 'notes', maxLength: 120, autocomplete: 'off'}), true);
+        const acts = mk('div', 'acts');
+        const cancel = mk('button', 'bk-btn ghost', 'Cancel'); cancel.type = 'button'; cancel.addEventListener('click', () => { st.mode = 'view'; dash.draw('wViewer'); });
+        const ok = mk('button', 'bk-btn', 'Add to collection'); ok.type = 'submit'; ok.disabled = W.busy;
+        acts.append(cancel, ok); form.append(acts);
+        form.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const clean = (v) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim();
+          const f = {bakugan: clean(nm.value), attr: SIX.includes(at.value) ? at.value : '', treatment: clean(form.elements.treatment.value), notes: clean(form.elements.notes.value), price: Math.round(Number(pr.value))};
+          if (!f.bakugan || !Number.isFinite(f.price) || f.price < 0) { form.reportValidity(); return; }
+          if (/^[=+\-@]/.test(f.bakugan) || /^[=+\-@]/.test(f.treatment) || /^[=+\-@]/.test(f.notes)) { say('Names and notes can’t start with = + - or @.', true); return; }
+          gotItem(p, f);
+        });
+        box.append(form);
+        if (st.fresh || st.focusForm) requestAnimationFrame(() => nm.focus({preventScroll: false}));
+        st.focusForm = false;
+      } else {
+        const acts = mk('div', 'bk-wv-acts');
+        const status = mk('span', 'bk-wv-status');
+        if (p.status === 'Got') status.append('✓ Got', ' ', mk('b', null, p.name || '')); else status.append('Wanted');
+        acts.append(status);
+        if (W.canEdit) {
+          if (p.status !== 'Got') {
+            const g = mk('button', 'bk-btn', 'Got it'); g.type = 'button'; g.disabled = W.busy;
+            g.addEventListener('click', () => { st.mode = 'got'; st.focusForm = true; dash.draw('wViewer'); });
+            acts.append(g);
+          }
+          const confirm = st.mode === 'confirm';
+          const rm = mk('button', 'bk-btn danger', confirm ? 'Tap again to remove' : 'Remove'); rm.type = 'button'; rm.disabled = W.busy;
+          rm.addEventListener('click', () => { if (st.mode === 'confirm') { st.mode = 'view'; removeItem(p); } else { st.mode = 'confirm'; dash.draw('wViewer'); } });
+          acts.append(rm);
+        }
+        box.append(acts);
+      }
+      el.replaceChildren(back, box);
+      const host = el.parentElement, hr = host.getBoundingClientRect(), bh = box.offsetHeight || 600;
+      const want = (st.y != null ? st.y - hr.top : window.innerHeight / 2 - hr.top) - bh / 2;
+      box.style.top = Math.max(12, Math.min(want, host.scrollHeight - bh - 12)) + 'px';
+      if (st.fresh) { st.fresh = false; requestAnimationFrame(() => box.scrollIntoView({block: 'nearest'})); if (st.mode !== 'got') x.focus({preventScroll: true}); }
+    },
+    unmount: (el, st) => { if (st && st.ac) st.ac.abort(); }
   });
 }
 </script>

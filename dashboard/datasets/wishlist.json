@@ -1,0 +1,14 @@
+{
+  "description": "The Wishlist tab of your Bakugan Inventory sheet: one row per photo, with its section and whether it's still wanted.",
+  "link": "https://docs.google.com/spreadsheets/d/1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw/edit",
+  "source": {
+    "args": {
+      "range": "Wishlist!A1:H",
+      "spreadsheetId": "1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw"
+    },
+    "connector": "Google Sheets",
+    "kind": "call",
+    "tool": "get_values"
+  },
+  "title": "Wishlist"
+}
