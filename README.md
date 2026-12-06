@@ -14,7 +14,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also works on GitHub Pages: publish from the main branch, root folder.
+Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
 
 The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab, adding or marking wishlist photos, and the music. Wishlist photos aren't in the repo, so the wishlist shows its sections and counts only.
 

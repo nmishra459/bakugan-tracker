@@ -208,7 +208,12 @@ const body = shell + paint(v.s) + `<g transform="matrix(-1 0 0 1 100 0)">${paint
 const q = (k) => `<g clip-path="url(#${p}q${k})">${clip(body + `<circle cx="50" cy="50" r="48" fill="url(#${p}shade)"/>`)}<circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/><path d="${k[0] === 't' ? 'M2,50 L98,50' : 'M2,50 L98,50'}" stroke="${INK}" stroke-width="2.4"/><path d="M50,2 L50,98" stroke="${INK}" stroke-width="2.4"/></g>`;
 return {
 defs: armorDefs(p) + rbDefs(p + 'rb') + Object.keys(Q).map(quarter).join(''), ink, inside,
-tl: q('tl'), tr: q('tr'), bl: q('bl'), br: q('br'), center: clip(paint(v.c))
+tl: q('tl'), tr: q('tr'), bl: q('bl'), br: q('br'), center: clip(paint(v.c.filter(([t, d]) => {
+// Leave out lines and thin upright strips: with the quarters swung away they'd stick up like an antenna.
+if (t === 'l') return false;
+const n = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
+return !(xs.length && Math.max(...xs) - Math.min(...xs) <= 10 && Math.max(...ys) - Math.min(...ys) >= 12);
+})))
 };
 };
 const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><clipPath id="${p}top"><rect x="0" y="0" width="100" height="50"/></clipPath><clipPath id="${p}bot"><rect x="0" y="50" width="100" height="50"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
@@ -508,8 +513,8 @@ if (moving) e.classList.add('enter');
 e.style.setProperty('--c', g.color);
 e.style.setProperty('--x', g.cx + 'px'); e.style.setProperty('--y', g.cy + 'px'); e.style.setProperty('--d', (2 * g.rr) + 'px');
 let lab = st.lEls.get(g.key);
-if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl'; lab.append(document.createElement('b'), document.createElement('small')); stage.querySelector('.bk-fls').append(lab); st.lEls.set(g.key, lab); }
-lab.style.setProperty('--c', g.color); lab.style.setProperty('--x', g.cx + 'px'); lab.style.setProperty('--y', (g.cy - g.rr + Math.max(8, g.rr * .1)) + 'px');
+if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl enter'; lab.append(document.createElement('b'), document.createElement('small')); stage.querySelector('.bk-fls').append(lab); st.lEls.set(g.key, lab); const L0 = lab; requestAnimationFrame(() => requestAnimationFrame(() => L0.classList.remove('enter'))); }
+lab.style.setProperty('--c', g.color); lab.style.setProperty('--x', g.cx + 'px'); lab.style.setProperty('--y', (g.cy - g.rr) + 'px');
 lab.querySelector('b').textContent = g.label; lab.querySelector('small').textContent = money(g.total) + ' · ' + g.items.length;
 lab.classList.toggle('nolab', !g.lab);
 if (e.classList.contains('enter')) requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('enter')));
