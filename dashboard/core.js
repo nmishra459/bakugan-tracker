@@ -424,8 +424,7 @@ const pieces = d.data;
 const tierOf = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F');
 const seasonOf = (r) => (r.tab === 'BakuTech' ? 'BakuTech' : r.season || '');
 let defsG;
-if (st.mode === 'season') defsG = SEAS.map((s) => ({key: s || 'other', label: s || 'Other', color: SEASON_C[s] || '#8b96ab', test: (r) => seasonOf(r) === s}));
-else if (st.mode === 'size') defsG = SIZES.map((g) => ({...g}));
+if (st.mode === 'season') defsG = SEAS.map((s) => ({key: s || 'other', label: s || 'Other', color: SEASON_C[s] || '#8b96ab', test: (r) => seasonOf(r) === s, subs: SUBS[s]}));
 else if (st.mode === 'price') defsG = ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: t + ' · ' + TL[t][1], color: TL[t][0], test: (r) => tierOf(r.value) === t}));
 else if (st.mode === 'mold') {
 const cnt = d3.rollup(pieces, (v) => v.length, (r) => window.bkMold(r.bakugan));
@@ -439,13 +438,40 @@ const groups = defsG.map((g) => ({...g, items: pieces.filter(g.test)})).filter((
 
 // ---- layout: pack each cluster round, then pack the clusters round too (room under each for its label) ----
 const wt = (r) => Math.pow(Math.max(r.value || 0, 3), .85);
-groups.forEach((g) => {
+const packItems = (items) => {
 // Biggest balls first: front-chain packing then grows outward evenly, so each cluster fills a round outline.
-const ns = g.items.slice().sort((a, b) => wt(b) - wt(a) || String(a.id).localeCompare(String(b.id))).map((r) => ({piece: r, r: Math.sqrt(wt(r)) + .45}));
+const ns = items.slice().sort((a, b) => wt(b) - wt(a) || String(a.id).localeCompare(String(b.id))).map((r) => ({piece: r, r: Math.sqrt(wt(r)) + .45}));
 d3.packSiblings(ns);
 const enc = d3.packEnclose(ns);
 ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; n.r -= .45; });
-g.nodes = ns; g.R = enc.r + 1; g.total = d3.sum(g.items, (r) => r.value || 0);
+return {ns, r: enc.r};
+};
+groups.forEach((g) => {
+g.total = d3.sum(g.items, (r) => r.value || 0); g.subPos = null;
+// A season with sizes (B1 / B2, 32mm / 36mm): each size packs into its own lump, and the lumps pack into the cluster.
+const parts = g.subs ? g.subs.map((sb) => ({sb, items: g.items.filter(sb.test)})).filter((p) => p.items.length) : [];
+if (g.subs) { const rest = g.items.filter((r) => !g.subs.some((sb) => sb.test(r))); if (rest.length) parts.push({sb: {label: 'Other'}, items: rest}); }
+if (parts.length > 1) {
+// One round cluster, with each size drawn to its own side: start from the normal round pack, then pull each size
+// toward its side while the balls push apart, so the halves separate without leaving empty space.
+const pk = packItems(g.items), side = new Map(); parts.forEach((p, i) => p.items.forEach((r) => side.set(r, i)));
+const R0 = pk.r, m = parts.length, tx = (i) => (m === 1 ? 0 : (i / (m - 1) - .5) * 2 * R0 * .45);
+pk.ns.forEach((n) => { n.si = side.get(n.piece); });
+const sim = d3.forceSimulation(pk.ns).force('x', d3.forceX((n) => tx(n.si)).strength(.09)).force('y', d3.forceY(0).strength(.06))
+.force('c', d3.forceCollide((n) => n.r + .5).iterations(3)).stop();
+// Each size keeps to its own side of a narrow gutter down the middle (two sizes; more just get the pull).
+const keep = () => { if (m !== 2) return; pk.ns.forEach((n) => { n.x = n.si === 0 ? Math.min(n.x, -n.r - 1.1) : Math.max(n.x, n.r + 1.1); }); };
+for (let i = 0; i < 260; i++) { sim.tick(); keep(); }
+const enc = d3.packEnclose(pk.ns.map((n) => ({x: n.x, y: n.y, r: n.r + .3})));
+pk.ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; delete n.vx; delete n.vy; });
+g.nodes = pk.ns; g.R = enc.r + 1;
+g.subPos = parts.map((p, i) => { const ns = pk.ns.filter((n) => n.si === i);
+return {label: p.sb.label, x: d3.mean(ns, (n) => n.x), y: d3.max(ns, (n) => n.y + n.r), total: d3.sum(p.items, (r) => r.value || 0), n: p.items.length}; });
+// The size names sit on one line, under the lower of the halves.
+const yb = d3.max(g.subPos, (p) => p.y); g.subPos.forEach((p) => { p.y = yb; });
+return;
+}
+const pk = packItems(g.items); g.nodes = pk.ns; g.R = pk.r + 1;
 });
 const avgR = d3.mean(groups, (g) => g.R) || 10;
 const showLabel = (g) => st.mode !== 'mold' || g.R >= avgR * .9;
@@ -525,6 +551,19 @@ if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl enter'; 
 lab.style.setProperty('--c', g.color); lab.style.setProperty('--x', g.cx + 'px'); lab.style.setProperty('--y', (g.cy - g.rr) + 'px');
 lab.querySelector('b').textContent = g.label; lab.querySelector('small').textContent = money(g.total) + ' · ' + g.items.length;
 lab.classList.toggle('nolab', !g.lab);
+// The sizes inside a season: each half's name under it.
+(g.subPos || []).forEach((sp) => {
+const key = g.key + '|' + sp.label; seenG.add(key);
+let sl = st.lEls.get(key);
+if (!sl) { sl = document.createElement('div'); sl.className = 'bk-fl bk-fsl enter'; sl.append(document.createElement('b'), document.createElement('small')); stage.querySelector('.bk-fls').append(sl); st.lEls.set(key, sl); const L1 = sl; requestAnimationFrame(() => requestAnimationFrame(() => L1.classList.remove('enter'))); }
+const k = g.rr / g.R;
+sl.style.setProperty('--c', g.color); sl.style.setProperty('--x', (g.cx + sp.x * k) + 'px'); sl.style.setProperty('--y', (g.cy + sp.y * k + 2) + 'px');
+sl.querySelector('b').textContent = sp.label; sl.querySelector('small').textContent = money(sp.total) + ' · ' + sp.n;
+sl.__w = (sp.label.length * 7.5 + 16) + (money(sp.total) + ' · ' + sp.n).length * 6.2 + 8; sl.__x = g.cx + sp.x * k;
+});
+// When a cluster is small, the two names would touch: keep just the size names.
+if (g.subPos && g.subPos.length > 1) { const els = g.subPos.map((sp) => st.lEls.get(g.key + '|' + sp.label)).filter(Boolean).sort((a, b) => a.__x - b.__x);
+const tight = els.some((e, i) => i && e.__x - els[i - 1].__x < (e.__w + els[i - 1].__w) / 2 + 6); els.forEach((e) => e.classList.toggle('tight', tight)); }
 if (e.classList.contains('enter')) requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('enter')));
 });
 st.gEls.forEach((e, k) => { if (!seenG.has(k)) { e.classList.add('leave'); st.gEls.delete(k); setTimeout(() => e.remove(), 500); } });
@@ -552,8 +591,8 @@ st.paint = () => {
 const soft = window.bkSoftTest ? window.bkSoftTest(st.mode) : null;
 const focus = st.zoom || st.hover;
 st.balls.forEach((b) => { const n = b.__n; b.classList.toggle('dim', !!(focus && n.g.key !== focus)); b.classList.toggle('soft', !!(soft && !soft(n.r))); });
-st.gEls.forEach((e, k) => e.classList.toggle('dim', !!(focus && k !== focus)));
-st.lEls.forEach((e, k) => e.classList.toggle('dim', !!(focus && k !== focus)));
+st.gEls.forEach((e, k) => e.classList.toggle('dim', !!(focus && k.split('|')[0] !== focus)));
+st.lEls.forEach((e, k) => e.classList.toggle('dim', !!(focus && k.split('|')[0] !== focus)));
 };
 st.paint();
 
@@ -790,12 +829,14 @@ unmount: () => {}
 
 // Seasons live inside Value by Attribute: chips pick a season; bars are split by season.
 const SEAS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech', ''];
-// Sizes: Battle Brawlers B1 and B2 balls, and BakuTech's 32mm and 36mm. Other seasons aren't part of this view.
+// Sizes inside a season: Battle Brawlers B1 and B2 balls, and BakuTech's 32mm and 36mm.
 const SIZES = [
 {key: 'z:B1', label: 'B1', short: 'B1', color: '#ff8a1f', test: (r) => r.tab === 'B1'},
 {key: 'z:B2', label: 'B2', short: 'B2', color: '#ffc425', test: (r) => r.tab !== 'B1' && r.tab !== 'BakuTech' && r.season === 'Battle Brawlers'},
 {key: 'z:32', label: 'BT 32mm', short: '32', color: '#38c6d9', test: (r) => r.tab === 'BakuTech' && /^32mm/.test(r.notes || '')},
 {key: 'z:36', label: 'BT 36mm', short: '36', color: '#3b8cff', test: (r) => r.tab === 'BakuTech' && /^36mm/.test(r.notes || '')}];
+const SUBS = {'Battle Brawlers': [{label: 'B1', test: SIZES[0].test}, {label: 'B2', test: SIZES[1].test}],
+BakuTech: [{label: '32mm', test: SIZES[2].test}, {label: '36mm', test: SIZES[3].test}]};
 const SEASON_AB = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS', BakuTech: 'BT', '': 'Other'};
 const SEASON_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4', BakuTech: '#38c6d9', '': '#4a5366'};
 // MS is drawn in brushed steel; the other seasons are flat colours.
@@ -970,6 +1011,8 @@ row.append(g.icon(g), nm, bar, n);
 row.addEventListener('pointerenter', () => { sideHL(g.key); st.show(g.key); }); row.addEventListener('pointerleave', () => { sideHL(null); st.show(null); });
 row.addEventListener('click', () => sideZoom(g.key));
 st.rows.append(row);
+// Sizes within the season, as small lines under its row.
+if (g.subs) { const sub = document.createElement('div'); sub.className = 'bk-rsub'; g.subs.forEach((sb, i) => { const x = document.createElement('span'); x.dataset.k = g.key; x.dataset.i = i; x.append(document.createElement('b'), document.createElement('em')); x.firstChild.textContent = sb.label; sub.append(x); }); st.rows.append(sub); }
 });
 const wrap = document.createElement('div'); wrap.className = 'bk-attr'; wrap.append(donut, st.rows);
 el.replaceChildren(chips, wrap); st.chips = chips; st.p = false;
@@ -991,6 +1034,7 @@ const g = groups.find((x) => x.key === row.dataset.k); if (!g) return;
 row.querySelectorAll('.bk-bar.seg>i').forEach((i) => i.classList.toggle('on', i.dataset.a === pick));
 const n = row.querySelector('.n'); n.firstChild.textContent = money(g.value); n.lastChild.textContent = ' · ' + g.pieces;
 });
+st.rows.querySelectorAll('.bk-rsub span').forEach((x) => { const g = groups.find((y) => y.key === x.dataset.k); if (!g || !g.subs) return; const rs = g.rs.filter(g.subs[+x.dataset.i].test).filter(inPick); x.lastChild.textContent = money(val(rs)) + ' · ' + rs.length; });
 // Donut: every group keeps a slice (maybe empty) so picking an attribute morphs the ring.
 const pie = d3.pie().sort(null).value((g) => g.value)(groups), animate = motion && st.p;
 const paths = st.g.selectAll('path').data(pie, (a) => a.data.key).join((en) => en.append('path')
@@ -1015,15 +1059,14 @@ st.p = true;
 }
 });
 richSide('sideSeason', () => SEAS.map((s) => ({key: s || 'other', label: s || 'Other', short: SEASON_AB[s] === 'Other' ? '' : SEASON_AB[s], color: SEASON_C[s] || '#8b96ab', steel: s === 'Mechtanium Surge',
-test: (r) => seasonOfP(r) === s, icon: (g) => { const i = document.createElement('i'); i.className = 'bk-sico'; i.style.setProperty('--c', g.color); i.style.background = SEASON_BG(s); return i; }})), 'value');
-richSide('sideSize', () => SIZES.map((g) => ({...g, icon: (x) => { const i = document.createElement('i'); i.className = 'bk-tico bk-zico'; i.style.setProperty('--c', x.color); i.textContent = x.short; return i; }})), 'value');
+test: (r) => seasonOfP(r) === s, subs: SUBS[s], icon: (g) => { const i = document.createElement('i'); i.className = 'bk-sico'; i.style.setProperty('--c', g.color); i.style.background = SEASON_BG(s); return i; }})), 'value');
 const tierOfP = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F');
 richSide('sidePrice', () => ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: TL[t][1], short: t, color: TL[t][0],
 test: (r) => tierOfP(r.value) === t, icon: (g) => { const i = document.createElement('i'); i.className = 'bk-tico'; i.style.setProperty('--c', g.color); i.textContent = t; return i; }})), 'value', true);
 // Soft highlight for the case: what the active panel's chips pick, without regrouping anything.
 window.bkSoftTest = (mode) => {
 if (mode === 'attr') { const sn = seasonSel.s; return sn == null ? null : (r) => seasonOfP(r) === sn; }
-const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : mode === 'size' ? 'sideSize' : ''];
+const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : ''];
 if (!p || (!p.a && p.s == null)) return null;
 return (r) => (!p.a || r.group === p.a) && (p.s == null || seasonOfP(r) === p.s);
 };

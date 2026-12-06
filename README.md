@@ -32,7 +32,7 @@ This rewrites `data/priced.json`, `data/b1.json` and `data/bakutech.json`. Commi
 
 ### Collection
 
-- **Breakdown**: every piece as an armored ball, packed into clusters by attribute, season, size (B1, B2, BT 32mm, BT 36mm), price or mold, next to a donut of value. Picking a slice greys out the other balls without regrouping them
+- **Breakdown**: every piece as an armored ball, packed into clusters by attribute, season (Battle Brawlers split into B1 and B2, BakuTech into 32mm and 36mm), price or mold, next to a donut of value. Picking a slice greys out the other balls without regrouping them
 - **Champions**: the five most valuable pieces in each attribute, or an overall shelf of the 12 priciest (or cheapest) pieces with its own filters
 - **Inventory**: one search box and filter bar (several attributes and seasons at once, plus B1/B2 and 32mm/36mm+ sizes) driving three views:
   - a price spread with every piece placed by price, and the value, piece count and share of value in each price band

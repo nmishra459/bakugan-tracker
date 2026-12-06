@@ -1130,3 +1130,12 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-fns .bk-fn.on{opacity:1}
 .bk-fz.wheeling{transition:none;will-change:transform}
 .bk-zico{font-size:10px!important;letter-spacing:0}
+
+/* Size lumps inside a season cluster, and their lines under the season's row. */
+.bk-fl.bk-fsl{padding:2px 8px;gap:5px}
+.bk-fl.bk-fsl b{font-size:11px}
+.bk-fl.bk-fsl small{font-size:10px}
+.bk-fl.bk-fsl.tight small{display:none}
+.bk-rsub{display:flex;flex-wrap:wrap;gap:4px 16px;margin:-4px 0 2px 30px;font-size:12px;color:var(--mut)}
+.bk-rsub b{font-weight:600;color:var(--fg);margin-right:6px}
+.bk-rsub em{font-style:normal;font-variant-numeric:tabular-nums}
