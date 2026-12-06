@@ -260,7 +260,7 @@ const t = document.getElementById(jumpSel.value); jumpSel.value = '';
 if (t) t.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'});
 });
 
-// One filter bar (search, attribute, season, B1/B2 or 32/36 size), used by All Pieces and the Tier List.
+// One filter bar (search, attribute, season, and B1/B2, 32/36 or Arc 1/Arc 2 within a season), used by All Pieces and the Tier List.
 const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
 let tierF = null; // the Prices filter bar, shared by the price chart and the tier list
 const filterBar = (root, rerun) => {
@@ -280,7 +280,7 @@ chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.attr ? f.at
 const schips = [...root.querySelectorAll('.bk-af[data-season]')];
 // B1 / B2 is a sub-filter of BB: it only appears while BB is selected. Tap a size again to show both.
 const subs = [...root.querySelectorAll('.bk-sub')], zchips = [...root.querySelectorAll('.bk-af[data-size]')];
-// Each size bar belongs to its season (B1/B2 to BB, 32mm/36mm+ to BT) and works alongside any other seasons picked.
+// Each size bar belongs to its season (B1/B2 to BB, 32mm/36mm+ to BT, Arc 1/Arc 2 to MS) and works alongside any other seasons picked.
 zchips.forEach((b) => b.addEventListener('click', () => { const sn = b.closest('.bk-sub').dataset.for; f.sizes[sn] = f.sizes[sn] === b.dataset.size ? '' : b.dataset.size;
 zchips.forEach((c) => c.setAttribute('aria-pressed', String(f.sizes[c.closest('.bk-sub').dataset.for] === c.dataset.size))); f.size = Object.values(f.sizes).filter(Boolean).join(','); rerun(); }));
 schips.forEach((b) => b.addEventListener('click', () => {
@@ -296,7 +296,7 @@ f.query = () => (q ? q.value : '').toLowerCase().trim();
 f.pass = (r) => {
 const qq = f.query();
 return (!f.attrs.size || [...f.attrs].some((a) => (a === 'Other' ? !SIX.includes(r.group) : r.group === a))) && (!f.seasons.size || f.seasons.has(r.season))
-&& (() => { const z = f.sizes[r.season]; return !z || (z === '32' ? /^32mm/.test(r.notes || '') : z === '36' ? /^36mm/.test(r.notes || '') : (z === 'B1') === (r.tab === 'B1')); })()
+&& (() => { const z = f.sizes[r.season]; return !z || window.bkSub(r) === z; })()
 && (!qq || [r.bakugan, r.finish, r.notes, r.attribute, r.season].join(' ').toLowerCase().includes(qq));
 };
 f.sig = () => [[...f.attrs].sort().join(','), [...f.seasons].sort().join(','), f.size, f.query()].join('|');
@@ -820,14 +820,9 @@ unmount: () => {}
 
 // Seasons live inside Value by Attribute: chips pick a season; bars are split by season.
 const SEAS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech', ''];
-// Sizes inside a season: Battle Brawlers B1 and B2 balls, and BakuTech's 32mm and 36mm.
-const SIZES = [
-{key: 'z:B1', label: 'B1', short: 'B1', color: '#ff8a1f', test: (r) => r.tab === 'B1'},
-{key: 'z:B2', label: 'B2', short: 'B2', color: '#ffc425', test: (r) => r.tab !== 'B1' && r.tab !== 'BakuTech' && r.season === 'Battle Brawlers'},
-{key: 'z:32', label: 'BT 32mm', short: '32', color: '#38c6d9', test: (r) => r.tab === 'BakuTech' && /^32mm/.test(r.notes || '')},
-{key: 'z:36', label: 'BT 36mm', short: '36', color: '#3b8cff', test: (r) => r.tab === 'BakuTech' && /^36mm/.test(r.notes || '')}];
-const SUBS = {'Battle Brawlers': [{label: 'B1', test: SIZES[0].test}, {label: 'B2', test: SIZES[1].test}],
-BakuTech: [{label: '32mm', test: SIZES[2].test}, {label: '36mm', test: SIZES[3].test}]};
+// Sizes and arcs inside a season (see bkSub): their own sides of the season's cluster, and lines under its row.
+const subOf = (code) => ({label: window.bkSubName[code], code, test: (r) => window.bkSub(r) === code});
+const SUBS = {'Battle Brawlers': [subOf('B1'), subOf('B2')], 'Mechtanium Surge': [subOf('A1'), subOf('A2')], BakuTech: [subOf('32'), subOf('36')]};
 const SEASON_AB = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS', BakuTech: 'BT', '': 'Other'};
 const SEASON_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4', BakuTech: '#38c6d9', '': '#4a5366'};
 // MS is drawn in brushed steel; the other seasons are flat colours.
@@ -959,7 +954,7 @@ mount: () => ({pick: null, spick: null}),
 update: (el, st) => {
 const d = dash.data('all'); if (d.status !== 'ok') return;
 const all = d.data, pick = st.pick, spick = st.spick, k = sideKey(all), build = st.k !== k || !el.firstChild; st.k = k;
-softPick[name] = {a: pick, s: spick};
+softPick[name] = {a: pick, s: spick, z: st.zpick || null};
 const val = (rs) => d3.sum(rs, (r) => r.value || 0), inPick = (r) => (!pick || r.group === pick) && (spick == null || seasonOfP(r) === spick);
 const groups = defsFn().map((g) => { const rs = all.filter(g.test); return {...g, rs, full: val(rs), parts: BASE7.map((a) => ({a, v: val(rs.filter((r) => r.group === a))})).filter((p) => p.v > 0)}; }).filter((g) => g.rs.length);
 groups.forEach((g) => { const rs = g.rs.filter(inPick); g.value = val(rs); g.pieces = rs.length; });
@@ -1003,7 +998,8 @@ row.addEventListener('pointerenter', () => { sideHL(g.key); st.show(g.key); }); 
 row.addEventListener('click', () => sideZoom(g.key));
 st.rows.append(row);
 // Sizes within the season, as small lines under its row.
-if (g.subs) { const sub = document.createElement('div'); sub.className = 'bk-rsub'; g.subs.forEach((sb, i) => { const x = document.createElement('span'); x.dataset.k = g.key; x.dataset.i = i; x.append(document.createElement('b'), document.createElement('em')); x.firstChild.textContent = sb.label; sub.append(x); }); st.rows.append(sub); }
+if (g.subs) { const sub = document.createElement('div'); sub.className = 'bk-rsub'; g.subs.forEach((sb, i) => { const x = document.createElement('button'); x.type = 'button'; x.dataset.k = g.key; x.dataset.i = i; x.dataset.z = sb.code; x.setAttribute('aria-pressed', 'false'); x.title = 'Highlight ' + sb.label; x.append(document.createElement('b'), document.createElement('em')); x.firstChild.textContent = sb.label;
+x.addEventListener('click', () => { st.zpick = st.zpick === sb.code ? null : sb.code; softPick[name] = {...(softPick[name] || {}), z: st.zpick}; dash.draw(name); softPing(); }); sub.append(x); }); st.rows.append(sub); }
 });
 const wrap = document.createElement('div'); wrap.className = 'bk-attr'; wrap.append(donut, st.rows);
 el.replaceChildren(chips, wrap); st.chips = chips; st.p = false;
@@ -1025,7 +1021,7 @@ const g = groups.find((x) => x.key === row.dataset.k); if (!g) return;
 row.querySelectorAll('.bk-bar.seg>i').forEach((i) => i.classList.toggle('on', i.dataset.a === pick));
 const n = row.querySelector('.n'); n.firstChild.textContent = money(g.value); n.lastChild.textContent = ' · ' + g.pieces;
 });
-st.rows.querySelectorAll('.bk-rsub span').forEach((x) => { const g = groups.find((y) => y.key === x.dataset.k); if (!g || !g.subs) return; const rs = g.rs.filter(g.subs[+x.dataset.i].test).filter(inPick); x.lastChild.textContent = money(val(rs)) + ' · ' + rs.length; });
+st.rows.querySelectorAll('.bk-rsub button').forEach((x) => { x.setAttribute('aria-pressed', String(x.dataset.z === st.zpick)); const g = groups.find((y) => y.key === x.dataset.k); if (!g || !g.subs) return; const rs = g.rs.filter(g.subs[+x.dataset.i].test).filter(inPick); x.lastChild.textContent = money(val(rs)) + ' · ' + rs.length; });
 // Donut: every group keeps a slice (maybe empty) so picking an attribute morphs the ring.
 const pie = d3.pie().sort(null).value((g) => g.value)(groups), animate = motion && st.p;
 const paths = st.g.selectAll('path').data(pie, (a) => a.data.key).join((en) => en.append('path')
@@ -1058,8 +1054,8 @@ test: (r) => tierOfP(r.value) === t, icon: (g) => { const i = document.createEle
 window.bkSoftTest = (mode) => {
 if (mode === 'attr') { const sn = seasonSel.s; return sn == null ? null : (r) => seasonOfP(r) === sn; }
 const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : ''];
-if (!p || (!p.a && p.s == null)) return null;
-return (r) => (!p.a || r.group === p.a) && (p.s == null || seasonOfP(r) === p.s);
+if (!p || (!p.a && p.s == null && !p.z)) return null;
+return (r) => (!p.a || r.group === p.a) && (p.s == null || seasonOfP(r) === p.s) && (!p.z || window.bkSub(r) === p.z);
 };
 // Molds: the old most-collected chart, every copy drawn as itself.
 dash.draw('sideMold', (el) => {
@@ -1251,7 +1247,7 @@ const words = finder.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
 let hits;
 if (!words.length) hits = d.data.filter((r) => r.value != null).sort((a, b) => b.value - a.value).slice(0, 6);
 else hits = d.data.map((r) => {
-const hay = [r.attribute, r.bakugan, r.finish, r.notes, r.season, SEASON_AB[r.season] || '', r.tab === 'B1' ? 'b1' : r.tab === 'BakuTech' ? 'bt baku tech' : ''].join(' ').toLowerCase();
+const hay = [r.attribute, r.bakugan, r.finish, r.notes, r.season, SEASON_AB[r.season] || '', r.tab === 'B1' ? 'b1' : r.tab === 'BakuTech' ? 'bt baku tech' : '', /^A/.test(window.bkSub(r)) ? window.bkSubName[window.bkSub(r)] : ''].join(' ').toLowerCase();
 if (!words.every((w) => hay.includes(w))) return null;
 const nm = r.bakugan.toLowerCase();
 const score = words.reduce((s, w) => s + (nm.startsWith(w) ? 4 : 0) + (nm.split(/\s+/).some((p) => p.startsWith(w)) ? 2 : 0) + ((r.attribute || '').toLowerCase() === w ? 2 : 0), 0);
@@ -1266,7 +1262,7 @@ o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === f
 const b = cssBall(r); const ball = document.createElement('span'); ball.className = ('bk-find-ball bk-ballc ' + b.cls).trim(); ball.style.setProperty('--c', b.c); ball.style.background = ballBg(r);
 const tx = document.createElement('span'); tx.className = 't';
 const nm = document.createElement('b'); nm.textContent = r.bakugan;
-const sub = document.createElement('small'); sub.textContent = [r.attribute || 'Attribute-less', r.finish, r.tab === 'B1' ? 'B1' : r.tab === 'BakuTech' ? 'BakuTech' : SEASON_AB[r.season]].filter(Boolean).join(' · ');
+const sub = document.createElement('small'); sub.textContent = [r.attribute || 'Attribute-less', r.finish, r.tab === 'B1' ? 'B1' : r.tab === 'BakuTech' ? 'BakuTech' : SEASON_AB[r.season] + (/^A/.test(window.bkSub(r)) ? ' ' + window.bkSubName[window.bkSub(r)] : '')].filter(Boolean).join(' · ');
 tx.append(nm, sub);
 const pr = document.createElement('span'); pr.className = 'p'; pr.textContent = r.value == null ? '—' : money(r.value);
 o.append(ball, tx, pr);

@@ -1139,3 +1139,7 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-rsub{display:flex;flex-wrap:wrap;gap:4px 16px;margin:-4px 0 2px 30px;font-size:12px;color:var(--mut)}
 .bk-rsub b{font-weight:600;color:var(--fg);margin-right:6px}
 .bk-rsub em{font-style:normal;font-variant-numeric:tabular-nums}
+
+.bk-rsub button{font:inherit;font-size:12px;color:var(--mut);background:none;border:1px solid transparent;border-radius:5px;padding:1px 6px;margin-left:-6px;cursor:pointer}
+.bk-rsub button:hover{border-color:var(--line)}
+.bk-rsub button[aria-pressed=true]{border-color:var(--fg);color:var(--fg)}

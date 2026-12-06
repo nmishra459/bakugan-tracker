@@ -1,6 +1,19 @@
 
 // A piece's mold: its name without a trailing note in brackets or a colour word naming a one-off ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid).
 window.bkMold = (n) => String(n || '').replace(/\?$/, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/^(Blue|Red|Gold|Silver|Black|White) (?=\S+ Dragonoid$)/, '').trim();
+// The finer split inside a season: Battle Brawlers B1 / B2, BakuTech 32mm / 36mm+, Mechtanium Surge Arc 1 / Arc 2.
+// Arc 1 is the first wave of Mechtanium Surge molds; every other Mechtanium Surge mold is Arc 2.
+const MS_ARC1 = new Set(['titanium dragonoid', 'infinity trister', 'trister', 'wolfurio', 'taylean', 'boulderon', 'infinity helios', 'bolcanon', 'krakenoid',
+'krowll', 'spyron', 'vertexx', 'horridian', 'razenoid', 'mutant elfin', 'meta dragonoid', 'iron dragonoid', 'flash ingram', 'cyclone percival',
+'mercury dragonoid', 'mutant krakenoid', 'mutant krowll', 'mutant taylean', 'mutant helios', 'wolverine', 'x-force wolverine', 'spider-man', 'spiderman']);
+window.bkSub = (r) => {
+if (r.tab === 'B1') return 'B1';
+if (r.tab === 'BakuTech') return /^32mm/.test(r.notes || '') ? '32' : /^36mm/.test(r.notes || '') ? '36' : '';
+if (r.season === 'Battle Brawlers') return 'B2';
+if (r.season === 'Mechtanium Surge') return MS_ARC1.has(window.bkMold(r.bakugan).toLowerCase()) ? 'A1' : 'A2';
+return '';
+};
+window.bkSubName = {B1: 'B1', B2: 'B2', 32: '32mm', 36: '36mm', A1: 'Arc 1', A2: 'Arc 2'};
 
 {
 const load = ({answer}) => {

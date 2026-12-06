@@ -152,3 +152,4 @@ html:has(.bk.light),body:has(.bk.light){background:#edeff4}
 .bk.bk :is(.bk-findbtn,.bk-themebtn,.bk-music){background:none!important;box-shadow:none!important}
 .bk.bk.bk .bk-tab[data-tab][aria-selected]{background:none!important;box-shadow:none!important}
 .bk.bk .bk-wbar{border-bottom:0!important}
+.bk.bk .bk-sub .bk-af{border-style:solid!important}
