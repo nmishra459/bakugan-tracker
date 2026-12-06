@@ -461,14 +461,18 @@ for (let pass = 0; pass < 6; pass++) {
 let moved = false;
 for (let i = 0; i < ns.length; i++) for (let j = 0; j < ns.length; j++) {
 const a = ns[i], b = ns[j];
-if (side.get(a.piece) >= side.get(b.piece) || a.x <= b.x || Math.min(a.r, b.r) / Math.max(a.r, b.r) < .72) continue;
+if (side.get(a.piece) >= side.get(b.piece) || a.x <= b.x || Math.min(a.r, b.r) / Math.max(a.r, b.r) < .8) continue;
 [a.piece, b.piece] = [b.piece, a.piece]; [a.r, b.r] = [b.r, a.r]; moved = true;
 }
 if (!moved) break;
 }
-// Swapped balls differ a little in size: let touching ones nudge apart, nothing else.
-const sim = d3.forceSimulation(pk.ns).force('c', d3.forceCollide((n) => n.r + .45).iterations(3)).velocityDecay(.6).stop();
-for (let i = 0; i < 90; i++) sim.tick();
+// Swapped balls differ a little in size: settle them back into a tight round pack (a soft pull to the middle closes
+// any gaps), with a faint pull to each size's side so the split holds.
+const R0 = pk.r, m2 = parts.length, sx = (i) => (i / (m2 - 1) - .5) * 2 * R0 * .3;
+pk.ns.forEach((n) => { n.si = side.get(n.piece); });
+const sim = d3.forceSimulation(pk.ns).force('c', d3.forceCollide((n) => n.r + .45).iterations(4))
+.force('x', d3.forceX(0).strength(.02)).force('y', d3.forceY(0).strength(.02)).force('s', d3.forceX((n) => sx(n.si)).strength(.008)).velocityDecay(.5).stop();
+for (let i = 0; i < 220; i++) sim.tick();
 const enc = d3.packEnclose(pk.ns.map((n) => ({x: n.x, y: n.y, r: n.r + .3})));
 pk.ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; delete n.vx; delete n.vy; delete n.index; });
 g.nodes = pk.ns; g.R = enc.r + 1;
