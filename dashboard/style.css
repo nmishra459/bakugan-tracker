@@ -1129,3 +1129,4 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-fns .bk-fn{font-size:var(--fs,11px);font-weight:600;padding:.05em .35em;border-radius:.3em;background:color-mix(in srgb,var(--bg,#0d1320) 82%,transparent);opacity:0;transition:opacity .25s ease;animation:none;text-shadow:none}
 .bk-fns .bk-fn.on{opacity:1}
 .bk-fz.wheeling{transition:none;will-change:transform}
+.bk-zico{font-size:10px!important;letter-spacing:0}

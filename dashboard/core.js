@@ -425,6 +425,7 @@ const tierOf = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 
 const seasonOf = (r) => (r.tab === 'BakuTech' ? 'BakuTech' : r.season || '');
 let defsG;
 if (st.mode === 'season') defsG = SEAS.map((s) => ({key: s || 'other', label: s || 'Other', color: SEASON_C[s] || '#8b96ab', test: (r) => seasonOf(r) === s}));
+else if (st.mode === 'size') defsG = SIZES.map((g) => ({...g}));
 else if (st.mode === 'price') defsG = ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: t + ' · ' + TL[t][1], color: TL[t][0], test: (r) => tierOf(r.value) === t}));
 else if (st.mode === 'mold') {
 const cnt = d3.rollup(pieces, (v) => v.length, (r) => window.bkMold(r.bakugan));
@@ -789,6 +790,12 @@ unmount: () => {}
 
 // Seasons live inside Value by Attribute: chips pick a season; bars are split by season.
 const SEAS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech', ''];
+// Sizes: Battle Brawlers B1 and B2 balls, and BakuTech's 32mm and 36mm. Other seasons aren't part of this view.
+const SIZES = [
+{key: 'z:B1', label: 'B1', short: 'B1', color: '#ff8a1f', test: (r) => r.tab === 'B1'},
+{key: 'z:B2', label: 'B2', short: 'B2', color: '#ffc425', test: (r) => r.tab !== 'B1' && r.tab !== 'BakuTech' && r.season === 'Battle Brawlers'},
+{key: 'z:32', label: 'BT 32mm', short: '32', color: '#38c6d9', test: (r) => r.tab === 'BakuTech' && /^32mm/.test(r.notes || '')},
+{key: 'z:36', label: 'BT 36mm', short: '36', color: '#3b8cff', test: (r) => r.tab === 'BakuTech' && /^36mm/.test(r.notes || '')}];
 const SEASON_AB = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS', BakuTech: 'BT', '': 'Other'};
 const SEASON_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4', BakuTech: '#38c6d9', '': '#4a5366'};
 // MS is drawn in brushed steel; the other seasons are flat colours.
@@ -1009,13 +1016,14 @@ st.p = true;
 });
 richSide('sideSeason', () => SEAS.map((s) => ({key: s || 'other', label: s || 'Other', short: SEASON_AB[s] === 'Other' ? '' : SEASON_AB[s], color: SEASON_C[s] || '#8b96ab', steel: s === 'Mechtanium Surge',
 test: (r) => seasonOfP(r) === s, icon: (g) => { const i = document.createElement('i'); i.className = 'bk-sico'; i.style.setProperty('--c', g.color); i.style.background = SEASON_BG(s); return i; }})), 'value');
+richSide('sideSize', () => SIZES.map((g) => ({...g, icon: (x) => { const i = document.createElement('i'); i.className = 'bk-tico bk-zico'; i.style.setProperty('--c', x.color); i.textContent = x.short; return i; }})), 'value');
 const tierOfP = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F');
 richSide('sidePrice', () => ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: TL[t][1], short: t, color: TL[t][0],
 test: (r) => tierOfP(r.value) === t, icon: (g) => { const i = document.createElement('i'); i.className = 'bk-tico'; i.style.setProperty('--c', g.color); i.textContent = t; return i; }})), 'value', true);
 // Soft highlight for the case: what the active panel's chips pick, without regrouping anything.
 window.bkSoftTest = (mode) => {
 if (mode === 'attr') { const sn = seasonSel.s; return sn == null ? null : (r) => seasonOfP(r) === sn; }
-const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : ''];
+const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : mode === 'size' ? 'sideSize' : ''];
 if (!p || (!p.a && p.s == null)) return null;
 return (r) => (!p.a || r.group === p.a) && (p.s == null || seasonOfP(r) === p.s);
 };
