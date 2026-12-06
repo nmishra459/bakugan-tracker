@@ -41,6 +41,7 @@ This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data
 - **Export**: the CSV button downloads the inventory as shown, with a total row. The camera button on each section, and "Save as image" on each piece card, saves what's on screen as a PNG
 - **Piece cards**: tap any ball, chip or row to open a trading card with value, rank, tier, copies owned, which attribute versions of that mold you have, and an eBay sold-listings price check
 - **Find** (`/`): jump to any piece by name
+- **Opening sound**: a short Bakugan-opening sound plays when a piece card opens (muted along with the music)
 
 ### Wishlist
 
@@ -48,7 +49,7 @@ Photos from the Wishlist tab of the sheet, by section, with Pending first. Each 
 
 ### Edit
 
-Edit the Priced, B1 and BakuTech tabs straight from the page: change any cell, add a piece or delete one. Changes save to the sheet as you make them, and edits made in the sheet show up within a minute.
+Edit the Priced, B1 and BakuTech tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
 
 ### Also
 

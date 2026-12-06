@@ -1059,3 +1059,9 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-tc-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
 .bk-tc-save{font:inherit;font-size:12px;background:none;border:0;cursor:pointer}
 .bk-wnone{margin:0;color:var(--mut);font-size:13px}
+
+.bk-ed-t th.sea,.bk-ed-t td.sea{width:76px}
+.bk-ed-pick.sea span{font-weight:600;letter-spacing:.04em;font-size:13px}
+.bk-ed-opt b.ab{margin-left:auto;padding-left:14px;font-size:11px;letter-spacing:.06em;color:var(--mut);font-weight:600}
+.bk-ed-t tr.gone{opacity:.35;pointer-events:none}
+.bk-ed-t td{transition:opacity .2s}
