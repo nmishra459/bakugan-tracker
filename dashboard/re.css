@@ -153,8 +153,11 @@ html:has(.bk.light),body:has(.bk.light){background:#edeff4}
 .bk.bk.bk .bk-tab[data-tab][aria-selected]{background:none!important;box-shadow:none!important}
 .bk.bk .bk-wbar{border-bottom:0!important}
 .bk.bk .bk-sub .bk-af{border-style:solid!important}
-/* Filters: search and attributes on the first line, seasons (and their sizes or arcs) always on a line of their own. */
-.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools>.bk-afs[aria-label=Season]{flex:1 1 100%}
+/* Filters: the search box on its own line, then attributes and seasons (with their sizes or arcs) side by side under it. */
+.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools input{flex:1 1 100%}
+.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools>.bk-afs{flex:0 1 auto}
+.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools>.bk-afs+.bk-afs{margin-left:clamp(8px,2vw,24px)}
 .bk.bk .bk-afs{padding:1px!important}
 .bk.bk .bk-afs{border-radius:0!important}
 .bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-subslot{margin-left:10px}
+@media (max-width:600px){.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools>.bk-afs+.bk-afs{margin-left:0}}
