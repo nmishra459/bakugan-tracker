@@ -12,13 +12,13 @@ A live dashboard for my Bakugan collection. It reads straight from my Bakugan In
   - a price spread with every piece placed by price, and the value, piece count and share of value in each price band
   - a tier list, S through F by price
   - a sortable table; tapping a row opens its card
-- **Export**: the CSV button downloads the inventory as shown, with a total row
+- **Export**: the CSV button downloads the inventory as shown, with a total row. The camera button on each section, and "Save as image" on each piece card, saves what's on screen as a PNG
 - **Piece cards**: tap any ball, chip or row to open a trading card with value, rank, tier, copies owned, which attribute versions of that mold you have, and an eBay sold-listings price check
 - **Find** (`/`): jump to any piece by name
 
 ### Wishlist
 
-Photos from the Wishlist tab of the sheet, by section, with Pending first. Each section's photos are spread evenly over centered rows, and a size toggle switches between small, medium and large tiles. Open a photo to name it, mark it as got (which adds it to the collection with its price) or remove it. Editors can add photos to any section.
+Photos from the Wishlist tab of the sheet, by section, with Pending first. Each section's photos are spread evenly over centered rows, and a size toggle switches between small, medium and large tiles. Open a photo to see it full size, name it, mark it as got (which adds it to the collection with its price) or remove it. Editors can add photos to any section.
 
 ### Edit
 
@@ -72,6 +72,8 @@ dashboard/
   reveal.js         sections fade in as they scroll into view
   music.js          background music
   config.js         the Edit tab
+  h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
+  snap.js           the save-as-image buttons
   meta.json         dashboard title
   datasets/         live sources: the Priced, B1, BakuTech and Wishlist tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)

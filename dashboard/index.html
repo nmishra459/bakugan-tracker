@@ -37,7 +37,7 @@
   </header>
 
   <section class="bk-card bk-sec" id="display-case">
-    <div class="bk-fhead"><h2>Breakdown</h2><div class="bk-fmode" role="group" aria-label="Group by"><button type="button" data-mode="attr" aria-pressed="true">Attribute</button><button type="button" data-mode="season" aria-pressed="false">Season</button><button type="button" data-mode="price" aria-pressed="false">Price</button><button type="button" data-mode="mold" aria-pressed="false">Mold</button></div></div>
+    <div class="bk-fhead"><h2>Breakdown</h2><div class="bk-fmode" role="group" aria-label="Group by"><button type="button" data-mode="attr" aria-pressed="true">Attribute</button><button type="button" data-mode="season" aria-pressed="false">Season</button><button type="button" data-mode="price" aria-pressed="false">Price</button><button type="button" data-mode="mold" aria-pressed="false">Mold</button></div><button type="button" class="bk-snap" data-snap="display-case" title="Save as image" aria-label="Save Breakdown as an image"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9.5" rx="2"/><circle cx="8" cy="8.3" r="2.4"/><path d="M5.6 3.5l.9-1.5h3l.9 1.5"/></svg></button></div>
     <button type="button" class="bk-fback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All groups</button>
     <div class="bk-dcase">
       <div class="bk-fig" data-draw="field" data-source="all" role="img" aria-label="Packed balls of every piece, grouped by attribute and sized by value"></div>
@@ -60,7 +60,7 @@
   </section>
 
   <section class="bk-card bk-sec" id="attribute-champions">
-    <div class="bk-fhead bk-chead"><h2>Champions</h2><div class="bk-fmode bk-cvsw" role="group" aria-label="Show"><button type="button" data-cv="champs" aria-pressed="true">By attribute</button><button type="button" data-cv="shelf" aria-pressed="false">Overall</button></div><span class="bk-cvsort" id="top-shelf"><button type="button" class="bk-ssort" id="bk-ssort" aria-label="Showing priciest first. Switch to cheapest" title="Flip order"><span class="hi">Priciest</span><span class="lo">Cheapest</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></span></div>
+    <div class="bk-fhead bk-chead"><h2>Champions</h2><div class="bk-fmode bk-cvsw" role="group" aria-label="Show"><button type="button" data-cv="champs" aria-pressed="true">By attribute</button><button type="button" data-cv="shelf" aria-pressed="false">Overall</button></div><span class="bk-cvsort" id="top-shelf"><button type="button" class="bk-ssort" id="bk-ssort" aria-label="Showing priciest first. Switch to cheapest" title="Flip order"><span class="hi">Priciest</span><span class="lo">Cheapest</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></span><button type="button" class="bk-snap" data-snap="attribute-champions" title="Save as image" aria-label="Save Champions as an image"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9.5" rx="2"/><circle cx="8" cy="8.3" r="2.4"/><path d="M5.6 3.5l.9-1.5h3l.9 1.5"/></svg></button></div>
     <div class="bk-cvs">
       <div class="bk-tpv on" data-cv="champs"><div class="bk-champs" data-draw="champs" data-source="attrTop byAttribute"></div></div>
       <div class="bk-tpv" data-cv="shelf" aria-hidden="true">
@@ -81,7 +81,7 @@
   </section>
 
   <section class="bk-card bk-sec" id="all-pieces">
-    <div class="bk-ihead"><h2>Inventory</h2><button type="button" class="bk-export" id="bk-export" title="Download as a spreadsheet (CSV)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10"/></svg><span>CSV</span></button></div>
+    <div class="bk-ihead"><h2>Inventory</h2><button type="button" class="bk-export" id="bk-export" title="Download as a spreadsheet (CSV)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10"/></svg><span>CSV</span></button><button type="button" class="bk-snap" data-snap="all-pieces" title="Save as image" aria-label="Save Inventory as an image"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9.5" rx="2"/><circle cx="8" cy="8.3" r="2.4"/><path d="M5.6 3.5l.9-1.5h3l.9 1.5"/></svg></button></div>
     <div class="bk-tools bk-stick">
       <input id="bk-q" type="search" autocomplete="off" placeholder="Search pieces" aria-label="Search by name, treatment or notes">
       <div class="bk-afs" role="group" aria-label="Attribute"><button type="button" class="bk-af" data-attr="" aria-pressed="true">All</button><button type="button" class="bk-af" data-attr="Pyrus" aria-pressed="false" title="Pyrus" aria-label="Pyrus"><i class="bk-aico" data-icon="Pyrus"></i></button><button type="button" class="bk-af" data-attr="Aquos" aria-pressed="false" title="Aquos" aria-label="Aquos"><i class="bk-aico" data-icon="Aquos"></i></button><button type="button" class="bk-af" data-attr="Darkus" aria-pressed="false" title="Darkus" aria-label="Darkus"><i class="bk-aico" data-icon="Darkus"></i></button><button type="button" class="bk-af" data-attr="Haos" aria-pressed="false" title="Haos" aria-label="Haos"><i class="bk-aico" data-icon="Haos"></i></button><button type="button" class="bk-af" data-attr="Subterra" aria-pressed="false" title="Subterra" aria-label="Subterra"><i class="bk-aico" data-icon="Subterra"></i></button><button type="button" class="bk-af" data-attr="Ventus" aria-pressed="false" title="Ventus" aria-label="Ventus"><i class="bk-aico" data-icon="Ventus"></i></button><button type="button" class="bk-af" data-attr="Other" aria-pressed="false" title="Attribute-less" aria-label="Attribute-less"><i class="bk-aico" data-icon="Attribute-less"></i></button></div>
@@ -153,3 +153,4 @@
 <script src="pieces.js"></script>
 <script src="champs.js"></script>
 <script src="config.js"></script>
+<script src="h2i.js"></script><script src="snap.js"></script>

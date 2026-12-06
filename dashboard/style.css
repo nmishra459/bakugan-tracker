@@ -1044,3 +1044,17 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-dl .go:hover{opacity:1}
 @media (max-width:600px){.bk-table tr.bk-tdet td{padding:0 14px!important}.bk-dl .nt{white-space:normal}}
 @media (prefers-reduced-motion:reduce){.bk-tdet .bk-dw{animation:none!important}}
+
+.bk-wv-stage,.bk-wv-stage.card{background:transparent!important}
+.bk-wv-stage img{max-width:none;max-height:none;object-fit:fill;border-radius:12px;opacity:0;transition:opacity .2s ease}
+.bk-wv-stage img.on{opacity:1}
+
+
+.bk-snap{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:999px;background:none;color:var(--mut);cursor:pointer;opacity:.7;transition:opacity .2s,color .2s,border-color .2s}
+.bk-snap:hover{opacity:1;color:var(--fg);border-color:color-mix(in srgb,var(--fg) 35%,transparent)}
+.bk-snap svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.bk-snap.busy,.bk-tc-save.busy{opacity:.35;pointer-events:none}
+.bk-fhead>.bk-snap{margin-left:auto}
+.bk-ihead{gap:8px}.bk-ihead h2{margin-right:auto!important}
+.bk-tc-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.bk-tc-save{font:inherit;font-size:12px;background:none;border:0;cursor:pointer}

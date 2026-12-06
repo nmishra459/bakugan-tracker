@@ -98,7 +98,10 @@ strip.append(b);
 });
 moldEl.append(lab, strip);
 }
-card.append(x, top, stage, nm, sub, hero, stats, vers, ...(moldEl ? [moldEl] : []), price);
+const save = mk('button', 'bk-tc-price bk-tc-save', 'Save as image'); save.type = 'button';
+save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.bakugan, save); });
+const links = mk('div', 'bk-tc-links'); links.append(price, save);
+card.append(x, top, stage, nm, sub, hero, stats, vers, ...(moldEl ? [moldEl] : []), links);
 // Swipe left or right on the card to move between pieces.
 let sx = null, sy = null;
 card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; });

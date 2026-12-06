@@ -252,7 +252,12 @@ box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.section + '
 const top = mk('div', 'bk-wv-top'); const cap = mk('div'); cap.append(mk('b', null, p.section), mk('span', null, (i + 1) + ' / ' + items.length));
 const x = mk('button', 'bk-wv-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', st.close);
 top.append(cap, x);
-const stage = mk('div', 'bk-wv-stage' + (p.kind === 'card' ? ' card' : '')); const img = mk('img'); img.src = safeImg(p.image); img.alt = p.section + ' photo ' + (i + 1); stage.append(img);
+const stage = mk('div', 'bk-wv-stage' + (p.kind === 'card' ? ' card' : '')); const img = mk('img'); img.alt = p.section + ' photo ' + (i + 1);
+// The photo is scaled to fill the stage (up or down) keeping its shape, so it never sits small inside a big white box.
+const fit = () => { const w = img.naturalWidth, h = img.naturalHeight, sw = stage.clientWidth, sh = stage.clientHeight; if (!w || !h || !sw || !sh) return;
+const k = Math.min(sw / w, sh / h); img.style.width = Math.round(w * k) + 'px'; img.style.height = Math.round(h * k) + 'px'; img.classList.add('on'); };
+img.addEventListener('load', () => requestAnimationFrame(fit)); img.src = safeImg(p.image); stage.append(img);
+if (img.complete) requestAnimationFrame(fit);
 if (items.length > 1 && st.mode !== 'got') {
 const pv = mk('button', 'bk-wv-nav p', '‹'); pv.type = 'button'; pv.setAttribute('aria-label', 'Previous'); pv.addEventListener('click', () => st.step(-1));
 const nx = mk('button', 'bk-wv-nav n', '›'); nx.type = 'button'; nx.setAttribute('aria-label', 'Next'); nx.addEventListener('click', () => st.step(1));
