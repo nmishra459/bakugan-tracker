@@ -127,8 +127,10 @@ html:has(.bk.light),body:has(.bk.light){background:#e8e9e4}
 .bk.bk .bk-tab{box-shadow:none!important;outline-offset:4px}
 
 /* The three figures, each with its label underneath. */
-.bk-figs{display:flex;flex-wrap:wrap;gap:clamp(20px,4vw,64px)}
-.bk-fig{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.bk.bk .bk-fig b{min-height:0!important;height:auto!important;display:block}
-.bk.bk .bk-fig b{font-stretch:125%;font-weight:800;font-size:clamp(30px,4.2vw,56px);line-height:1;letter-spacing:-.02em;color:var(--fg);font-variant-numeric:tabular-nums}
-.bk-fig span{font-size:15px;color:var(--mut)}
+.bk-kfigs{display:flex;flex-wrap:wrap;gap:clamp(20px,4vw,64px)}
+.bk-kfig{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.bk.bk .bk-kfig b{min-height:0!important;height:auto!important;display:block}
+.bk.bk .bk-kfig b{font-stretch:125%;font-weight:800;font-size:clamp(30px,4.2vw,56px);line-height:1;letter-spacing:-.02em;color:var(--fg);font-variant-numeric:tabular-nums}
+.bk-kfig span{font-size:15px;color:var(--mut)}
+.bk.bk .bk-afs{background:none!important;border:0!important;padding:0!important}
+.bk.bk .bk-af,.bk.bk .bk-sc{border-radius:6px!important}
