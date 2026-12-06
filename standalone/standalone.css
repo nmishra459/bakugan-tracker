@@ -1,4 +1,6 @@
 /* Page chrome for the static copy: the dashboard runtime normally supplies these. */
+/* The dashboard runtime hides anything marked hidden, even where the page's own CSS sets a display. */
+[hidden]{display:none!important}
 html,body{margin:0;background:#090c13;color:#e8edf6;font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body:has(.bk.light){background:#e7eaef}
 #dash-root{min-height:100vh}
