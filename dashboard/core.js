@@ -560,19 +560,53 @@ st.paint();
 st.zoomTo = (key) => {
 const g = key ? groups.find((x) => x.key === key) : null;
 st.zoom = g ? g.key : null;
-const k = g ? Math.min(6, Math.min(W, H) / (2 * g.rr * 1.08)) : 1; st.k = k;
-stage.style.transform = g ? `translate(${(W / 2 - g.cx * k).toFixed(1)}px,${(H / 2 - g.cy * k).toFixed(1)}px) scale(${k.toFixed(4)})` : '';
+const k = g ? Math.min(6, Math.min(W, H) / (2 * g.rr * 1.08)) : 1; st.k = k; st.k0 = k;
+st.tx = g ? W / 2 - g.cx * k : 0; st.ty = g ? H / 2 - g.cy * k : 0;
+stage.classList.remove('wheeling');
+stage.style.transform = g ? `translate(${st.tx.toFixed(1)}px,${st.ty.toFixed(1)}px) scale(${k.toFixed(4)})` : '';
 stage.classList.toggle('zoomed', !!g); el.classList.toggle('zoomed', !!g);
 if (st.back) st.back.hidden = !g;
-// Names on the bigger balls once zoomed in.
-nl.replaceChildren();
-if (g) L.filter((n) => n.g === g && n.rad * k >= 26).forEach((n) => {
+// One name per ball in the cluster; which ones show is worked out by placeNames.
+nl.replaceChildren(); st.names = [];
+if (g) L.filter((n) => n.g === g).sort((p, q) => (q.r.value || 0) - (p.r.value || 0)).forEach((n) => {
 const t = document.createElement('span'); t.className = 'bk-fn'; t.textContent = n.r.bakugan;
-t.style.setProperty('--x', n.x + 'px'); t.style.setProperty('--y', (n.y + n.rad * .55) + 'px'); t.style.fontSize = (10.5 / k).toFixed(3) + 'px';
-nl.append(t);
+t.style.setProperty('--x', n.x + 'px'); t.style.setProperty('--y', (n.y + n.rad * .55) + 'px');
+nl.append(t); st.names.push({n, t, w: 0});
 });
+placeNames();
 st.paint();
 };
+// Names show only where they fit on screen: the most valuable pieces are placed first, a name is skipped if it
+// would run into one already placed or is much wider than its ball, and names fade in as you zoom in and make room.
+const FS = 11, measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (t) => { c.font = `600 ${FS}px ${getComputedStyle(el).fontFamily}`; return c.measureText(t).width + 8; }; })();
+const placeNames = () => {
+if (!st.names || !st.names.length) return;
+const k = st.k, boxes = [];
+nl.style.setProperty('--fs', (FS / k).toFixed(3) + 'px');
+st.names.forEach((o) => {
+if (!o.w) o.w = measure(o.t.textContent);
+const d = 2 * o.n.rad * k, cx = o.n.x * k, cy = (o.n.y + o.n.rad * .55) * k, h = FS + 5;
+const r = {l: cx - o.w / 2, r: cx + o.w / 2, t: cy, b: cy + h};
+const ok = d >= 22 && o.w <= d * 1.5 && !boxes.some((q) => r.l < q.r && r.r > q.l && r.t < q.b && r.b > q.t);
+if (ok) boxes.push(r);
+o.t.classList.toggle('on', ok);
+});
+};
+// Scroll (or pinch) to zoom in and out of an open cluster, around the pointer. Zooming out past the cluster closes it.
+let raf = 0;
+st.onWheel = (ev) => {
+if (!st.zoom) return;
+ev.preventDefault();
+const bb = el.querySelector('.bk-fbox').getBoundingClientRect(), sx = ev.clientX - bb.left, sy = ev.clientY - bb.top;
+const k0 = st.k0 || 1, k = st.k, nk = Math.min(k0 * 5, k * Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0015)));
+if (nk < k0 * .82 || (k <= k0 * 1.001 && ev.deltaY > 0)) { if (!st.closing) { st.closing = true; st.zoomTo(null); setTimeout(() => { st.closing = false; }, 400); } return; }
+const kk = Math.max(k0, nk), wx = (sx - st.tx) / k, wy = (sy - st.ty) / k;
+st.k = kk; st.tx = sx - wx * kk; st.ty = sy - wy * kk;
+stage.classList.add('wheeling');
+stage.style.transform = `translate(${st.tx.toFixed(1)}px,${st.ty.toFixed(1)}px) scale(${kk.toFixed(4)})`;
+if (!raf) raf = requestAnimationFrame(() => { raf = 0; placeNames(); });
+};
+if (st.wheelSig !== st.ac.signal) { st.wheelSig = st.ac.signal; el.addEventListener('wheel', (ev) => st.onWheel && st.onWheel(ev), {passive: false, signal: st.ac.signal}); }
 if (st.zoom && !groups.some((g) => g.key === st.zoom)) st.zoom = null;
 if (st.zoom) st.zoomTo(st.zoom);
 

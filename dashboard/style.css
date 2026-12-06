@@ -1124,3 +1124,8 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-rig .bo-p{transform-origin:var(--ox) var(--oy);transition:transform .16s cubic-bezier(.4,0,.2,1)}
 .bk-orbx.open .bk-rig .bo-p{transform:translate(var(--tx),var(--ty)) rotate(var(--r));transition:transform .13s cubic-bezier(.2,1.5,.45,1) var(--dl)}
 .bk-orbx.open .bk-rig .bo-p.stay{transform:none}
+
+/* Ball names inside an open cluster: sized for the screen, fading in and out as they fit. */
+.bk-fns .bk-fn{font-size:var(--fs,11px);font-weight:600;padding:.05em .35em;border-radius:.3em;background:color-mix(in srgb,var(--bg,#0d1320) 82%,transparent);opacity:0;transition:opacity .25s ease;animation:none;text-shadow:none}
+.bk-fns .bk-fn.on{opacity:1}
+.bk-fz.wheeling{transition:transform .08s linear}
