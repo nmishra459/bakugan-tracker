@@ -188,6 +188,29 @@ s += `<path d="M2,50 L98,50" stroke="${INK}" stroke-width="2.6"/>`;
 s += `<circle cx="50" cy="50" r="48" fill="url(#${ids.shade})"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/>`;
 return s;
 };
+// The same armour, taken apart for the piece card's opening: the shell's two halves, the centre plates and the
+// two mirrored sets of side plates, each clipped to the ball's outline so they come apart along their own seams.
+window.bkArmorParts = (r, p) => {
+const v = isB1(r) ? simpleOf(variantOf(r)) : isBT(r) ? busyOf(variantOf(r)) : variantOf(r);
+const pl = palette(splitOf(r) ? {...r, group: splitOf(r)[0]} : r, p + 'rb'), glass = clear(r);
+const sh = /^#/.test(pl.b) ? d3.hsl(pl.b) : null, ink = pl.ink || (sh && sh.l < .16 ? '#8c82a8' : INK), sw = pl.heavy ? 3 : 2.2;
+const fo = glass ? ' fill-opacity=".82"' : '';
+const paint = (list) => list.map(([t, d]) => t === 'l'
+? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"/>`
+: `<path d="${d}" fill="${t === 'a' ? pl.a : t === 'm' ? `url(#${p}rbS)` : pl.p || pl.b}"${fo} stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>`).join('');
+const clip = (inner) => `<g clip-path="url(#${p}clip)">${inner}</g>`;
+const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
+const inside = d3.color(sh && sh.l > .08 ? pl.b : C[r.group] || '#5a6478').darker(1.6).formatHex();
+// Four quarters along the ball's two seams, each with its share of the shell and side plates; the centre plates come away whole.
+const Q = {tl: [0, 0], tr: [50, 0], bl: [0, 50], br: [50, 50]};
+const quarter = (k) => `<clipPath id="${p}q${k}"><rect x="${Q[k][0]}" y="${Q[k][1]}" width="50" height="50"/></clipPath>`;
+const body = shell + paint(v.s) + `<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>`;
+const q = (k) => `<g clip-path="url(#${p}q${k})">${clip(body + `<circle cx="50" cy="50" r="48" fill="url(#${p}shade)"/>`)}<circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/><path d="${k[0] === 't' ? 'M2,50 L98,50' : 'M2,50 L98,50'}" stroke="${INK}" stroke-width="2.4"/><path d="M50,2 L50,98" stroke="${INK}" stroke-width="2.4"/></g>`;
+return {
+defs: armorDefs(p) + rbDefs(p + 'rb') + Object.keys(Q).map(quarter).join(''), ink, inside,
+tl: q('tl'), tr: q('tr'), bl: q('bl'), br: q('br'), center: clip(paint(v.c))
+};
+};
 const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><clipPath id="${p}top"><rect x="0" y="0" width="100" height="50"/></clipPath><clipPath id="${p}bot"><rect x="0" y="50" width="100" height="50"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
 const uriCache = new Map();
 const ballBg = (r) => {

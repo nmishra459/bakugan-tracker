@@ -3,6 +3,6 @@ html,body{margin:0;background:#090c13;color:#e8edf6;font-family:system-ui,sans-s
 body:has(.bk.light){background:#e7eaef}
 #dash-root{min-height:100vh}
 .dash-skeleton{min-height:120px}
-/* No account here: hide editing, uploads and the music player. */
-.bk-static [data-tab="config"],.bk-static #config,.bk-static .bk-music,.bk-static .bk-wadd{display:none!important}
+/* No account here: hide editing and uploads. The music file isn't included, so its row in the sound menu is hidden. */
+.bk-static [data-tab="config"],.bk-static #config,.bk-static .bk-wadd,.bk-static .bk-snd[data-snd="music"]{display:none!important}
 .bk-static .bk-wsize{display:none!important}

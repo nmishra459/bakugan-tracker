@@ -1065,3 +1065,48 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-ed-opt b.ab{margin-left:auto;padding-left:14px;font-size:11px;letter-spacing:.06em;color:var(--mut);font-weight:600}
 .bk-ed-t tr.gone{opacity:.35;pointer-events:none}
 .bk-ed-t td{transition:opacity .2s}
+
+.bk-orbx.bk-spin{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .12s ease}
+.bk-orbx.bk-spin.held{cursor:grabbing}
+.bk-orbx.bk-spin.free{transition:none}
+.bk-tc-orb.free .bk-ballc{animation:none!important}
+
+.bk-music{position:relative;opacity:.75}
+.bk-music.open{opacity:1;border-color:rgba(160,180,220,.28)}
+.bk-music .bk-mvol{display:none}
+.bk-sndp{position:absolute;top:calc(100% + 8px);right:0;z-index:60;width:264px;padding:8px 6px;border-radius:16px;border:1px solid var(--line);background:var(--panel);box-shadow:0 18px 40px rgba(0,0,0,.45);animation:bk-sndin .16s ease-out}
+.bk-sndp[hidden]{display:none}
+@keyframes bk-sndin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.bk-sndp hr{border:0;border-top:1px solid var(--line);margin:4px 10px}
+.bk-snd{display:grid;grid-template-columns:minmax(0,1fr) 84px 34px;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;transition:opacity .2s}
+.bk-snd .nm{font-size:13px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-snd.off .nm,.bk-snd.off input{opacity:.4}
+.bk-snd input[type=range]{width:84px;-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:linear-gradient(to right,var(--fg) var(--v,25%),rgba(160,180,220,.22) var(--v,25%));cursor:pointer;margin:0}
+.bk-snd input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--fg);border:0}
+.bk-snd input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--fg);border:0}
+.bk-snd input[type=range]:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:4px}
+.bk-snd .sw{width:34px;height:20px;padding:2px;border:0;border-radius:999px;background:rgba(160,180,220,.22);cursor:pointer;position:relative;transition:background .2s}
+.bk-snd .sw i{display:block;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
+.bk-snd .sw[aria-checked=true]{background:#2fd07a}
+.bk-snd .sw[aria-checked=true] i{transform:translateX(14px)}
+.bk-snd .sw:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:2px}
+.bk.light .bk-sndp{box-shadow:0 14px 32px rgba(24,32,48,.16)}
+.bk.light .bk-snd input[type=range]{background:linear-gradient(to right,var(--fg) var(--v,25%),rgba(24,32,48,.16) var(--v,25%))}
+.bk.light .bk-snd .sw{background:rgba(24,32,48,.18)}
+.bk.light .bk-snd .sw[aria-checked=true]{background:#22a866}
+@media (max-width:600px){.bk-sndp{right:-4px;width:min(264px,calc(100vw - 32px))}}
+
+.bk-orbx.opening>.bk-ballc{visibility:hidden}
+.bk-rig{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:none;pointer-events:none}
+.bk-orbx.opening .bk-rig{display:block}
+.bk-rig .bo-all{transform-origin:50px 50px;transform:rotate(var(--a,0deg));transition:transform .2s cubic-bezier(.4,0,.2,1)}
+.bk-orbx.open .bk-rig .bo-all{transform:none;transition:transform .08s cubic-bezier(.3,0,.2,1)}
+.bk-rig .bo{transform-origin:50px 50px;transition:transform .18s cubic-bezier(.4,0,.2,1)}
+.bk-rig .bo-in{transform-origin:50px 52px;transform:scale(.5);transition:transform .18s cubic-bezier(.4,0,.2,1)}
+.bk-orbx.open .bk-rig .bo{transition:transform .12s cubic-bezier(.2,1.5,.45,1) .09s}
+.bk-orbx.open .bk-rig .bo-in{transform:scale(1);transition:transform .1s cubic-bezier(.2,1.4,.45,1) .09s}
+.bk-orbx.open .bk-rig .bo-tl{transform:translate(-15px,-2px) rotate(-52deg)}
+.bk-orbx.open .bk-rig .bo-tr{transform:translate(15px,-2px) rotate(52deg)}
+.bk-orbx.open .bk-rig .bo-bl{transform:translate(-9px,15px) rotate(-10deg)}
+.bk-orbx.open .bk-rig .bo-br{transform:translate(9px,15px) rotate(10deg)}
+@media (prefers-reduced-motion:reduce){.bk-rig .bo,.bk-rig .bo-all,.bk-rig .bo-in{transition:none!important}}

@@ -41,7 +41,8 @@ This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data
 - **Export**: the CSV button downloads the inventory as shown, with a total row. The camera button on each section, and "Save as image" on each piece card, saves what's on screen as a PNG
 - **Piece cards**: tap any ball, chip or row to open a trading card with value, rank, tier, copies owned, which attribute versions of that mold you have, and an eBay sold-listings price check
 - **Find** (`/`): jump to any piece by name
-- **Opening sound**: a short Bakugan-opening sound plays when a piece card opens (muted along with the music)
+- **Open the ball**: on a piece card, drag the ball to spin it, or click it to open it: it snaps upright, the top quarters swing out like wings and the bottom quarters drop like legs, in time with a short opening sound. Click again to close it
+- **Sound menu**: the speaker button opens volume sliders and on/off switches for all sounds, the music and the ball opening
 
 ### Wishlist
 
@@ -54,7 +55,7 @@ Edit the Priced, B1 and BakuTech tabs straight from the page: change any cell, a
 ### Also
 
 - Light and dark themes, remembered per browser
-- Background music with a volume slider
+- Background music, set from the sound menu
 - Works on phones: compact top bar, one strip per price band, swipeable photo viewer
 
 Brawl mode and Bakugan of the day are built but hidden for now (`hidden` on `#brawl` and `#spotlight` in `index.html`).
