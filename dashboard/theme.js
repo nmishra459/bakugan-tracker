@@ -1,5 +1,5 @@
 
-// Light / dark: the switch sits by the music control and is remembered on this browser.
+// Light / dark: the switch sits in the top bar and is remembered on this browser.
 {
 const root = document.querySelector('.bk'), b = document.getElementById('bk-theme');
 const set = (on, keep) => {

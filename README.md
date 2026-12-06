@@ -16,17 +16,17 @@ python3 -m http.server 8000
 
 Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
 
-The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab and adding or marking wishlist photos. Wishlist photos aren't in the repo, so the wishlist shows its sections and counts only.
+The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab.
 
 ### Updating the data
 
 Download each tab of the sheet as CSV (File > Download > Comma-separated values) and run:
 
 ```
-python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv Wishlist.csv
+python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv
 ```
 
-This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/wishlist.json`. Commit them and the site updates.
+This rewrites `data/priced.json`, `data/b1.json` and `data/bakutech.json`. Commit them and the site updates.
 
 ## What's on the page
 
@@ -41,12 +41,7 @@ This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data
 - **Export**: the CSV button downloads the inventory as shown, with a total row. The camera button on each section, and "Save as image" on each piece card, saves what's on screen as a PNG
 - **Piece cards**: tap any ball, chip or row to open a trading card with value, rank, tier, copies owned, which attribute versions of that mold you have, and an eBay sold-listings price check
 - **Find** (`/`): jump to any piece by name
-- **Open the ball**: on a piece card, drag the ball to spin it, or click it to open it: it snaps upright, the top quarters swing out like wings and the bottom quarters drop like legs, in time with a short opening sound. Click again to close it
-- **Sound menu**: the speaker button opens volume sliders and on/off switches for all sounds, the music and the ball opening
-
-### Wishlist
-
-Photos from the Wishlist tab of the sheet, by section, with Pending first. Each section's photos are spread evenly over centered rows, and a size toggle switches between small, medium and large tiles. Open a photo to see it full size, name it, mark it as got (which adds it to the collection with its price) or remove it. Editors can add photos to any section.
+- **Open the ball**: on a piece card, drag the ball to spin it, or click it to open it: it snaps upright and splits along its own panel lines, each piece swinging out with a mirrored twin on the other side. Click again to fold it back
 
 ### Edit
 
@@ -55,8 +50,7 @@ Edit the Priced, B1 and BakuTech tabs straight from the page: change any cell, a
 ### Also
 
 - Light and dark themes, remembered per browser
-- Background music, set from the sound menu
-- Works on phones: compact top bar, one strip per price band, swipeable photo viewer
+- Works on phones: compact top bar, one strip per price band
 
 Brawl mode and Bakugan of the day are built but hidden for now (`hidden` on `#brawl` and `#spotlight` in `index.html`).
 
@@ -92,20 +86,16 @@ dashboard/
   core.js           loaders, calcs, ball art, filters, Breakdown, Champions and Inventory
   facts.js          per-piece rank, tier and copies for the cards
   card.js           the trading card (and Brawl state)
-  wishdata.js       wishlist loader, sections, tabs and photo size
-  wish.js           wishlist gallery, viewer and sheet writes
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table) and redraws for views shown after being hidden
   champs.js         Champions: switching between per-attribute and the overall shelf
   reveal.js         sections fade in as they scroll into view
-  music.js          background music
   config.js         the Edit tab
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
   snap.js           the save-as-image buttons
   meta.json         dashboard title
-  datasets/         live sources: the Priced, B1, BakuTech and Wishlist tabs of the sheet
+  datasets/         live sources: the Priced, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
-  music.m4a         background music
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime) and page chrome
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns

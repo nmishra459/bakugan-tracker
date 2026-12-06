@@ -8,3 +8,5 @@ body:has(.bk.light){background:#e7eaef}
 /* No account here: hide editing and uploads. */
 .bk-static [data-tab="config"],.bk-static #config,.bk-static .bk-wadd{display:none!important}
 .bk-static .bk-wsize{display:none!important}
+/* One page only, so the top bar keeps its buttons on the right. */
+.bk-static .bk-top{justify-content:flex-end}

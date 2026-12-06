@@ -208,6 +208,13 @@ const body = shell + paint(v.s) + `<g transform="matrix(-1 0 0 1 100 0)">${paint
 const q = (k) => `<g clip-path="url(#${p}q${k})">${clip(body + `<circle cx="50" cy="50" r="48" fill="url(#${p}shade)"/>`)}<circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/><path d="${k[0] === 't' ? 'M2,50 L98,50' : 'M2,50 L98,50'}" stroke="${INK}" stroke-width="2.4"/><path d="M50,2 L50,98" stroke="${INK}" stroke-width="2.4"/></g>`;
 return {
 defs: armorDefs(p) + rbDefs(p + 'rb') + Object.keys(Q).map(quarter).join(''), ink, inside,
+// A plain map of the design's seams (every panel line and plate edge in black on white) used to find its pieces.
+lines: (() => { const box = (d) => { const n = (d.match(/-?\d*\.?\d+/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1); return xs.length ? [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] : null; };
+// Only centre lines that are symmetric themselves, or have a mirror twin, count as seams, so the ball opens evenly.
+const symC = (list) => { const bs = list.map(([, d]) => box(d)), near = (a, b) => a && b && a.every((x, i) => Math.abs(x - b[i]) < 2.5);
+return list.filter((_, i) => { const b = bs[i]; if (!b) return false; const m = [100 - b[1], 100 - b[0], b[2], b[3]]; return near(b, m) || bs.some((o, j) => j !== i && near(o, m)); }); };
+const ln = (list) => list.map(([t, d]) => `<path d="${d}" fill="${t === 'l' ? 'none' : '#fff'}" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><rect x="-1" y="-1" width="102" height="102" fill="#000"/><circle cx="50" cy="50" r="47" fill="#fff"/>${ln(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${ln(v.s)}</g>${ln(symC(v.c))}${splitOf(r) ? '<path d="M2,50 L98,50" stroke="#000" stroke-width="2.6"/>' : ''}</svg>`; })(),
 tl: q('tl'), tr: q('tr'), bl: q('bl'), br: q('br'), center: clip(paint(v.c.filter(([t, d]) => {
 // Leave out lines and thin upright strips: with the quarters swung away they'd stick up like an antenna.
 if (t === 'l') return false;
