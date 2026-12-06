@@ -1,11 +1,12 @@
 // A small stand-in for the dashboard runtime, so the page in dashboard/ runs as a plain static site.
 // It reads the committed snapshot in data/ instead of the Google Sheet, and turns off anything that
-// needs an account: editing, adding photos and the music player.
+// needs an account: editing and adding photos.
 (function () {
   'use strict';
 
   const DATA = 'data/';
   const PAGE = 'dashboard/';
+  const MEDIA = {'cf8676336b71bbcdfce920561bfc9345': 'music.m4a'};
   const FONTS = {
     '81910ff01c91b5362bfdbc311ad9c3b9': 'russo-one-latin-400-normal.woff2',
     'c71a49f2f5423c318c33e18fce13f47f': 'chakra-petch-latin-400-normal.woff2',
@@ -131,7 +132,8 @@
     const styles = [], scripts = [];
     html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (m, f) => { styles.push(f); return ''; });
     html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, f) => { scripts.push(f); return ''; });
-    html = html.replace(/\s(src|href)="\/_blob\/[0-9a-f]+"/g, '');
+    // The background music ships with the repo; any other uploaded file isn't included.
+    html = html.replace(/\s(src|href)="\/_blob\/([0-9a-f]+)"/g, (m, a, id) => (MEDIA[id] ? ` ${a}="${PAGE}${MEDIA[id]}"` : ''));
     for (const f of styles) {
       const s = document.createElement('style');
       s.textContent = fixFonts(await text(PAGE + f));

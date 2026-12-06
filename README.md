@@ -16,7 +16,7 @@ python3 -m http.server 8000
 
 Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
 
-The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab, adding or marking wishlist photos, and the music. Wishlist photos aren't in the repo, so the wishlist shows its sections and counts only.
+The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab and adding or marking wishlist photos. Wishlist photos aren't in the repo, so the wishlist shows its sections and counts only.
 
 ### Updating the data
 
@@ -105,6 +105,7 @@ dashboard/
   meta.json         dashboard title
   datasets/         live sources: the Priced, B1, BakuTech and Wishlist tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
+  music.m4a         background music
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime) and page chrome
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
