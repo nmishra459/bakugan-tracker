@@ -562,6 +562,7 @@ const g = key ? groups.find((x) => x.key === key) : null;
 st.zoom = g ? g.key : null;
 const k = g ? Math.min(6, Math.min(W, H) / (2 * g.rr * 1.08)) : 1; st.k = k; st.k0 = k;
 st.tx = g ? W / 2 - g.cx * k : 0; st.ty = g ? H / 2 - g.cy * k : 0;
+if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; } st.ck = k; st.cx = st.tx; st.cy = st.ty;
 stage.classList.remove('wheeling');
 stage.style.transform = g ? `translate(${st.tx.toFixed(1)}px,${st.ty.toFixed(1)}px) scale(${k.toFixed(4)})` : '';
 stage.classList.toggle('zoomed', !!g); el.classList.toggle('zoomed', !!g);
@@ -581,7 +582,7 @@ st.paint();
 const FS = 11, measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (t) => { c.font = `600 ${FS}px ${getComputedStyle(el).fontFamily}`; return c.measureText(t).width + 8; }; })();
 const placeNames = () => {
 if (!st.names || !st.names.length) return;
-const k = st.k, boxes = [];
+const k = st.ck || st.k, boxes = [];
 nl.style.setProperty('--fs', (FS / k).toFixed(3) + 'px');
 st.names.forEach((o) => {
 if (!o.w) o.w = measure(o.t.textContent);
@@ -593,18 +594,27 @@ o.t.classList.toggle('on', ok);
 });
 };
 // Scroll (or pinch) to zoom in and out of an open cluster, around the pointer. Zooming out past the cluster closes it.
-let raf = 0;
+// The wheel moves a target; each frame the view eases a share of the way there, so zooming glides instead of stepping.
+const show = () => { stage.style.transform = `translate(${st.cx.toFixed(2)}px,${st.cy.toFixed(2)}px) scale(${st.ck.toFixed(5)})`; };
+const glide = () => {
+st.raf = 0; if (!st.zoom) return;
+const e = .22; st.ck += (st.k - st.ck) * e; st.cx += (st.tx - st.cx) * e; st.cy += (st.ty - st.cy) * e;
+const done = Math.abs(st.k - st.ck) < st.k * .0005 && Math.abs(st.tx - st.cx) < .3 && Math.abs(st.ty - st.cy) < .3;
+if (done) { st.ck = st.k; st.cx = st.tx; st.cy = st.ty; }
+show(); placeNames();
+if (!done) st.raf = requestAnimationFrame(glide); else stage.classList.remove('wheeling');
+};
 st.onWheel = (ev) => {
 if (!st.zoom) return;
 ev.preventDefault();
 const bb = el.querySelector('.bk-fbox').getBoundingClientRect(), sx = ev.clientX - bb.left, sy = ev.clientY - bb.top;
-const k0 = st.k0 || 1, k = st.k, nk = Math.min(k0 * 5, k * Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0015)));
-if (nk < k0 * .82 || (k <= k0 * 1.001 && ev.deltaY > 0)) { if (!st.closing) { st.closing = true; st.zoomTo(null); setTimeout(() => { st.closing = false; }, 400); } return; }
+const dy = Math.max(-150, Math.min(150, ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1)));
+const k0 = st.k0 || 1, k = st.k, nk = Math.min(k0 * 5, k * Math.exp(-dy * (ev.ctrlKey ? .01 : .0018)));
+if (nk < k0 * .82 || (k <= k0 * 1.001 && dy > 0)) { if (!st.closing) { st.closing = true; st.zoomTo(null); setTimeout(() => { st.closing = false; }, 400); } return; }
+if (!stage.classList.contains('wheeling')) { st.ck = st.k; st.cx = st.tx; st.cy = st.ty; stage.classList.add('wheeling'); }
 const kk = Math.max(k0, nk), wx = (sx - st.tx) / k, wy = (sy - st.ty) / k;
 st.k = kk; st.tx = sx - wx * kk; st.ty = sy - wy * kk;
-stage.classList.add('wheeling');
-stage.style.transform = `translate(${st.tx.toFixed(1)}px,${st.ty.toFixed(1)}px) scale(${kk.toFixed(4)})`;
-if (!raf) raf = requestAnimationFrame(() => { raf = 0; placeNames(); });
+if (!st.raf) st.raf = requestAnimationFrame(glide);
 };
 if (st.wheelSig !== st.ac.signal) { st.wheelSig = st.ac.signal; el.addEventListener('wheel', (ev) => st.onWheel && st.onWheel(ev), {passive: false, signal: st.ac.signal}); }
 if (st.zoom && !groups.some((g) => g.key === st.zoom)) st.zoom = null;
