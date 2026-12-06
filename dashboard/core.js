@@ -672,15 +672,15 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt
 if (!sameData || st.mode !== 'swarm' || !st.svg || !el.contains(st.svg)) {
 st.mode = 'swarm'; st.pos = new Map(); st.balls = new Map();
 let s = `<div class="bk-sw" style="height:${H}px"><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Every piece placed by price, with the value held in each price band">`;
-BANDS.forEach((b, i) => { const x0 = x(edges[i]), x1 = x(edges[i + 1]); s += `<rect x="${x0}" y="${yTop - 6}" width="${Math.max(0, x1 - x0)}" height="${SH - yTop + 2}" fill="${TC[i]}" fill-opacity=".045"/>`; });
-BANDS.forEach((b, i) => { if (i) s += `<line x1="${x(edges[i])}" x2="${x(edges[i])}" y1="${yTop - 4}" y2="${SH - 4}" stroke="rgba(160,180,220,.1)" stroke-dasharray="2 5"/>`; });
-s += `<line x1="${m.l}" x2="${W - m.r}" y1="${SH - 4}" y2="${SH - 4}" stroke="rgba(160,180,220,.16)"/>`;
-s += `<g class="md" opacity="0"><line y1="${yTop - 6}" y2="${yBot}" stroke="#ffc425" stroke-dasharray="4 4" stroke-opacity=".8"/><text x="5" y="${yTop + 4}" font-size="11" fill="#ffc425">median</text></g>`;
+BANDS.forEach((b, i) => { const x0 = x(edges[i]), x1 = x(edges[i + 1]); s += `<rect x="${x0}" y="${yTop - 6}" width="${Math.max(0, x1 - x0)}" height="${SH - yTop + 2}" class="sw-band" fill="none"/>`; });
+BANDS.forEach((b, i) => { if (i) s += `<line x1="${x(edges[i])}" x2="${x(edges[i])}" y1="${yTop - 4}" y2="${SH - 4}" class="sw-sep"/>`; });
+s += `<line x1="${m.l}" x2="${W - m.r}" y1="${SH - 4}" y2="${SH - 4}" class="sw-axis"/>`;
+s += `<g class="md" opacity="0"><line y1="${yTop - 6}" y2="${yBot}" class="sw-md"/><text x="5" y="${yTop + 4}" font-size="12" class="sw-mdt">median</text></g>`;
 BANDS.forEach((b, i) => {
 const cx = (x(edges[i]) + x(edges[i + 1])) / 2;
-s += `<text x="${cx}" y="${SH + 12}" text-anchor="middle" font-size="10" letter-spacing=".08em" fill="${TC[i]}"><tspan font-weight="700">${TK[i]}</tspan><tspan fill="#8b96ab"> · ${esc(b[2].toUpperCase())}</tspan></text>`;
-s += `<text class="zv" data-i="${i}" x="${cx}" y="${SH + 35}" text-anchor="middle" font-family="'BK Russo',sans-serif" font-size="19" fill="#fff"></text>`;
-s += `<text x="${cx}" y="${SH + 53}" text-anchor="middle" font-size="11" fill="#8b96ab"><tspan class="zk" data-i="${i}"></tspan> pieces<tspan class="zp" data-i="${i}"></tspan></text>`;
+s += `<text x="${cx}" y="${SH + 12}" text-anchor="middle" font-size="12" class="sw-lab"><tspan class="sw-tk">${TK[i]}</tspan>  ${esc(b[2])}</text>`;
+s += `<text class="zv sw-v" data-i="${i}" x="${cx}" y="${SH + 35}" text-anchor="middle" font-size="19"></text>`;
+s += `<text x="${cx}" y="${SH + 53}" text-anchor="middle" font-size="12" class="sw-lab"><tspan class="zk" data-i="${i}"></tspan> pieces<tspan class="zp" data-i="${i}"></tspan></text>`;
 });
 s += '</svg><div class="bk-swb"></div></div>';
 el.innerHTML = s;

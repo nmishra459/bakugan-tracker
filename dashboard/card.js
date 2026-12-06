@@ -221,7 +221,7 @@ const stat = (label, valEl) => { const s = mk('div', 'bk-tc-stat'); s.append(mk(
 if (f && f.rank != null) { const v = mk('b', 'v'); v.append('#', mark(mk('span', null, String(f.rank)), 'facts', 'rank', r.id)); stat('Rank', v); }
 if (f && f.beats != null) stat('Beats', mark(mk('b', 'v', pct(f.beats)), 'facts', 'beats', r.id));
 if (f) stat('Copies', mark(mk('b', 'v', String(f.copies)), 'facts', 'copies', r.id));
-const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Attribute Coverage'));
+const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Attribute coverage'));
 const owned = f ? f.versions.split(',') : [];
 const row = mk('div', 'bk-tc-dots');
 SIX.forEach((g, gi) => { const d = mk('i', owned.includes(g) ? 'on' : ''); d.style.setProperty('--c', C[g]); d.style.background = ballBg({group: g, variant: gi}); d.title = g + (owned.includes(g) ? ' — owned' : ' — missing'); row.append(d); });

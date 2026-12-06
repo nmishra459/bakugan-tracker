@@ -2,6 +2,7 @@
 <meta name="dash-form" content="dashboard">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="light.css">
+<link rel="stylesheet" href="re.css">
 
 <div class="bk bk-loading">
   <div class="bk-top">
@@ -15,12 +16,10 @@
   <section class="bk-page" id="collection" role="tabpanel">
   <header class="bk-hero" id="overview">
     <div>
-      <h1 class="bk-title">Bakugan Collection</h1>
-      <div class="bk-kpis" id="figures">
-        <div class="bk-kpi" style="--g:var(--aq)"><div class="l">Collection value</div><div class="v" data-draw="kValue" data-source="summary" data-field="value" data-row="0" data-fetchpriority="high">—</div><div class="s">All inventory tabs</div></div>
-        <div class="bk-kpi" style="--g:var(--dk)"><div class="l">Pieces</div><div class="v" data-draw="kPieces" data-source="summary" data-field="pieces" data-row="0">—</div><div class="s"><span data-draw="kMolds" data-source="summary" data-field="molds" data-row="0">—</span> different molds</div></div>
-        <div class="bk-kpi" style="--g:var(--ve)"><div class="l">Average piece</div><div class="v" data-draw="kAvg" data-source="summary" data-field="avg" data-row="0">—</div><div class="s">Median <span data-draw="kMedian" data-source="summary" data-field="median" data-row="0">—</span></div></div>
-        <div class="bk-kpi" style="--g:var(--py)"><div class="l">Most valuable</div><div class="v" data-draw="kTopValue" data-source="summary" data-field="topValue" data-row="0">—</div><div class="s" data-draw="kTopName" data-source="summary" data-field="topName" data-row="0">—</div></div>
+      <h1 class="bk-title">Bakugan collection</h1>
+      <div class="bk-say" id="figures">
+        <p class="bk-say1"><b data-draw="kPieces" data-source="summary" data-field="pieces" data-row="0">—</b> pieces, <b data-draw="kMolds" data-source="summary" data-field="molds" data-row="0">—</b> molds, worth <b data-draw="kValue" data-source="summary" data-field="value" data-row="0" data-fetchpriority="high">—</b>.</p>
+        <p class="bk-say2">Half cost <b data-draw="kMedian" data-source="summary" data-field="median" data-row="0">—</b> or less; the average is <b data-draw="kAvg" data-source="summary" data-field="avg" data-row="0">—</b>. The most valuable is <b data-draw="kTopName" data-source="summary" data-field="topName" data-row="0">—</b>, at <b data-draw="kTopValue" data-source="summary" data-field="topValue" data-row="0">—</b>.</p>
       </div>
       <div class="bk-spot" id="spotlight" hidden>
         <div class="bk-spot-l">Bakugan of the day</div>
