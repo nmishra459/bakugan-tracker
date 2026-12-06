@@ -1058,3 +1058,4 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-ihead{gap:8px}.bk-ihead h2{margin-right:auto!important}
 .bk-tc-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
 .bk-tc-save{font:inherit;font-size:12px;background:none;border:0;cursor:pointer}
+.bk-wnone{margin:0;color:var(--mut);font-size:13px}

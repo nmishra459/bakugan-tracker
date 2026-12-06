@@ -1,6 +1,32 @@
 # Bakugan Tracker
 
-A live dashboard for my Bakugan collection. It reads straight from my Bakugan Inventory Google Sheet, so adding a row to the sheet updates the page.
+A dashboard for my Bakugan collection. There are two ways to run it:
+
+- **Static site (this repo on its own).** `index.html` at the top of the repo runs the page from a snapshot of the sheet committed in `data/`. No accounts, connectors or network calls are needed.
+- **Live dashboard.** `dashboard/` is the same page as it runs inside a dashboard runtime, reading straight from my Bakugan Inventory Google Sheet, with editing in place.
+
+## Running the static site
+
+Serve the repo folder over HTTP and open it:
+
+```
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also works on GitHub Pages: publish from the main branch, root folder.
+
+The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab, adding or marking wishlist photos, and the music. Wishlist photos aren't in the repo, so the wishlist shows its sections and counts only.
+
+### Updating the data
+
+Download each tab of the sheet as CSV (File > Download > Comma-separated values) and run:
+
+```
+python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv Wishlist.csv
+```
+
+This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/wishlist.json`. Commit them and the site updates.
 
 ## What's on the page
 
@@ -77,8 +103,13 @@ dashboard/
   meta.json         dashboard title
   datasets/         live sources: the Priced, B1, BakuTech and Wishlist tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
+index.html          the static site: loads d3, the runtime stand-in and the page above
+standalone/         runtime.js (a small stand-in for the dashboard runtime) and page chrome
+data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
+tools/              update_data.py: rebuild data/ from CSV exports
+vendor/             d3 7.9.0 (ISC license)
 ```
 
 The sheet also has a **Seasons** tab mapping each mold to the season it debuted in; the Priced tab's Season column looks it up.
 
-`index.html` runs inside a dashboard runtime that supplies `dash` (data loading, calcs, drawings), `d3`, and a `runtime` object for connector, user, asset and download access. It won't run as a standalone web page. The datasets read the sheet through the Google Sheets connector with the viewer's own Google access.
+`dashboard/index.html` runs inside a dashboard runtime that supplies `dash` (data loading, calcs, drawings), `d3`, and a `runtime` object for connector, user, asset and download access. `standalone/runtime.js` provides the same `dash` calls for the static site, reading `data/` instead. In the live dashboard the datasets read the sheet through the Google Sheets connector with the viewer's own Google access.

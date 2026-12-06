@@ -185,7 +185,7 @@ if (p.name) t.setAttribute('aria-label', p.name + (got ? ', got' : ''));
 t.addEventListener('click', (ev) => window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, id: p.id, y: ev.clientY}})));
 grid.append(t);
 });
-sec.append(head, grid); out.push(sec);
+sec.append(head, grid.childElementCount ? grid : mk('p', 'bk-wnone', 'No photos')); out.push(sec);
 });
 el.replaceChildren(...out);
 wLayout(el);
