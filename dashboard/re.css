@@ -98,3 +98,30 @@ html:has(.bk.light),body:has(.bk.light){background:#e8e9e4}
 .bk.bk .bk-tc-attr{letter-spacing:0;font-weight:600}
 .bk.bk .bk-tc-stat{background:var(--well)!important;border:0!important;border-radius:6px}
 .bk.bk .bk-tc-x,.bk.bk .bk-tc-nav{border-radius:6px}
+
+/* Page tabs: plain words, underlined when open. */
+.bk.bk .bk-tabs{background:none;border:0;padding:0;gap:22px;border-radius:0}
+.bk.bk .bk-tab{background:none!important;border:0;border-radius:0;padding:6px 0;min-height:0;font-size:16px;letter-spacing:0;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;box-shadow:none}
+.bk.bk .bk-tab:hover{color:var(--fg)}
+.bk.bk .bk-tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg)}
+
+/* Sound menu. */
+.bk.bk .bk-mbtn{border-radius:6px;background:none;box-shadow:none}
+.bk.bk .bk-sndp{background:var(--raise);border:1px solid var(--line);border-radius:10px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 24px 60px -16px rgba(0,0,0,.45)}
+.bk.bk .bk-sndp hr{border:0;border-top:1px solid var(--line)}
+.bk.bk .bk-sndp .sw{background:var(--line)}
+.bk.bk .bk-sndp .sw[aria-checked=true]{background:var(--fg)}
+.bk.bk .bk-sndp .sw i{background:var(--fg)}
+.bk.bk .bk-sndp .sw[aria-checked=true] i{background:var(--bg)}
+.bk.bk .bk-sndp input[type=range]{accent-color:var(--fg)}
+
+/* Wishlist section chips: squared, like the filters. */
+.bk.bk .bk-wchip{border-radius:6px;background:none;border:1px solid var(--line);color:var(--mut);box-shadow:none}
+.bk.bk .bk-wchip:hover{color:var(--fg);border-color:var(--mut);background:none}
+.bk.bk .bk-wchip:is([aria-pressed=true],[aria-current=true],.on){background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.bk.bk .bk-wclab{letter-spacing:0}
+.bk.bk .bk-wh h2{font-size:clamp(22px,2.2vw,28px)}
+.bk.bk .bk-music{background:none;border:1px solid var(--line);border-radius:6px;box-shadow:none;display:grid;place-items:center}
+.bk.bk .bk-music .bk-mbtn{border:0;border-radius:6px}
+.bk.bk .bk-tab:focus:not(:focus-visible){outline:none}
+.bk.bk .bk-tab{box-shadow:none!important;outline-offset:4px}
