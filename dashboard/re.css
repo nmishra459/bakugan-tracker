@@ -1,14 +1,14 @@
-/* Look: a plain collector's ledger. Flat graphite (or putty, in light mode) ground, one typeface in two widths,
+/* Look: flat night-blue ground (cool grey in light mode), one typeface in two widths,
    heavy rules to mark sections, and no glow, gradient or panel chrome. The balls carry all the colour. */
 @font-face{font-family:'Archivo';src:url('fonts/archivo-latin-wdth-normal.woff2') format('woff2');font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
 
-.bk.bk{--bg:#20221f;--raise:#2a2c29;--fg:#f1f1ec;--mut:#9a9c94;--line:rgba(241,241,236,.13);--well:rgba(241,241,236,.045);--panel:transparent;--panel2:transparent;
+.bk.bk{--bg:#070a12;--raise:#0f1626;--fg:#e8edf6;--mut:#8b96ab;--line:rgba(160,180,220,.14);--well:rgba(160,180,220,.055);--panel:transparent;--panel2:transparent;
   --ff:'Archivo',system-ui,sans-serif;background:var(--bg);font-family:var(--ff);font-stretch:100%;font-size:15px}
-.bk.bk.light{--bg:#e8e9e4;--raise:#f6f6f2;--fg:#1a1b19;--mut:#61635d;--line:rgba(26,27,25,.15);--well:rgba(26,27,25,.05)}
+.bk.bk.light{--bg:#edeff4;--raise:#f8f9fc;--fg:#141922;--mut:#5b6476;--line:rgba(24,32,48,.14);--well:rgba(24,32,48,.05)}
 .bk.bk *{font-family:var(--ff)!important;text-transform:none!important;text-shadow:none!important}
 .bk.bk ::after{filter:none}
-html:has(.bk),body:has(.bk){background:#20221f}
-html:has(.bk.light),body:has(.bk.light){background:#e8e9e4}
+html:has(.bk),body:has(.bk){background:#070a12}
+html:has(.bk.light),body:has(.bk.light){background:#edeff4}
 
 /* Display type: the wide cut of the same family. */
 .bk.bk .bk-title,.bk.bk h2,.bk.bk .bk-say1,.bk.bk .bk-tlbadge b,.bk.bk .bk-tlbadge>:first-child{font-stretch:125%;font-weight:800;letter-spacing:-.015em}
