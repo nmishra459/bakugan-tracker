@@ -452,23 +452,26 @@ g.total = d3.sum(g.items, (r) => r.value || 0); g.subPos = null;
 const parts = g.subs ? g.subs.map((sb) => ({sb, items: g.items.filter(sb.test)})).filter((p) => p.items.length) : [];
 if (g.subs) { const rest = g.items.filter((r) => !g.subs.some((sb) => sb.test(r))); if (rest.length) parts.push({sb: {label: 'Other'}, items: rest}); }
 if (parts.length > 1) {
-// One round cluster, with each size drawn to its own side: start from the normal round pack, then pull each size
-// toward its side while the balls push apart, so the halves separate without leaving empty space.
+// Still one round cluster like the others, but each size gathers on its own side: pack as usual, then trade places
+// between similar-sized balls until each size sits on its side.
 const pk = packItems(g.items), side = new Map(); parts.forEach((p, i) => p.items.forEach((r) => side.set(r, i)));
-const R0 = pk.r, m = parts.length, tx = (i) => (m === 1 ? 0 : (i / (m - 1) - .5) * 2 * R0 * .45);
-pk.ns.forEach((n) => { n.si = side.get(n.piece); });
-const sim = d3.forceSimulation(pk.ns).force('x', d3.forceX((n) => tx(n.si)).strength(.09)).force('y', d3.forceY(0).strength(.06))
-.force('c', d3.forceCollide((n) => n.r + .5).iterations(3)).stop();
-// Each size keeps to its own side of a narrow gutter down the middle (two sizes; more just get the pull).
-const keep = () => { if (m !== 2) return; pk.ns.forEach((n) => { n.x = n.si === 0 ? Math.min(n.x, -n.r - 1.1) : Math.max(n.x, n.r + 1.1); }); };
-for (let i = 0; i < 260; i++) { sim.tick(); keep(); }
+// Swap pairs of similar-sized balls whenever the earlier size sits to the right of the later one.
+const ns = pk.ns;
+for (let pass = 0; pass < 6; pass++) {
+let moved = false;
+for (let i = 0; i < ns.length; i++) for (let j = 0; j < ns.length; j++) {
+const a = ns[i], b = ns[j];
+if (side.get(a.piece) >= side.get(b.piece) || a.x <= b.x || Math.min(a.r, b.r) / Math.max(a.r, b.r) < .72) continue;
+[a.piece, b.piece] = [b.piece, a.piece]; [a.r, b.r] = [b.r, a.r]; moved = true;
+}
+if (!moved) break;
+}
+// Swapped balls differ a little in size: let touching ones nudge apart, nothing else.
+const sim = d3.forceSimulation(pk.ns).force('c', d3.forceCollide((n) => n.r + .45).iterations(3)).velocityDecay(.6).stop();
+for (let i = 0; i < 90; i++) sim.tick();
 const enc = d3.packEnclose(pk.ns.map((n) => ({x: n.x, y: n.y, r: n.r + .3})));
-pk.ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; delete n.vx; delete n.vy; });
+pk.ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; delete n.vx; delete n.vy; delete n.index; });
 g.nodes = pk.ns; g.R = enc.r + 1;
-g.subPos = parts.map((p, i) => { const ns = pk.ns.filter((n) => n.si === i);
-return {label: p.sb.label, x: d3.mean(ns, (n) => n.x), y: d3.max(ns, (n) => n.y + n.r), total: d3.sum(p.items, (r) => r.value || 0), n: p.items.length}; });
-// The size names sit on one line, under the lower of the halves.
-const yb = d3.max(g.subPos, (p) => p.y); g.subPos.forEach((p) => { p.y = yb; });
 return;
 }
 const pk = packItems(g.items); g.nodes = pk.ns; g.R = pk.r + 1;
@@ -551,19 +554,7 @@ if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl enter'; 
 lab.style.setProperty('--c', g.color); lab.style.setProperty('--x', g.cx + 'px'); lab.style.setProperty('--y', (g.cy - g.rr) + 'px');
 lab.querySelector('b').textContent = g.label; lab.querySelector('small').textContent = money(g.total) + ' · ' + g.items.length;
 lab.classList.toggle('nolab', !g.lab);
-// The sizes inside a season: each half's name under it.
-(g.subPos || []).forEach((sp) => {
-const key = g.key + '|' + sp.label; seenG.add(key);
-let sl = st.lEls.get(key);
-if (!sl) { sl = document.createElement('div'); sl.className = 'bk-fl bk-fsl enter'; sl.append(document.createElement('b'), document.createElement('small')); stage.querySelector('.bk-fls').append(sl); st.lEls.set(key, sl); const L1 = sl; requestAnimationFrame(() => requestAnimationFrame(() => L1.classList.remove('enter'))); }
-const k = g.rr / g.R;
-sl.style.setProperty('--c', g.color); sl.style.setProperty('--x', (g.cx + sp.x * k) + 'px'); sl.style.setProperty('--y', (g.cy + sp.y * k + 2) + 'px');
-sl.querySelector('b').textContent = sp.label; sl.querySelector('small').textContent = money(sp.total) + ' · ' + sp.n;
-sl.__w = (sp.label.length * 7.5 + 16) + (money(sp.total) + ' · ' + sp.n).length * 6.2 + 8; sl.__x = g.cx + sp.x * k;
-});
-// When a cluster is small, the two names would touch: keep just the size names.
-if (g.subPos && g.subPos.length > 1) { const els = g.subPos.map((sp) => st.lEls.get(g.key + '|' + sp.label)).filter(Boolean).sort((a, b) => a.__x - b.__x);
-const tight = els.some((e, i) => i && e.__x - els[i - 1].__x < (e.__w + els[i - 1].__w) / 2 + 6); els.forEach((e) => e.classList.toggle('tight', tight)); }
+
 if (e.classList.contains('enter')) requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('enter')));
 });
 st.gEls.forEach((e, k) => { if (!seenG.has(k)) { e.classList.add('leave'); st.gEls.delete(k); setTimeout(() => e.remove(), 500); } });
