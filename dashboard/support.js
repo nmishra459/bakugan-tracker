@@ -71,18 +71,29 @@ dash.draw('kSupport', (el) => { const rs = rowsOf(); el.classList.remove('dash-s
 const inv = document.getElementById('all-pieces');
 const isw = inv ? [...inv.querySelectorAll('[data-iside]')] : [];
 let side = 'bakugan';
-// Switching sides fades the old one out, swaps, and fades the new one in while the section's height glides.
+// Switching sides crossfades: the old side stays where it is and fades out over the new one as it fades in,
+// while the section's height glides from one to the other.
 const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); } else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
+const ghosts = [];
+const clearGhosts = () => { ghosts.splice(0).forEach((e) => { e.classList.remove('bk-ghost'); ['display', 'position', 'top', 'left', 'width', 'margin', 'opacity', 'z-index'].forEach((k) => e.style.removeProperty(k)); }); };
 const setSide = (s, quiet) => {
 try { localStorage.setItem('bk-iside', s); } catch (e) {}
 if (quiet || !motion || side === s) { swapSide(s); return; }
-clearTimeout(inv._t1); clearTimeout(inv._t2);
-const from = inv.offsetHeight; inv.style.height = from + 'px'; inv.classList.add('bk-swapping', 'out');
-inv._t1 = setTimeout(() => {
-swapSide(s); inv.style.height = ''; const to = inv.offsetHeight; inv.style.height = from + 'px'; void inv.offsetHeight;
-inv.classList.remove('out'); inv.style.height = to + 'px';
-inv._t2 = setTimeout(() => { inv.style.height = ''; inv.classList.remove('bk-swapping'); }, 480);
-}, 180);
+clearTimeout(inv._t2); clearGhosts(); inv.querySelectorAll('.bk-in').forEach((e) => e.classList.remove('bk-in'));
+const ib = inv.getBoundingClientRect(), from = inv.offsetHeight;
+// Pin what's showing now in place, out of the flow, so the new side can fade in underneath it.
+const outs = [...inv.children].filter((e) => !e.classList.contains('bk-ihead') && e.offsetHeight > 0 && getComputedStyle(e).display !== 'none');
+const pos = outs.map((e) => [e.getBoundingClientRect(), getComputedStyle(e).display]);
+outs.forEach((e, i) => { const [r, d] = pos[i]; e.classList.add('bk-ghost'); ghosts.push(e);
+e.style.setProperty('display', d, 'important'); e.style.setProperty('position', 'absolute', 'important'); e.style.setProperty('top', (r.top - ib.top) + 'px', 'important');
+e.style.setProperty('left', (r.left - ib.left) + 'px', 'important'); e.style.setProperty('width', r.width + 'px', 'important'); e.style.setProperty('margin', '0', 'important'); e.style.setProperty('z-index', '3'); });
+inv.style.height = from + 'px'; inv.classList.add('bk-swapping');
+swapSide(s);
+const ins = [...inv.children].filter((e) => !e.classList.contains('bk-ihead') && !e.classList.contains('bk-ghost') && getComputedStyle(e).display !== 'none');
+ins.forEach((e) => e.classList.add('bk-in'));
+inv.style.height = ''; const to = inv.offsetHeight; inv.style.height = from + 'px'; void inv.offsetHeight;
+requestAnimationFrame(() => { inv.style.height = to + 'px'; ghosts.forEach((e) => e.style.setProperty('opacity', '0')); ins.forEach((e) => e.classList.remove('bk-in')); });
+inv._t2 = setTimeout(() => { inv.style.height = ''; inv.classList.remove('bk-swapping'); clearGhosts(); }, 460);
 };
 isw.forEach((b) => b.addEventListener('click', () => setSide(b.dataset.iside)));
 try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('support', true); } catch (e) {}
@@ -107,9 +118,14 @@ if (!rowsOf()) return;
 const rs = shown().sort((a, b) => { const x = a[sortK], y = b[sortK]; const c = sortK === 'value' ? (x || 0) - (y || 0) : String(x || '').localeCompare(String(y || '')); return c * sortD || a.name.localeCompare(b.name); });
 ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.sk === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'));
 el.replaceChildren(...rs.map((r) => {
-const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)), ic = mk('i', 'bk-snico'); ic.innerHTML = art(r);
-w.append(ic, mk('span', 'bk-snm', r.name)); if (r.diecast) w.append(mk('small', 'bk-sdc', 'Diecast')); nm.append(w);
-tr.append(nm, mk('td', null, r.type), mk('td', null, [r.attribute, r.accent].filter(Boolean).join(' · ')), mk('td', 'num', r.value == null ? '' : money(r.value)));
+const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
+w.append(mk('span', 'bk-snm', r.name)); if (r.diecast) w.append(mk('small', 'bk-sdc', 'Diecast')); nm.append(w);
+const ty = mk('td'), tw0 = mk('span', 'bk-scell'), ti = mk('i', 'bk-tsw'); ti.innerHTML = art({type: r.type}).split('#8b96ab').join(TYPE_SW[r.type] || '#8b96ab').split('#4a505c').join(TYPE_SW[r.type] || '#8b96ab'); tw0.append(ti, mk('span', null, r.type)); ty.append(tw0);
+const at = mk('td'), aw = mk('span', 'bk-scell');
+if (r.attribute) { aw.append(window.bkAttrIcon ? window.bkAttrIcon(r.attribute, 16) : mk('i'), mk('span', null, r.attribute)); }
+if (r.accent) { const mi = mk('i', 'bk-msw'); mi.innerHTML = metalIcon(r.accent); aw.append(mi, mk('span', null, r.accent)); }
+if (!r.attribute && !r.accent) aw.append(mk('span', 'bk-mut', '—')); at.append(aw);
+tr.append(nm, ty, at, mk('td', 'num', r.value == null ? '' : money(r.value)));
 return tr;
 }));
 if (!rs.length) { const tr = mk('tr'), td = mk('td', 'bk-sempty', 'Nothing matches.'); td.colSpan = 4; tr.append(td); el.append(tr); }
@@ -327,59 +343,61 @@ const dcase = sec.querySelector('.bk-dcase'), stack = sec.querySelector('.bk-dst
 const scase = document.createElement('div'); scase.className = 'bk-dcase bk-scase'; scase.setAttribute('aria-hidden', 'true');
 scase.innerHTML = '<div class="bk-sfig" role="img" aria-label="Support pieces as bubbles, sized by value"><div class="bk-sbox"></div></div><aside class="bk-dside bk-sside"><div class="bk-attr"><div class="bk-donut"><svg viewBox="0 0 240 240"><g transform="translate(120,120)"></g></svg><div class="bk-dc"><div class="v"></div><div class="l"></div></div></div><div class="bk-rows"></div></div><p class="bk-sshare"></p></aside>';
 stack.append(scase); scase.inert = true;
-const st = {kind: 'bakugan', mode: 'type', apick: null, mpick: null, focus: null, hover: null, nodes: new Map(), drawn: false};
+const st = {kind: 'bakugan', mode: 'type', apick: new Set(), mpick: new Set(), focus: null, hover: null, nodes: new Map(), drawn: false};
 const box = scase.querySelector('.bk-sbox'), g = d3.select(scase).select('.bk-donut g'), cv = scase.querySelector('.bk-dc .v'), cl = scase.querySelector('.bk-dc .l'), rowsEl = scase.querySelector('.bk-rows'), share = scase.querySelector('.bk-sshare');
-const tip = document.createElement('div'); tip.className = 'bk-stip'; tip.hidden = true; scase.querySelector('.bk-sfig').append(tip);
-// One hover handler for every bubble: the tip follows whichever bubble is under the pointer.
-let hov = null;
-const setHov = (el) => { if (el === hov) return; if (hov) hov.classList.remove('hov'); hov = el;
-if (!el) { tip.hidden = true; return; }
-el.classList.add('hov'); const r = el.__r; tip.textContent = ''; const b = document.createElement('b'); b.textContent = r.name;
-tip.append(b, document.createTextNode(' ' + [r.type, r.attribute, r.accent].filter(Boolean).join(' · ') + (r.value == null ? '' : ' · ' + money(r.value))));
-const bb = el.getBoundingClientRect(), pb = tip.parentElement.getBoundingClientRect(); tip.style.transform = `translate(${(bb.left - pb.left + bb.width / 2).toFixed(0)}px,${(bb.top - pb.top).toFixed(0)}px)`; tip.hidden = false; };
-box.addEventListener('pointermove', (ev) => setHov(ev.target.closest && ev.target.closest('.bk-sbub')));
-box.addEventListener('pointerleave', () => setHov(null));
+// Hover works exactly as on the Bakugan bubbles: the ball under the pointer grows in place and a tip follows the
+// pointer; the first click on a ball zooms into its cluster, and once zoomed a click opens the piece's card.
+const sfig = scase.querySelector('.bk-sfig'), tip = document.createElement('div'); tip.className = 'bk-tip'; tip.hidden = true; sfig.append(tip);
+let cur = null, fb = null, raf = 0, last = null;
+const tipFill = (r) => { if (tip._r === r) { tip.hidden = false; return; } tip._r = r; tip.replaceChildren();
+const a = mk('div', null, r.name); a.style.fontWeight = '600';
+tip.append(a, mk('div', 't2', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')), mk('div', null, r.value == null ? 'No value' : money(r.value))); tip.hidden = false; };
+const placeTip = () => { raf = 0; if (!last || !cur) return; const x = last[0] - fb.left, y = last[1] - fb.top; tip.style.left = Math.max(0, Math.min(x + 14, fb.width - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px'; };
+box.addEventListener('pointerover', (ev) => { const b = ev.target.closest('.bk-fb'); if (!b || ev.pointerType === 'touch') return;
+if (cur && cur !== b) cur.classList.remove('hot'); cur = b; b.classList.add('hot'); fb = sfig.getBoundingClientRect(); last = [ev.clientX, ev.clientY]; tipFill(b.__r); placeTip(); });
+box.addEventListener('pointermove', (ev) => { last = [ev.clientX, ev.clientY]; if (cur && !raf) raf = requestAnimationFrame(placeTip); });
+box.addEventListener('pointerout', (ev) => { const b = ev.target.closest('.bk-fb'); if (!b || b !== cur || (ev.relatedTarget && b.contains(ev.relatedTarget))) return; b.classList.remove('hot'); cur = null; tip.hidden = true; });
+box.addEventListener('click', (ev) => { const b = ev.target.closest('.bk-fb'); if (!b) return; ev.stopPropagation(); tip.hidden = true; if (cur) { cur.classList.remove('hot'); cur = null; }
+const n = st.nodes.get(b.__r.id); if (st.zoom === n.key) { if (window.bkOpen) window.bkOpen(b.__r, ev); } else zoomTo(n.key); });
 const setKind = (k, quiet) => {
 const from = stack.offsetHeight;
+if (back && !back.hidden) back.click();
 st.kind = k; kind.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
 sec.classList.toggle('sup-on', k === 'support'); dcase.setAttribute('aria-hidden', String(k === 'support')); scase.setAttribute('aria-hidden', String(k !== 'support'));
 dcase.inert = k === 'support'; scase.inert = k !== 'support';
 if (k === 'support') { st.entering = true; draw(); } else if (window.dash) dash.draw('field');
 // Glide the section's height from the old view to the new one.
-if (!quiet && motion && from) { const to = stack.offsetHeight; stack.classList.add('anim'); stack.style.height = from + 'px'; void stack.offsetHeight; stack.style.height = to + 'px';
-clearTimeout(stack._t); stack._t = setTimeout(() => { stack.style.height = ''; stack.classList.remove('anim'); }, 520); }
+if (!quiet && motion && from) { const act = () => (k === 'support' ? scase : dcase), to = act().offsetHeight; stack.classList.add('anim'); stack.style.height = from + 'px'; void stack.offsetHeight; stack.style.height = to + 'px';
+// The view may still be laying itself out; keep the glide aimed at its real height until it settles.
+cancelAnimationFrame(stack._r); const t0 = performance.now(); const follow = () => { const h = act().offsetHeight; if (h && Math.abs(parseFloat(stack.style.height) - h) > 1) stack.style.height = h + 'px'; if (performance.now() - t0 < 500) stack._r = requestAnimationFrame(follow); }; stack._r = requestAnimationFrame(follow);
+clearTimeout(stack._t); stack._t = setTimeout(() => { cancelAnimationFrame(stack._r); stack.style.height = ''; stack.classList.remove('anim'); }, 560); }
 try { localStorage.setItem('bk-bkind', k); } catch (e) {}
 };
 kind.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (st.kind !== b.dataset.k) setKind(b.dataset.k); }));
-// Attribute buttons above the donut light up the pieces of that attribute, as on the Bakugan side.
-const achips = document.createElement('div'); achips.className = 'bk-sch bk-ach bk-sach'; achips.setAttribute('role', 'group'); achips.setAttribute('aria-label', 'Highlight');
+// Above the donut, the same icon filters as the Inventory: one attribute and one accent can be lit up at a time.
+const achips = document.createElement('div'); achips.className = 'bk-shl'; achips.setAttribute('aria-label', 'Highlight');
 scase.querySelector('.bk-sside').prepend(achips);
 const buildChips = (rs) => {
-const sig = rs.map((r) => r.attribute + ':' + r.value).join(','); if (achips.__sig === sig) return; achips.__sig = sig;
-const mchips = ['Gold', 'Silver', 'Copper'].filter((m) => rs.some((r) => r.accent === m)).map((m) => {
-const t = sum(rs.filter((r) => r.accent === m)), b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc bk-smc'; b.dataset.m = m; b.style.setProperty('--c', METAL_C[m]); b.style.setProperty('--sw', METAL_C[m]);
-b.title = m + ' accent'; b.setAttribute('aria-label', m + ' accent, ' + money(t)); const sw = mk('i', 'bk-msw'); sw.innerHTML = window.bkMetalIcon ? window.bkMetalIcon(m) : ''; b.append(sw, mk('span', null, money(t)));
-b.addEventListener('click', () => { st.mpick = st.mpick === m ? null : m; paint(); });
-return b; });
-achips.replaceChildren(...['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => rs.some((r) => r.attribute === a)).map((a) => {
-const t = sum(rs.filter((r) => r.attribute === a)), b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.dataset.a = a; b.style.setProperty('--c', AC[a]);
-b.title = a; b.setAttribute('aria-label', a + ', ' + money(t));
-const v = document.createElement('span'); v.textContent = money(t);
-b.append(window.bkAttrIcon ? window.bkAttrIcon(a, 15) : document.createElement('i'), v);
-b.addEventListener('click', () => { st.apick = st.apick === a ? null : a; paint(); });
-return b;
-}), ...mchips);
+const sig = rs.map((r) => r.attribute + ':' + r.accent).join(','); if (achips.__sig === sig) return; achips.__sig = sig;
+const grp = (label, key, vals, icon) => { const g0 = mk('div', 'bk-afs'); g0.setAttribute('role', 'group'); g0.setAttribute('aria-label', label);
+const all = mk('button', 'bk-af', 'All'); all.type = 'button'; all.dataset[key] = ''; g0.append(all);
+vals.forEach((v) => { const b = mk('button', 'bk-af'); b.type = 'button'; b.dataset[key] = v; b.title = v; b.setAttribute('aria-label', v); b.append(icon(v)); g0.append(b); });
+g0.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const v = b.dataset[key], set = st[key]; if (!v) set.clear(); else if (set.has(v)) set.delete(v); else set.add(v); paint(); }));
+return g0; };
+const attrs = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => rs.some((r) => r.attribute === a)), mets = ['Gold', 'Silver', 'Copper'].filter((m) => rs.some((r) => r.accent === m));
+achips.replaceChildren(grp('Attribute', 'apick', attrs, (a) => (window.bkAttrIcon ? window.bkAttrIcon(a, 18) : mk('i'))),
+grp('Accent', 'mpick', mets, (m) => { const i = mk('i', 'bk-msw'); i.innerHTML = window.bkMetalIcon ? window.bkMetalIcon(m) : ''; return i; }));
 };
 const show = (key) => {
-const gs = st.groups || [], gg = key && gs.find((x) => x.key === key), a = st.apick, m = st.mpick;
-const rs = (gg ? gg.rs : gs.flatMap((x) => x.rs)).filter((r) => (!a || r.attribute === a) && (!m || r.accent === m));
-cv.textContent = money(sum(rs)); cl.textContent = gg || a || m ? [m, a, gg && gg.name].filter(Boolean).join(' ') + ' · ' + rs.length : 'support value'; cl.style.color = gg ? gg.color : a ? AC[a] : m ? METAL_C[m] : '';
+const gs = st.groups || [], gg = key && gs.find((x) => x.key === key), A = st.apick, M = st.mpick, a = A.size === 1 ? [...A][0] : A.size ? A.size + ' attributes' : null, m = M.size === 1 ? [...M][0] : M.size ? M.size + ' accents' : null;
+const rs = (gg ? gg.rs : gs.flatMap((x) => x.rs)).filter((r) => (!A.size || A.has(r.attribute)) && (!M.size || M.has(r.accent)));
+cv.textContent = money(sum(rs)); cl.textContent = gg || a || m ? [m, a, gg && gg.name].filter(Boolean).join(' ') + ' · ' + rs.length : 'support value'; cl.style.color = gg ? gg.color : AC[a] || METAL_C[m] || '';
 };
 const paint = () => {
 const on = st.hover || st.focus;
-st.nodes.forEach((n, id) => n.el.classList.toggle('dim', (!!on && n.key !== on) || (!!st.apick && n.r.attribute !== st.apick) || (!!st.mpick && n.r.accent !== st.mpick)));
-achips.querySelectorAll('.bk-smc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === st.mpick)));
-achips.querySelectorAll('.bk-sc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.a === st.apick)));
+st.nodes.forEach((n, id) => n.el.classList.toggle('dim', (!!on && n.key !== on) || (st.apick.size > 0 && !st.apick.has(n.r.attribute)) || (st.mpick.size > 0 && !st.mpick.has(n.r.accent))));
+achips.querySelectorAll('[data-apick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.apick ? st.apick.has(b.dataset.apick) : !st.apick.size)));
+achips.querySelectorAll('[data-mpick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mpick ? st.mpick.has(b.dataset.mpick) : !st.mpick.size)));
 box.querySelectorAll('.bk-fg').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
 box.querySelectorAll('.bk-fl').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
 g.selectAll('path').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== st.focus) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
@@ -388,7 +406,44 @@ rowsEl.classList.toggle('picked', !!st.focus);
 show(st.hover || st.focus);
 };
 const hl = (k) => { st.hover = k; paint(); };
-const pick = (k) => { st.focus = st.focus === k ? null : k; paint(); };
+// Zoom: one transform on the bubble box. Scroll (or pinch) to zoom further around the pointer; zooming out past the
+// cluster, Esc or the All groups button goes back. Names show under the bubbles that have room, as on the Bakugan side.
+const back = sec.querySelector('.bk-fback'), fig = scase.querySelector('.bk-sfig');
+const names = document.createElement('div'); names.className = 'bk-snames'; box.append(names);
+const FS = 11, meas = (() => { const c = document.createElement('canvas').getContext('2d'); return (t) => { c.font = `600 ${FS}px ${getComputedStyle(box).fontFamily}`; return c.measureText(t).width + 8; }; })();
+const place = () => { const k = st.ck || 1, boxes = []; names.style.setProperty('--fs', (FS / k).toFixed(3) + 'px');
+(st.names || []).forEach((o) => { if (!o.w) o.w = meas(o.t.textContent); const d = 2 * o.rad * k, cx = o.x * k, cy = (o.y + o.rad * .55) * k, r = {l: cx - o.w / 2, r: cx + o.w / 2, t: cy, b: cy + FS + 5};
+const ok = d >= 22 && o.w <= d * 1.6 && !boxes.some((q) => r.l < q.r && r.r > q.l && r.t < q.b && r.b > q.t); if (ok) boxes.push(r); o.t.classList.toggle('on', ok); }); };
+const view = () => { box.style.transform = st.zoom ? `translate(${st.cx.toFixed(2)}px,${st.cy.toFixed(2)}px) scale(${st.ck.toFixed(5)})` : ''; };
+const zoomTo = (key) => {
+const gp = key && st.gpos && st.gpos.get(key);
+st.zoom = gp ? key : null; st.focus = st.zoom;
+const k = gp ? Math.min(6, Math.min(st.W, st.H) / (2 * gp.rr * 1.08)) : 1; st.k = st.k0 = k;
+st.tx = gp ? st.W / 2 - gp.cx * k : 0; st.ty = gp ? st.H / 2 - gp.cy * k : 0; st.ck = k; st.cx = st.tx; st.cy = st.ty;
+if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; } box.classList.remove('wheeling');
+box.classList.toggle('zoomed', !!gp); view(); if (back) back.hidden = !gp;
+names.replaceChildren(); st.names = [];
+if (gp) (st.npos || []).filter((n) => n.key === key).sort((a, b) => (b.r.value || 0) - (a.r.value || 0)).forEach((n) => {
+const t = mk('span', 'bk-fn', n.r.name); t.style.setProperty('--x', n.x + 'px'); t.style.setProperty('--y', (n.y + n.rad * .55) + 'px'); names.append(t); st.names.push({...n, t, w: 0}); });
+place(); paint();
+};
+const pick = (k) => zoomTo(st.zoom === k ? null : k);
+const glide = () => { st.raf = 0; if (!st.zoom) return; const e = .22; st.ck += (st.k - st.ck) * e; st.cx += (st.tx - st.cx) * e; st.cy += (st.ty - st.cy) * e;
+const done = Math.abs(st.k - st.ck) < st.k * .0005 && Math.abs(st.tx - st.cx) < .3 && Math.abs(st.ty - st.cy) < .3; if (done) { st.ck = st.k; st.cx = st.tx; st.cy = st.ty; }
+view(); place(); if (!done) st.raf = requestAnimationFrame(glide); else box.classList.remove('wheeling'); };
+fig.addEventListener('wheel', (ev) => {
+if (!st.zoom) return; ev.preventDefault();
+const bb = fig.getBoundingClientRect(), bl = box.offsetLeft, sx = ev.clientX - bb.left - bl, sy = ev.clientY - bb.top;
+const dy = Math.max(-150, Math.min(150, ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1)));
+const k0 = st.k0 || 1, k = st.k, nk = Math.min(k0 * 5, k * Math.exp(-dy * (ev.ctrlKey ? .01 : .0018)));
+if (nk < k0 * .82 || (k <= k0 * 1.001 && dy > 0)) { if (!st.closing) { st.closing = true; zoomTo(null); setTimeout(() => { st.closing = false; }, 400); } return; }
+if (!box.classList.contains('wheeling')) { st.ck = st.k; st.cx = st.tx; st.cy = st.ty; box.classList.add('wheeling'); }
+const kk = Math.max(k0, nk), wx = (sx - st.tx) / k, wy = (sy - st.ty) / k; st.k = kk; st.tx = sx - wx * kk; st.ty = sy - wy * kk;
+if (!st.raf) st.raf = requestAnimationFrame(glide);
+}, {passive: false});
+if (back) back.addEventListener('click', () => { if (st.zoom) zoomTo(null); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.zoom && st.kind === 'support') zoomTo(null); });
+fig.addEventListener('click', (e) => { if (st.zoom && (e.target === fig || e.target === box)) zoomTo(null); });
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
 const M = MODES.type; buildChips(rs);
@@ -399,7 +454,7 @@ st.groups = groups;
 // pack together into one round shape, squashed on wide screens to the panel's height, and the labels sit on each
 // cluster's top edge in the same style.
 const hcs = getComputedStyle(scase), two = hcs.gridTemplateColumns.trim().split(/\s+/).length > 1, panel = scase.querySelector('.bk-sside');
-const avail = two ? Math.max(320, Math.min(1100, scase.clientWidth - (panel ? panel.offsetWidth : 320) - (parseFloat(hcs.columnGap) || 0))) : (scase.clientWidth || 600);
+const avail = Math.max(280, scase.querySelector('.bk-sfig').clientWidth || scase.clientWidth || 600);
 const narrow = avail < 560;
 const wt = (r) => Math.pow(Math.max(r.value || 0, 3), .85);
 groups.forEach((g) => {
@@ -409,14 +464,15 @@ ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; n.r -= .45; });
 g.nodes = ns; g.R = enc.r + 1;
 });
 const avgR = d3.mean(groups, (g) => g.R) || 10;
-// Small clusters get room around them for their labels; if labels would still collide (narrow screens), the room grows until they don't.
+// Packed as tightly as the Bakugan clusters; if two labels would collide, a little room is added between clusters.
 let W, H, s;
-const labW = (g) => 7.4 * g.name.length + 6.4 * (money(g.value) + ' · ' + g.rs.length).length + 34;
+const tw = (() => { const c = document.createElement('canvas').getContext('2d'), ff = getComputedStyle(box).fontFamily; return (t, f) => { c.font = f + ' ' + ff; return c.measureText(t).width; }; })();
+const labW = (g) => tw(g.name, '700 12px') + tw(money(g.value) + ' · ' + g.rs.length, '400 11px') + 7 + 24 + 6;
 const lay = (pad) => {
-const outer = groups.map((g) => ({g, r: Math.max(g.R, avgR * .55) + avgR * pad})).sort((a, b) => b.r - a.r);
+const outer = groups.map((g) => ({g, r: Math.max(g.R, g.rmin || 0) + avgR * pad})).sort((a, b) => b.r - a.r);
 d3.packSiblings(outer);
 const Htgt = two ? Math.round(Math.min(780, Math.max(420, panel ? panel.offsetHeight : 600))) : 0;
-if (two && outer.length > 2) {
+if (false) {
 const A = (avail - 4) / (Htgt - 24), start = outer.map((o) => [o.x, o.y]);
 const shape = (k) => {
 outer.forEach((o, i) => { o.x = start[i][0]; o.y = start[i][1]; o.vx = o.vy = 0; });
@@ -429,14 +485,46 @@ for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2, a = shape(Math.exp(m))
 outer.forEach((o, i) => { o.x = best.pos[i][0]; o.y = best.pos[i][1]; });
 }
 const bx0 = d3.min(outer, (o) => o.x - o.g.R), bx1 = d3.max(outer, (o) => o.x + o.g.R), by0 = d3.min(outer, (o) => o.y - o.r), by1 = d3.max(outer, (o) => o.y + o.r);
-W = avail; H = two ? Htgt : narrow ? Math.round(avail * 1.05) : Math.min(1020, Math.max(460, Math.round(avail * .9)));
+W = avail; H = two ? Math.max(Htgt, Math.min(680, Math.round(avail * .85))) : narrow ? Math.round(avail * 1.05) : Math.min(1020, Math.max(460, Math.round(avail * .9)));
 s = Math.min((W - (two ? 2 : 24)) / (bx1 - bx0), (H - 24) / (by1 - by0)); const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2;
 box.style.width = W + 'px'; box.style.height = H + 'px';
 outer.forEach((o) => { const g = o.g; g.cx = W / 2 + (o.x - mx) * s; g.cy = H / 2 + (o.y - my) * s; g.rr = g.R * s; });
 };
-for (let pad = .22, t = 0; t < (narrow ? 1 : 6); t++, pad += .15) { lay(pad);
-const rs = groups.map((g) => ({l: g.cx - labW(g) / 2, r: g.cx + labW(g) / 2, t: g.cy - g.rr - 14, b: g.cy - g.rr + 14}));
-if (!rs.some((p, i) => rs.some((q, j) => j > i && p.l < q.r + 4 && p.r > q.l - 4 && p.t < q.b && p.b > q.t))) break; }
+// Pack tightly like the Bakugan clusters, then settle on screen so no label touches another label or another
+// cluster: each overlap pushes the two apart while a pull to the middle keeps the whole thing round. If it no longer
+// fits, everything shrinks a little and settles again.
+lay(.06);
+const labRect = (n) => ({l: n.x - n.w / 2, r: n.x + n.w / 2, t: n.y - n.r - 14, b: n.y - n.r + 14});
+const settle = (k) => {
+const P = groups.map((g) => ({g, x: W / 2 + (g.cx - W / 2) * k, y: H / 2 + (g.cy - H / 2) * k, r: g.rr * k, w: labW(g)}));
+const push = (a, b, dx, dy) => { a.x -= dx / 2; a.y -= dy / 2; b.x += dx / 2; b.y += dy / 2; };
+const rectVs = (q, c, owner) => { const px = Math.max(q.l, Math.min(c.x, q.r)), py = Math.max(q.t, Math.min(c.y, q.b)); let dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy);
+if (d >= c.r + 4) return;
+// Centre inside the label: move out through the nearest side.
+if (d < .01) { const o = [[-(c.x + c.r + 4 - q.l), 0], [q.r - (c.x - c.r - 4), 0], [0, -(c.y + c.r + 4 - q.t)], [0, q.b - (c.y - c.r - 4)]].sort((u, v) => Math.hypot(...u) - Math.hypot(...v))[0]; push(owner, c, o[0], o[1]); return; }
+const m = (c.r + 4 - d) / d; push(owner, c, dx * m, dy * m); };
+for (let it = 0; it < 300; it++) {
+// The last stretch only separates, so nothing is left overlapping.
+if (it < 240) P.forEach((n) => { n.x += (W / 2 - n.x) * .02; n.y += (H / 2 - n.y) * .02; });
+for (let pass = 0; pass < 3; pass++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+const a = P[i], b = P[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, min = a.r + b.r + 10;
+if (d < min) { const m = (min - d) / d; push(a, b, dx * m, dy * m); }
+const la = labRect(a), lb = labRect(b), ox = Math.min(la.r, lb.r) - Math.max(la.l, lb.l) + 6, oy = Math.min(la.b, lb.b) - Math.max(la.t, lb.t) + 4;
+if (ox > 0 && oy > 0) { if (ox < oy) push(a, b, (b.x >= a.x ? 1 : -1) * ox, 0); else push(a, b, 0, (b.y >= a.y ? 1 : -1) * oy); }
+rectVs(labRect(a), b, a); rectVs(labRect(b), a, b);
+}
+}
+return P;
+};
+let P, k = 1;
+for (let t = 0; t < 8; t++, k *= .9) { P = settle(k);
+const x0 = d3.min(P, (n) => Math.min(n.x - n.r, n.x - n.w / 2)), x1 = d3.max(P, (n) => Math.max(n.x + n.r, n.x + n.w / 2)), y0 = d3.min(P, (n) => n.y - n.r - 16), y1 = d3.max(P, (n) => n.y + n.r);
+if (x1 - x0 <= W - 8 && (narrow || y1 - y0 <= H - 8) || t === 7) {
+// Room to spare: grow the whole arrangement (clusters spread apart in step, so labels only get more room) to fill the space.
+const f = t === 0 && !narrow ? Math.max(1, Math.min(1.5, (W - 8) / (x1 - x0), (H - 8) / (y1 - y0))) : 1, cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2;
+if (narrow) { H = Math.round(y1 - y0 + 24); box.style.height = H + 'px'; }
+P.forEach((n) => { n.g.cx = W / 2 + (n.x - cx0) * f; n.g.cy = H / 2 + (n.y - cy0) * f; n.g.rr = n.r * f; }); s *= k * f; break; } }
+st.W = W; st.H = H; st.gpos = new Map(groups.map((g) => [g.key, {cx: g.cx, cy: g.cy, rr: g.rr}])); st.npos = [];
 const seen = new Set();
 // Cluster rings and labels, the Bakugan side's own parts.
 const rings = new Map([...box.querySelectorAll('.bk-fg')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-fl')].map((e) => [e.dataset.k, e]));
@@ -454,31 +542,27 @@ rings.forEach((e) => e.remove()); labs.forEach((e) => e.remove());
 const placed = [];
 groups.slice().sort((a, b) => b.rr - a.rr).forEach((g) => {
 const lab = box.querySelector(`.bk-fl[data-k="${CSS.escape(g.key)}"]`); if (!lab) return;
-const w = lab.offsetWidth || 120, h = lab.offsetHeight || 24, at = (y) => ({l: g.cx - w / 2, r: g.cx + w / 2, t: y - h / 2, b: y + h / 2});
-let y = g.cy - g.rr, rc = at(y);
-const hits = (q) => rc.l < q.r + 4 && rc.r > q.l - 4 && rc.t < q.b + 2 && rc.b > q.t - 2;
-if (placed.some(hits)) { y = g.cy + g.rr; rc = at(y); }
-// Still no room (small screens): that label is left off; the list beside the chart names every type.
-const none = placed.some(hits); lab.classList.toggle('nolab', none); if (!none) placed.push(rc); lab.style.setProperty('--y', y.toFixed(1) + 'px');
+const w = lab.offsetWidth || 120, h = lab.offsetHeight || 24, at = (x, y) => ({l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2, x, y});
+lab.classList.remove('nolab'); lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.cy - g.rr).toFixed(1) + 'px');
 });
 let i = 0;
 groups.forEach((g) => g.nodes.forEach((q) => {
 const r = q.row, key = g.key; seen.add(r.id);
 let n = st.nodes.get(r.id);
 if (!n) {
-const el = document.createElement('button'); el.type = 'button'; el.className = 'bk-sbub' + (st.entering && motion ? ' enter' : '');
+const el = document.createElement('button'); el.type = 'button'; el.className = 'bk-fb bk-sbub' + (st.entering && motion ? ' enter' : '');
 el.innerHTML = art(r); el.setAttribute('aria-label', r.name + ', ' + (r.value == null ? 'no value' : money(r.value)));
-el.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
 el.__r = r;
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
 n.key = key; n.r = r;
 const rad = Math.max(3.4, q.r * s), x = g.cx + q.x * s, y = g.cy + q.y * s, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
-n.el.style.setProperty('--c', c); n.el.style.width = (2 * rad).toFixed(1) + 'px'; n.el.style.height = (2 * rad).toFixed(1) + 'px';
-n.el.style.translate = `${(x - rad).toFixed(1)}px ${(y - rad).toFixed(1)}px`;
+n.el.style.setProperty('--c', c); n.el.style.setProperty('--x', x.toFixed(1) + 'px'); n.el.style.setProperty('--y', y.toFixed(1) + 'px');
+n.el.style.setProperty('--s', (rad / 50).toFixed(4)); n.el.style.setProperty('--sh', (rad / 50 * Math.min(2.2, 1 + 12 / Math.max(rad, 4))).toFixed(4)); st.npos.push({key, r, x, y, rad});
 n.el.style.setProperty('--dl', st.entering ? (Math.min(i++, 60) * 12) + 'ms' : '0ms');
 }));
 st.nodes.forEach((n, id) => { if (!seen.has(id)) { n.el.remove(); st.nodes.delete(id); } });
+if (st.zoom) zoomTo(st.zoom);
 if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.bk-sbub.enter').forEach((e) => e.classList.remove('enter')))); }
 // Donut and rows.
 const S = 240, R = S / 2 - 6, arc = d3.arc().innerRadius(R * .64).outerRadius(R).cornerRadius(4).padAngle(.012);

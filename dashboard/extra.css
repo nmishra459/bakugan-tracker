@@ -21,10 +21,11 @@
 .bk.bk :is(.bk-ksw,.bk-isw):has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
 .bk.bk :is(.bk-ksw,.bk-isw) button{position:relative;z-index:1;background:none!important;text-align:center}
 .bk.bk .bk-fhead:has(.bk-ksw){row-gap:12px;column-gap:12px}
-.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:3;margin-left:auto}
-.bk.bk .bk-fhead:has(.bk-ksw)>.bk-cvsort{order:4;margin-left:0}
-.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{order:5;margin-left:0}
-@media (max-width:600px){.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{margin-left:auto}.bk.bk :is(.bk-ksw,.bk-isw){order:6;flex:1 1 100%;margin-left:0!important}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:7;margin-left:0}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-cvsort{order:8}.bk.bk .bk-ihead .bk-isw{order:3}}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:3;margin-left:0;padding-left:3px;border-left:1px solid var(--line)}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-cvsort{order:4;margin-left:auto}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{order:5;margin-left:auto}
+.bk.bk .bk-fhead:has(.bk-cvsort)>.bk-snap{margin-left:0}
+@media (max-width:600px){.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{margin-left:auto}.bk.bk :is(.bk-ksw,.bk-isw){order:6;flex:1 1 100%;margin-left:0!important}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:7;margin-left:0;flex:1 1 100%}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-cvsort{order:8}.bk.bk .bk-ihead .bk-isw{order:3}}
 
 /* Price spread labels. */
 .bk-sw svg .sw-sep{stroke:var(--line)}

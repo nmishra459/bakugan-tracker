@@ -1013,7 +1013,7 @@ st.rows.append(row);
 if (g.subs) { const sub = document.createElement('div'); sub.className = 'bk-rsub'; g.subs.forEach((sb, i) => { const x = document.createElement('button'); x.type = 'button'; x.dataset.k = g.key; x.dataset.i = i; x.dataset.z = sb.code; x.setAttribute('aria-pressed', 'false'); x.title = 'Highlight ' + sb.label; x.append(document.createElement('b'), document.createElement('em')); x.firstChild.textContent = sb.label;
 x.addEventListener('click', () => { st.zpick = st.zpick === sb.code ? null : sb.code; softPick[name] = {...(softPick[name] || {}), z: st.zpick}; dash.draw(name); softPing(); }); sub.append(x); }); st.rows.append(sub); }
 // Support pieces from that season, as one quiet line under its row.
-if (name === 'sideSeason') { const sp = document.createElement('div'); sp.className = 'bk-rsup'; sp.dataset.k = g.key; st.rows.append(sp); }
+
 });
 const wrap = document.createElement('div'); wrap.className = 'bk-attr'; wrap.append(donut, st.rows);
 el.replaceChildren(chips, wrap); st.chips = chips; st.p = false;
