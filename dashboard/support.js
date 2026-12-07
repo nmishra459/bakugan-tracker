@@ -41,23 +41,14 @@ const sum = (rs) => d3.sum(rs, (r) => r.value || 0);
 // ---- header figure: how many support pieces ----
 dash.draw('kSupport', (el) => { const rs = rowsOf(); el.classList.remove('dash-skeleton'); el.textContent = rs ? int(rs.length) : '—'; });
 
-// ---- the Support section: grouped by season (then type) or by type ----
-const sec = document.getElementById('support');
-let by = 'season';
-try { if (localStorage.getItem('bk-sgroup') === 'type') by = 'type'; } catch (e) {}
-const sw = sec ? [...sec.querySelectorAll('[data-sg]')] : [];
-const paintSw = () => sw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sg === by)));
-sw.forEach((b) => b.addEventListener('click', () => { by = b.dataset.sg; paintSw(); try { localStorage.setItem('bk-sgroup', by); } catch (e) {} dash.draw('supportShelf'); }));
-paintSw();
+// ---- the Support section: one row per type (each type belonged to a single season) ----
 dash.draw('supportShelf', (el) => {
 const rs = rowsOf(); if (!rs) return;
 el.classList.remove('dash-skeleton');
 el.replaceChildren();
 if (!rs.length) { el.append(mk('p', 'bk-sempty', 'Add pieces to the Support tab of the sheet and they show up here.')); return; }
-const groups = by === 'type'
-? TYPES.map((t) => ({name: PLURAL[t], rs: rs.filter((r) => r.type === t), sub: [{name: null, rs: rs.filter((r) => r.type === t)}]}))
-: [...SEAS, ''].map((s) => { const sr = rs.filter((r) => (SEAS.includes(r.season) ? r.season : '') === s);
-return {name: s || 'Other', rs: sr, sub: TYPES.map((t) => ({name: PLURAL[t], rs: sr.filter((r) => r.type === t)})).concat([{name: 'Other', rs: sr.filter((r) => !TYPES.includes(r.type))}])}; });
+const groups = TYPES.map((t) => ({name: PLURAL[t], rs: rs.filter((r) => r.type === t)})).concat([{name: 'Other', rs: rs.filter((r) => !TYPES.includes(r.type))}])
+.map((g) => ({...g, sub: [{name: null, rs: g.rs}]}));
 groups.filter((g) => g.rs.length).forEach((g) => {
 const row = mk('div', 'bk-sgrp'), head = mk('div', 'bk-sgrp-h');
 head.append(mk('b', null, g.name), mk('span', null, money(sum(g.rs)) + ' · ' + g.rs.length));
