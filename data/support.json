@@ -1,0 +1,635 @@
+{
+ "values": [
+  [
+   "#",
+   "Name",
+   "Type",
+   "Season",
+   "Attribute",
+   "Accent",
+   "Diecast",
+   "Est. Value (USD)",
+   "Notes"
+  ],
+  [
+   "1",
+   "Triad El Condor",
+   "Trap",
+   "New Vestroia",
+   "Darkus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "2",
+   "Zoack",
+   "Trap",
+   "New Vestroia",
+   "Aquos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "3",
+   "Dynamo",
+   "Trap",
+   "New Vestroia",
+   "Haos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "4",
+   "Scorpion",
+   "Trap",
+   "New Vestroia",
+   "Ventus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "5",
+   "Hylash",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "6",
+   "Grafias",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "7",
+   "Carlsnaut",
+   "Trap",
+   "New Vestroia",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "8",
+   "Triad Sphinx",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "9",
+   "Hexstar",
+   "Trap",
+   "New Vestroia",
+   "Darkus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "10",
+   "Fire Scorpion",
+   "Trap",
+   "New Vestroia",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "11",
+   "Baliton",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "12",
+   "Brachium",
+   "Trap",
+   "New Vestroia",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "13",
+   "Dark Hound",
+   "Trap",
+   "New Vestroia",
+   "Aquos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "14",
+   "Pythantus",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "15",
+   "Metalfencer",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "16",
+   "Hexados",
+   "Trap",
+   "New Vestroia",
+   "Haos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "17",
+   "Tripod Epsilon",
+   "Trap",
+   "New Vestroia",
+   "Haos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "18",
+   "Falcon Fly",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "19",
+   "Spitarm",
+   "Trap",
+   "New Vestroia",
+   "Aquos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "20",
+   "Legionoid",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "21",
+   "Tripod Theta",
+   "Trap",
+   "New Vestroia",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "22",
+   "Fortress",
+   "Trap",
+   "New Vestroia",
+   "Haos",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "23",
+   "Piercian",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "24",
+   "Spyderfencer",
+   "Trap",
+   "New Vestroia",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "25",
+   "Grakas Hound",
+   "Trap",
+   "New Vestroia",
+   "Pyrus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "26",
+   "Twin Destructor",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Aquos",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "27",
+   "Gigarth",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Ventus",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "28",
+   "Boomix",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Pyrus",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "29",
+   "Vilantor Gear",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Subterra",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "30",
+   "Barias Gear",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Pyrus",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "31",
+   "Axator Gear",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Pyrus",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "32",
+   "Zukanator",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Aquos",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "33",
+   "Battle Crusher",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Haos",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "34",
+   "Destrakon Gear",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Subterra",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "35",
+   "Lashor",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Subterra",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "36",
+   "Battle Turbine",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Subterra",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "37",
+   "Beamblitzer",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Aquos",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "38",
+   "Lansor",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Subterra",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "39",
+   "JetKor",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Ventus",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "40",
+   "Swayther",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Darkus",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "41",
+   "Terrorcrest",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Subterra",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "42",
+   "Vicer",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Pyrus",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "43",
+   "Chompixx",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Pyrus",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "44",
+   "Blasteroid",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Aquos",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "45",
+   "Battle Sabre",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Ventus",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "46",
+   "Explosix Gear",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Haos",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "47",
+   "Rock Hammer",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Haos",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "48",
+   "Spartablaster",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Haos",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "49",
+   "Razoid",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Darkus",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "50",
+   "AirKor",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Aquos",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "51",
+   "Nukix Gear",
+   "Battle Gear",
+   "Gundalian Invaders",
+   "Aquos",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "52",
+   "Rapilator",
+   "Mobile Assault",
+   "Gundalian Invaders",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "53",
+   "Raytheus",
+   "Mobile Assault",
+   "Gundalian Invaders",
+   "Darkus",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "54",
+   "Zoompha",
+   "Mobile Assault",
+   "Gundalian Invaders",
+   "Subterra",
+   "",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "55",
+   "Bombaplode",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "56",
+   "Slingpike",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "57",
+   "Crosstriker",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "58",
+   "Sonicanon",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "59",
+   "Hammermor",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Gold",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "60",
+   "Hyper Pulsor",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Silver",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "61",
+   "Lanzato",
+   "BakuNano",
+   "Mechtanium Surge",
+   "",
+   "Copper",
+   "FALSE",
+   "$5"
+  ],
+  [
+   "62",
+   "Doomtronic",
+   "Battle Suit",
+   "Mechtanium Surge",
+   "Darkus",
+   "",
+   "FALSE",
+   "$5"
+  ]
+ ]
+}

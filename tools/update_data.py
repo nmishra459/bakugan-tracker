@@ -2,13 +2,13 @@
 
 In Google Sheets, open each tab and use File > Download > Comma-separated values, then run:
 
-    python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv
+    python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv Support.csv
 
-Each CSV is matched to a dataset by its file name (priced, b1 or bakutech, any case).
+Each CSV is matched to a dataset by its file name (priced, b1, bakutech or support, any case).
 """
 import csv, json, os, sys
 
-NAMES = {'priced', 'b1', 'bakutech'}
+NAMES = {'priced', 'b1', 'bakutech', 'support'}
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
 
@@ -19,7 +19,7 @@ def main(paths):
         stem = os.path.splitext(os.path.basename(path))[0].lower()
         name = next((n for n in NAMES if n in stem.replace(' ', '').replace('-', '')), None)
         if not name:
-            print('skipped', path, '(name should contain priced, b1 or bakutech)'); continue
+            print('skipped', path, '(name should contain priced, b1, bakutech or support)'); continue
         with open(path, newline='', encoding='utf-8-sig') as f:
             rows = [r for r in csv.reader(f)]
         while rows and not any(c.strip() for c in rows[-1]):

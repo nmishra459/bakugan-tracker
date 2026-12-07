@@ -349,8 +349,15 @@ d3.select(el).transition().duration(1600).ease(d3.easeCubicOut)
 } else { st.p = true; el.textContent = fmt(v); }
 }
 });
+// Value in the header: the Bakugan plus any support pieces.
+dash.draw('kValue', (el) => {
+const d = dash.data('summary'); if (d.status === 'loading') return; el.classList.remove('dash-skeleton');
+const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0].value : null, s = dash.data('support');
+const sv = s.status === 'ok' && Array.isArray(s.data) ? d3.sum(s.data, (r) => r.value || 0) : 0;
+el.textContent = v == null ? '—' : money(v + sv);
+});
 one('sPieces', 'summary', 'pieces', int); one('sValue', 'summary', 'value', money); one('sTop10', 'summary', 'top10Share', pct);
-one('sTopName', 'summary', 'topName', String); one('kValue', 'summary', 'value', money, true); one('kPieces', 'summary', 'pieces', int, true);
+one('sTopName', 'summary', 'topName', String); one('kPieces', 'summary', 'pieces', int, true);
 one('kMolds', 'summary', 'molds', int); one('kAvg', 'summary', 'avg', money, true); one('kMedian', 'summary', 'median', money);
 one('kTopValue', 'summary', 'topValue', money, true); one('kTopName', 'summary', 'topName', String);
 one('lowPieces', 'summary', 'lowPieceShare', pct); one('lowValue', 'summary', 'lowValueShare', pct);
@@ -1004,6 +1011,8 @@ st.rows.append(row);
 // Sizes within the season, as small lines under its row.
 if (g.subs) { const sub = document.createElement('div'); sub.className = 'bk-rsub'; g.subs.forEach((sb, i) => { const x = document.createElement('button'); x.type = 'button'; x.dataset.k = g.key; x.dataset.i = i; x.dataset.z = sb.code; x.setAttribute('aria-pressed', 'false'); x.title = 'Highlight ' + sb.label; x.append(document.createElement('b'), document.createElement('em')); x.firstChild.textContent = sb.label;
 x.addEventListener('click', () => { st.zpick = st.zpick === sb.code ? null : sb.code; softPick[name] = {...(softPick[name] || {}), z: st.zpick}; dash.draw(name); softPing(); }); sub.append(x); }); st.rows.append(sub); }
+// Support pieces from that season, as one quiet line under its row.
+if (name === 'sideSeason') { const sp = document.createElement('div'); sp.className = 'bk-rsup'; sp.dataset.k = g.key; st.rows.append(sp); }
 });
 const wrap = document.createElement('div'); wrap.className = 'bk-attr'; wrap.append(donut, st.rows);
 el.replaceChildren(chips, wrap); st.chips = chips; st.p = false;
@@ -1025,6 +1034,11 @@ const g = groups.find((x) => x.key === row.dataset.k); if (!g) return;
 row.querySelectorAll('.bk-bar.seg>i').forEach((i) => i.classList.toggle('on', i.dataset.a === pick));
 const n = row.querySelector('.n'); n.firstChild.textContent = money(g.value); n.lastChild.textContent = ' · ' + g.pieces;
 });
+{ const sd = dash.data('support'), srs = sd && sd.status === 'ok' && Array.isArray(sd.data) ? sd.data : [];
+const PL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
+st.rows.querySelectorAll('.bk-rsup').forEach((x) => { const rs = srs.filter((r) => r.season === x.dataset.k); x.replaceChildren();
+Object.keys(PL).forEach((t) => { const tr = rs.filter((r) => r.type === t); if (!tr.length) return; const sp = document.createElement('span'), b = document.createElement('b');
+b.textContent = PL[t]; sp.append(b, document.createTextNode(money(d3.sum(tr, (r) => r.value || 0)) + ' · ' + tr.length)); x.append(sp); }); x.hidden = !rs.length; }); }
 st.rows.querySelectorAll('.bk-rsub button').forEach((x) => { x.setAttribute('aria-pressed', String(x.dataset.z === st.zpick)); const g = groups.find((y) => y.key === x.dataset.k); if (!g || !g.subs) return; const rs = g.rs.filter(g.subs[+x.dataset.i].test).filter(inPick); x.lastChild.textContent = money(val(rs)) + ' · ' + rs.length; });
 // Donut: every group keeps a slice (maybe empty) so picking an attribute morphs the ring.
 const pie = d3.pie().sort(null).value((g) => g.value)(groups), animate = motion && st.p;
