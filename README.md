@@ -82,7 +82,7 @@ dashboard/
   index.html        the page markup; loads the files below in order
   style.css         dark theme styles
   light.css         light theme overrides (scoped to .bk.light)
-  re.css            the current look: flat ground, Archivo in two widths, ruled sections; loaded last
+  extra.css         the header figures, filter layout and Bakugan / Support switches; loaded last
   theme.js          light / dark switch, run first so the page never flashes
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   core.js           loaders, calcs, ball art, filters, Breakdown, Champions and Inventory
@@ -98,7 +98,7 @@ dashboard/
   snap.js           the save-as-image buttons
   meta.json         dashboard title
   datasets/         live sources: the Priced, B1 and BakuTech tabs of the sheet
-  fonts/            Archivo, Russo One and Chakra Petch (SIL Open Font License)
+  fonts/            Russo One and Chakra Petch (SIL Open Font License)
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime) and page chrome
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns

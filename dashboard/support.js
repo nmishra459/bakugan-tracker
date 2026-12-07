@@ -403,17 +403,25 @@ d3.pack().size([W, H]).padding((d) => (d.depth === 0 ? 18 : 3))(root);
 // Trim the empty bands above and below the groups, leaving room for the labels on top.
 const y0 = d3.min(root.children, (c) => c.y - c.r) - 22, y1 = d3.max(root.children, (c) => c.y + c.r) + 26;
 root.each((d) => { d.y -= y0; }); box.style.height = Math.round(y1 - y0) + 'px';
-// Battle Suits (a small group) sit in the top-left corner, clear of the others, so their label has room.
+// Battle Suits (a small group) tuck in beside the others at the same gap the groups keep between themselves,
+// in the spot nearest the middle where neither the circle nor its label touches another circle or label.
 const bs = root.children.find((c) => c.data.key === 'Battle Suit');
-if (bs) { const others = root.children.filter((c) => c !== bs), x0 = Math.max(bs.r, 66) + 4; let nx = x0, ny = bs.r + 30;
-// Clear of the other circles, and its label clear of their circles and labels.
+if (bs) { const others = root.children.filter((c) => c !== bs), GAP = 18, Hb = parseFloat(box.style.height);
 const lw = ((box.querySelector('.bk-sglab[data-k="Battle Suit"]') || {}).offsetWidth || 120) / 2 + 6, lab = (x, y, r, w) => ({l: x - w, r: x + w, t: y - r - 16, b: y - r + 12});
 const olab = others.map((o) => lab(o.x, o.y, o.r, ((box.querySelector(`.bk-sglab[data-k="${CSS.escape(o.data.key)}"]`) || {}).offsetWidth || 120) / 2 + 6));
 const rc = (q, o) => { const cx = Math.max(q.l, Math.min(o.x, q.r)), cy = Math.max(q.t, Math.min(o.y, q.b)); return Math.hypot(o.x - cx, o.y - cy) < o.r + 4; };
-const hit = (x, y) => { const me = lab(x, y, bs.r, lw); return others.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + bs.r + 14 || rc(me, o)) || olab.some((q) => me.l < q.r && me.r > q.l && me.t < q.b && me.b > q.t); };
-for (let k = 0; k < 400 && hit(nx, ny); k++) { nx += 8; if (nx > W - x0) { nx = x0; ny += 8; } }
-// No room up top (narrow screens): it goes under everything instead, and the box grows to fit.
-if (hit(nx, ny) || ny > bs.r + 30 + 60) { const bottom = d3.max(others, (o) => o.y + o.r); nx = x0; ny = bottom + 34 + bs.r; box.style.height = Math.round(Math.max(parseFloat(box.style.height), ny + bs.r + 8)) + 'px'; }
+const ok = (x, y, grow) => { const me = lab(x, y, bs.r, lw); if (me.l < 0 || me.r > W || me.t < 0 || (!grow && y + bs.r > Hb)) return false;
+return !others.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + bs.r + GAP - .5 || rc(me, o)) && !olab.some((q) => me.l < q.r && me.r > q.l && me.t < q.b && me.b > q.t); };
+const cx = d3.mean(others, (o) => o.x), cy = d3.mean(others, (o) => o.y);
+let best = null;
+// First inside the chart as drawn; failing that, anywhere just outside it (the chart then grows to fit).
+for (const grow of [false, true]) { if (best) break;
+others.forEach((o) => { for (let ex = 0; ex <= 40; ex += 4) for (let a = 0; a < 360; a += 3) { const t = a * Math.PI / 180, d = o.r + bs.r + GAP + ex, x = o.x + d * Math.cos(t), y = o.y + d * Math.sin(t);
+if (!ok(x, y, grow)) continue; const sc = Math.hypot(x - cx, y - cy) + ex * 6 + (grow ? Math.max(0, y + bs.r - Hb) * 3 : 0); if (!best || sc < best.sc) best = {x, y, sc}; } }); }
+let nx, ny;
+if (best) { nx = best.x; ny = best.y; if (ny + bs.r + 8 > Hb) box.style.height = Math.round(ny + bs.r + 8) + 'px'; }
+// No such spot (narrow screens): it goes under everything instead, and the box grows to fit.
+else { const bottom = d3.max(others, (o) => o.y + o.r); nx = Math.max(bs.r, lw) + 4; ny = bottom + GAP + 16 + bs.r; box.style.height = Math.round(Math.max(Hb, ny + bs.r + 8)) + 'px'; }
 const dx = nx - bs.x, dy = ny - bs.y; bs.each((d) => { d.x += dx; d.y += dy; }); }
 const seen = new Set();
 // group rings and labels

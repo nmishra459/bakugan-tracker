@@ -1,0 +1,38 @@
+/* Header: the title with the four figures on the same line, to its right. */
+.bk.bk .bk-hero>div{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
+.bk.bk .bk-title{font-size:clamp(32px,4.4vw,56px)}
+.bk-say{margin:0}
+.bk-kfigs{display:flex;flex-wrap:wrap;gap:clamp(22px,3vw,44px)}
+.bk-kfig{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.bk.bk .bk-kfig b{display:block;min-height:0!important;height:auto!important;font-family:'BK Russo',system-ui,sans-serif;font-weight:400;font-size:clamp(22px,2.6vw,32px);line-height:1;color:var(--fg,#fff);font-variant-numeric:tabular-nums}
+.bk-kfig span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.bk.bk .bk-hero+*{margin-top:clamp(24px,3vw,36px)}
+
+/* Filters: the search box on its own line, then the filter groups side by side under it. */
+.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools input{flex:1 1 100%}
+.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools>.bk-afs{flex:0 1 auto}
+.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-subslot{margin-left:10px}
+
+/* Bakugan / Support: a switch beside the section title, its highlight sliding to the picked side;
+   the section's own views go on the line below. */
+.bk.bk :is(.bk-ksw,.bk-isw){position:relative;display:inline-grid;grid-template-columns:1fr 1fr;gap:0;margin-left:14px!important;width:auto;flex:none}
+.bk.bk :is(.bk-ksw,.bk-isw)::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:rgba(255,255,255,.1);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.bk.bk.light :is(.bk-ksw,.bk-isw)::before{background:rgba(0,0,0,.08)}
+.bk.bk :is(.bk-ksw,.bk-isw):has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
+.bk.bk :is(.bk-ksw,.bk-isw) button{position:relative;z-index:1;background:none!important;text-align:center}
+.bk.bk .bk-fhead:has(.bk-ksw){row-gap:12px}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{order:4;margin-left:auto}
+.bk.bk .bk-fhead:has(.bk-ksw)::after{content:'';order:5;flex-basis:100%;height:0}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:6;margin-left:0;padding-left:3px;border-left:1px solid var(--line)}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-cvsort{order:7;margin-left:auto}
+@media (max-width:600px){.bk.bk :is(.bk-ksw,.bk-isw){order:6;flex:1 1 100%;margin-left:0!important}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:7}.bk.bk .bk-ihead .bk-isw{order:3}}
+
+/* Price spread labels. */
+.bk-sw svg .sw-sep{stroke:var(--line)}
+.bk-sw svg .sw-axis{stroke:var(--mut);stroke-opacity:.6}
+.bk-sw svg .sw-md{stroke:var(--fg,#fff);stroke-dasharray:2 4}
+.bk-sw svg .sw-mdt{fill:var(--mut)}
+.bk-sw svg .sw-lab{fill:var(--mut)}
+.bk-sw svg .sw-tk{fill:var(--fg,#fff);font-weight:700}
+.bk-sw svg .sw-v{fill:var(--fg,#fff);font-weight:700}
+.bk.bk #all-pieces>.bk-tools,.bk.bk #all-pieces .bk-stools{margin-top:4px}
