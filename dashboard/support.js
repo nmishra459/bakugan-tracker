@@ -380,8 +380,8 @@ const on = st.hover || st.focus;
 st.nodes.forEach((n, id) => n.el.classList.toggle('dim', (!!on && n.key !== on) || (!!st.apick && n.r.attribute !== st.apick) || (!!st.mpick && n.r.accent !== st.mpick)));
 achips.querySelectorAll('.bk-smc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === st.mpick)));
 achips.querySelectorAll('.bk-sc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.a === st.apick)));
-box.querySelectorAll('.bk-sgring').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
-box.querySelectorAll('.bk-sglab').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
+box.querySelectorAll('.bk-fg').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
+box.querySelectorAll('.bk-fl').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
 g.selectAll('path').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== st.focus) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
 rowsEl.querySelectorAll('.bk-row').forEach((r) => r.classList.toggle('on', r.dataset.k === st.focus));
 rowsEl.classList.toggle('picked', !!st.focus);
@@ -395,60 +395,75 @@ const M = MODES.type; buildChips(rs);
 const groups = M.order.map((k) => ({key: k, name: M.name(k), color: M.color(k), rs: rs.filter((r) => M.key(r) === k)})).filter((x) => x.rs.length);
 groups.forEach((x) => { x.value = sum(x.rs); });
 st.groups = groups;
-// Bubbles: one circle per group, one ball-like disc per piece, area by value.
-const W = Math.max(280, box.parentElement.clientWidth || 600), H = Math.round(Math.min(W, 600));
+// Bubbles laid out exactly like the Bakugan side: each type packs into a round cluster (biggest first), the clusters
+// pack together into one round shape, squashed on wide screens to the panel's height, and the labels sit on each
+// cluster's top edge in the same style.
+const hcs = getComputedStyle(scase), two = hcs.gridTemplateColumns.trim().split(/\s+/).length > 1, panel = scase.querySelector('.bk-sside');
+const avail = two ? Math.max(320, Math.min(1100, scase.clientWidth - (panel ? panel.offsetWidth : 320) - (parseFloat(hcs.columnGap) || 0))) : (scase.clientWidth || 600);
+const narrow = avail < 560;
+const wt = (r) => Math.pow(Math.max(r.value || 0, 3), .85);
+groups.forEach((g) => {
+const ns = g.rs.slice().sort((a, b) => wt(b) - wt(a) || a.id.localeCompare(b.id)).map((row) => ({row, r: Math.sqrt(wt(row)) + .45}));
+d3.packSiblings(ns); const enc = d3.packEnclose(ns);
+ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; n.r -= .45; });
+g.nodes = ns; g.R = enc.r + 1;
+});
+const avgR = d3.mean(groups, (g) => g.R) || 10;
+// Small clusters get room around them for their labels; if labels would still collide (narrow screens), the room grows until they don't.
+let W, H, s;
+const labW = (g) => 7.4 * g.name.length + 6.4 * (money(g.value) + ' · ' + g.rs.length).length + 34;
+const lay = (pad) => {
+const outer = groups.map((g) => ({g, r: Math.max(g.R, avgR * .55) + avgR * pad})).sort((a, b) => b.r - a.r);
+d3.packSiblings(outer);
+const Htgt = two ? Math.round(Math.min(780, Math.max(420, panel ? panel.offsetHeight : 600))) : 0;
+if (two && outer.length > 2) {
+const A = (avail - 4) / (Htgt - 24), start = outer.map((o) => [o.x, o.y]);
+const shape = (k) => {
+outer.forEach((o, i) => { o.x = start[i][0]; o.y = start[i][1]; o.vx = o.vy = 0; });
+const sim = d3.forceSimulation(outer).force('x', d3.forceX(0).strength(.04)).force('y', d3.forceY(0).strength(.04 * k)).force('c', d3.forceCollide((o) => o.r).iterations(4)).stop();
+for (let i = 0; i < 260; i++) sim.tick();
+return (d3.max(outer, (o) => o.x + o.r) - d3.min(outer, (o) => o.x - o.r)) / (d3.max(outer, (o) => o.y + o.r) - d3.min(outer, (o) => o.y - o.r));
+};
+let lo = 0, hi = 4, best = null;
+for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2, a = shape(Math.exp(m)); if (!best || Math.abs(a - A) < best.d) best = {d: Math.abs(a - A), pos: outer.map((o) => [o.x, o.y])}; if (a < A) lo = m; else hi = m; }
+outer.forEach((o, i) => { o.x = best.pos[i][0]; o.y = best.pos[i][1]; });
+}
+const bx0 = d3.min(outer, (o) => o.x - o.g.R), bx1 = d3.max(outer, (o) => o.x + o.g.R), by0 = d3.min(outer, (o) => o.y - o.r), by1 = d3.max(outer, (o) => o.y + o.r);
+W = avail; H = two ? Htgt : narrow ? Math.round(avail * 1.05) : Math.min(1020, Math.max(460, Math.round(avail * .9)));
+s = Math.min((W - (two ? 2 : 24)) / (bx1 - bx0), (H - 24) / (by1 - by0)); const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2;
 box.style.width = W + 'px'; box.style.height = H + 'px';
-const root = d3.hierarchy({children: groups.map((x) => ({key: x.key, children: x.rs.map((r) => ({r}))}))}).sum((d) => (d.r ? Math.max(1, d.r.value || 0) : 0));
-d3.pack().size([W, H]).padding((d) => (d.depth === 0 ? 18 : 3))(root);
-// Trim the empty bands above and below the groups, leaving room for the labels on top.
-const y0 = d3.min(root.children, (c) => c.y - c.r) - 22, y1 = d3.max(root.children, (c) => c.y + c.r) + 26;
-root.each((d) => { d.y -= y0; }); box.style.height = Math.round(y1 - y0) + 'px';
-// Battle Suits (a small group) tuck in beside the others at the same gap the groups keep between themselves,
-// in the spot nearest the middle where neither the circle nor its label touches another circle or label.
-const bs = root.children.find((c) => c.data.key === 'Battle Suit');
-if (bs) { const others = root.children.filter((c) => c !== bs), GAP = 18, Hb = parseFloat(box.style.height);
-const lw = ((box.querySelector('.bk-sglab[data-k="Battle Suit"]') || {}).offsetWidth || 120) / 2 + 6, lab = (x, y, r, w) => ({l: x - w, r: x + w, t: y - r - 16, b: y - r + 12});
-const olab = others.map((o) => lab(o.x, o.y, o.r, ((box.querySelector(`.bk-sglab[data-k="${CSS.escape(o.data.key)}"]`) || {}).offsetWidth || 120) / 2 + 6));
-const rc = (q, o) => { const cx = Math.max(q.l, Math.min(o.x, q.r)), cy = Math.max(q.t, Math.min(o.y, q.b)); return Math.hypot(o.x - cx, o.y - cy) < o.r + 4; };
-const ok = (x, y, grow) => { const me = lab(x, y, bs.r, lw); if (me.l < 0 || me.r > W || me.t < 0 || (!grow && y + bs.r > Hb)) return false;
-return !others.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + bs.r + GAP - .5 || rc(me, o)) && !olab.some((q) => me.l < q.r && me.r > q.l && me.t < q.b && me.b > q.t); };
-const cx = d3.mean(others, (o) => o.x), cy = d3.mean(others, (o) => o.y);
-let best = null;
-// First inside the chart as drawn; failing that, anywhere just outside it (the chart then grows to fit).
-for (const grow of [false, true]) { if (best) break;
-others.forEach((o) => { for (let ex = 0; ex <= 40; ex += 4) for (let a = 0; a < 360; a += 3) { const t = a * Math.PI / 180, d = o.r + bs.r + GAP + ex, x = o.x + d * Math.cos(t), y = o.y + d * Math.sin(t);
-if (!ok(x, y, grow)) continue; const sc = Math.hypot(x - cx, y - cy) + ex * 6 + (grow ? Math.max(0, y + bs.r - Hb) * 3 : 0); if (!best || sc < best.sc) best = {x, y, sc}; } }); }
-let nx, ny;
-if (best) { nx = best.x; ny = best.y; if (ny + bs.r + 8 > Hb) box.style.height = Math.round(ny + bs.r + 8) + 'px'; }
-// No such spot (narrow screens): it goes under everything instead, and the box grows to fit.
-else { const bottom = d3.max(others, (o) => o.y + o.r); nx = Math.max(bs.r, lw) + 4; ny = bottom + GAP + 16 + bs.r; box.style.height = Math.round(Math.max(Hb, ny + bs.r + 8)) + 'px'; }
-const dx = nx - bs.x, dy = ny - bs.y; bs.each((d) => { d.x += dx; d.y += dy; }); }
+outer.forEach((o) => { const g = o.g; g.cx = W / 2 + (o.x - mx) * s; g.cy = H / 2 + (o.y - my) * s; g.rr = g.R * s; });
+};
+for (let pad = .22, t = 0; t < (narrow ? 1 : 6); t++, pad += .15) { lay(pad);
+const rs = groups.map((g) => ({l: g.cx - labW(g) / 2, r: g.cx + labW(g) / 2, t: g.cy - g.rr - 14, b: g.cy - g.rr + 14}));
+if (!rs.some((p, i) => rs.some((q, j) => j > i && p.l < q.r + 4 && p.r > q.l - 4 && p.t < q.b && p.b > q.t))) break; }
 const seen = new Set();
-// group rings and labels
-const rings = new Map([...box.querySelectorAll('.bk-sgring')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-sglab')].map((e) => [e.dataset.k, e]));
-root.children.forEach((c) => {
-const x = groups.find((q) => q.key === c.data.key);
-let ring = rings.get(c.data.key); if (!ring) { ring = document.createElement('div'); ring.className = 'bk-sgring'; ring.dataset.k = c.data.key; ring.addEventListener('click', () => pick(c.data.key)); box.prepend(ring); }
-rings.delete(c.data.key);
-ring.style.cssText = `--c:${x.color};transform:translate(${(c.x - c.r).toFixed(1)}px,${(c.y - c.r).toFixed(1)}px);width:${(2 * c.r).toFixed(1)}px;height:${(2 * c.r).toFixed(1)}px`;
-let lab = labs.get(c.data.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-sglab'; lab.dataset.k = c.data.key; lab.append(document.createElement('b'), document.createElement('span')); box.append(lab); }
-labs.delete(c.data.key);
-lab.firstChild.textContent = x.name; lab.lastChild.textContent = money(x.value) + ' · ' + x.rs.length;
-lab.style.cssText = `--c:${x.color};transform:translate(${c.x.toFixed(1)}px,${(c.y - c.r).toFixed(1)}px) translate(-50%,-55%)`;
+// Cluster rings and labels, the Bakugan side's own parts.
+const rings = new Map([...box.querySelectorAll('.bk-fg')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-fl')].map((e) => [e.dataset.k, e]));
+groups.forEach((g) => {
+let ring = rings.get(g.key); if (!ring) { ring = document.createElement('div'); ring.className = 'bk-fg'; ring.dataset.k = g.key; ring.append(document.createElement('i')); ring.addEventListener('click', () => pick(g.key)); box.prepend(ring); }
+rings.delete(g.key);
+ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px');
+let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl'; lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); }
+labs.delete(g.key);
+lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent = money(g.value) + ' · ' + g.rs.length;
+lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.cy - g.rr).toFixed(1) + 'px');
 });
 rings.forEach((e) => e.remove()); labs.forEach((e) => e.remove());
-// A label that would run into one already placed (biggest groups first) moves under its ring instead.
+// A label that would run into one already placed (biggest clusters first) sits on its cluster's bottom edge instead.
 const placed = [];
-root.children.slice().sort((a, b) => b.r - a.r).forEach((c) => {
-const lab = box.querySelector(`.bk-sglab[data-k="${CSS.escape(c.data.key)}"]`); if (!lab) return;
-const w = lab.offsetWidth || 120, h = 24, at = (y) => ({l: c.x - w / 2, r: c.x + w / 2, t: y - h * .55, b: y + h * .45});
-let y = c.y - c.r, rc = at(y);
-if (placed.some((q) => rc.l < q.r && rc.r > q.l && rc.t < q.b && rc.b > q.t)) { y = c.y + c.r + 4; rc = at(y); }
-placed.push(rc); lab.style.transform = `translate(${c.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-55%)`;
+groups.slice().sort((a, b) => b.rr - a.rr).forEach((g) => {
+const lab = box.querySelector(`.bk-fl[data-k="${CSS.escape(g.key)}"]`); if (!lab) return;
+const w = lab.offsetWidth || 120, h = lab.offsetHeight || 24, at = (y) => ({l: g.cx - w / 2, r: g.cx + w / 2, t: y - h / 2, b: y + h / 2});
+let y = g.cy - g.rr, rc = at(y);
+const hits = (q) => rc.l < q.r + 4 && rc.r > q.l - 4 && rc.t < q.b + 2 && rc.b > q.t - 2;
+if (placed.some(hits)) { y = g.cy + g.rr; rc = at(y); }
+// Still no room (small screens): that label is left off; the list beside the chart names every type.
+const none = placed.some(hits); lab.classList.toggle('nolab', none); if (!none) placed.push(rc); lab.style.setProperty('--y', y.toFixed(1) + 'px');
 });
 let i = 0;
-root.leaves().forEach((lf) => {
-const r = lf.data.r, key = lf.parent.data.key; seen.add(r.id);
+groups.forEach((g) => g.nodes.forEach((q) => {
+const r = q.row, key = g.key; seen.add(r.id);
 let n = st.nodes.get(r.id);
 if (!n) {
 const el = document.createElement('button'); el.type = 'button'; el.className = 'bk-sbub' + (st.entering && motion ? ' enter' : '');
@@ -458,11 +473,11 @@ el.__r = r;
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
 n.key = key; n.r = r;
-const d = 2 * lf.r, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
-n.el.style.setProperty('--c', c); n.el.style.width = d.toFixed(1) + 'px'; n.el.style.height = d.toFixed(1) + 'px';
-n.el.style.translate = `${(lf.x - lf.r).toFixed(1)}px ${(lf.y - lf.r).toFixed(1)}px`;
+const rad = Math.max(3.4, q.r * s), x = g.cx + q.x * s, y = g.cy + q.y * s, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
+n.el.style.setProperty('--c', c); n.el.style.width = (2 * rad).toFixed(1) + 'px'; n.el.style.height = (2 * rad).toFixed(1) + 'px';
+n.el.style.translate = `${(x - rad).toFixed(1)}px ${(y - rad).toFixed(1)}px`;
 n.el.style.setProperty('--dl', st.entering ? (Math.min(i++, 60) * 12) + 'ms' : '0ms');
-});
+}));
 st.nodes.forEach((n, id) => { if (!seen.has(id)) { n.el.remove(); st.nodes.delete(id); } });
 if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.bk-sbub.enter').forEach((e) => e.classList.remove('enter')))); }
 // Donut and rows.
