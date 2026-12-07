@@ -1279,6 +1279,6 @@ transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.
 #all-pieces .bk-af[data-sacc]:not([data-sacc=""]),#attribute-champions .bk-af:is([data-cacc],[data-cattr]):not([data-cacc=""]):not([data-cattr=""]){width:38px;padding:0;justify-content:center}
 .bk-af:is([data-sacc],[data-cacc],[data-cattr],[data-ctype])[data-sacc=""],.bk-af[data-cacc=""],.bk-af[data-cattr=""],.bk-af[data-ctype=""]{padding-left:12px}
 .bk-cfw{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .45s}
-#attribute-champions.sup-on .bk-cfw{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1),opacity .3s .1s}
+#attribute-champions.sup-on.cv-shelf .bk-cfw{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1),opacity .3s .1s}
 .bk-cfwi{min-height:0;overflow:hidden}
 .bk-ctools{margin:0 0 18px}

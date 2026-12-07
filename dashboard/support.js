@@ -244,21 +244,21 @@ try { const dl = await runtime.use('downloads'); if (dl) await dl.save({filename
 
 
 
-// ---- Champions, Support side: search plus type, attribute and accent filters, shared by By type and Overall ----
+// ---- Champions, Support side, Overall: search plus type, attribute and accent filters ----
 const csec = document.getElementById('attribute-champions'), cq = document.getElementById('bk-csq');
-const cdraw = () => { paintIcons(csec); dash.draw('supChamps'); dash.draw('supShelf'); };
+const cdraw = () => { paintIcons(csec); dash.draw('supShelf'); };
 const ctype = multi(csec ? [...csec.querySelectorAll('[data-ctype]')] : [], 'ctype', cdraw), cattr = multi(csec ? [...csec.querySelectorAll('[data-cattr]')] : [], 'cattr', cdraw), cacc = multi(csec ? [...csec.querySelectorAll('[data-cacc]')] : [], 'cacc', cdraw);
 if (cq) cq.addEventListener('input', cdraw);
 const cpass = (r) => { const q = (cq && cq.value || '').trim().toLowerCase();
 return (!ctype.size || ctype.has(r.type)) && (!cattr.size || cattr.has(r.attribute)) && (!cacc.size || cacc.has(r.accent)) && (!q || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(q)); };
 const cfw = csec && csec.querySelector('.bk-cfw');
-if (cfw) new MutationObserver(() => { const on = csec.classList.contains('sup-on'); cfw.setAttribute('aria-hidden', String(!on)); cfw.inert = !on; if (on) paintIcons(csec); }).observe(csec, {attributes: true, attributeFilter: ['class']});
+if (cfw) new MutationObserver(() => { const on = csec.classList.contains('sup-on') && csec.classList.contains('cv-shelf'); cfw.setAttribute('aria-hidden', String(!on)); cfw.inert = !on; if (on) paintIcons(csec); }).observe(csec, {attributes: true, attributeFilter: ['class']});
 const cempty = (el) => el.replaceChildren(mk('p', 'bk-sempty', 'Nothing matches these filters.'));
 // ---- Champions, Support side: the five most valuable of each type ----
 dash.draw('supChamps', (el) => {
 const rs0 = rowsOf(); if (!rs0) return;
 el.classList.remove('dash-skeleton');
-const rs = rs0.filter(cpass); if (rs0.length && !rs.length) { cempty(el); return; }
+const rs = rs0;
 const TC = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
 const types = TYPES.filter((t) => rs.some((r) => r.type === t)).sort((a, b) => sum(rs.filter((r) => r.type === b)) - sum(rs.filter((r) => r.type === a)));
 if (!types.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add pieces to the Support tab of the sheet and they show up here.')); return; }
