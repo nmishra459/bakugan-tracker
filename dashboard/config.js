@@ -7,7 +7,8 @@ const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', GS = 'Google Sheet
 const TABS = [
 {id: 'priced', name: 'Priced', label: 'Priced', sheetId: 101, season: true},
 {id: 'b1', name: 'B1', label: 'B1', sheetId: 103},
-{id: 'bakutech', name: 'BakuTech', label: 'BakuTech', sheetId: 104}];
+{id: 'bakutech', name: 'BakuTech', label: 'BakuTech', sheetId: 104},
+{id: 'support', name: 'Support', label: 'Support', sheetId: 9100, support: true}];
 const ATTRS = ['', 'Pyrus', 'Darkus', 'Aquos', 'Ventus', 'Subterra', 'Haos'];
 const SEASONS = ['', 'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS'};
@@ -15,6 +16,13 @@ const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders
 const COLS = [{k: 'bakugan', c: 'B', label: 'Bakugan'}, {k: 'attribute', c: 'C', label: 'Attribute', opts: ATTRS},
 {k: 'finish', c: 'D', label: 'Finish / Edition'}, {k: 'notes', c: 'E', label: 'Notes'}, {k: 'value', c: 'F', label: 'Value'},
 {k: 'season', c: 'G', label: 'Season', opts: SEASONS, onlySeason: true}];
+// Support columns: A #, B Name, C Type, D Season, E Attribute, F Accent, G Diecast (checkbox), H Est. Value, I Notes.
+const STYPES = ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'], ACCENTS = ['', 'Gold', 'Silver', 'Copper'];
+const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
+{k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'diecast', c: 'G', label: 'Diecast', bool: true}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
+{k: 'value', c: 'H', label: 'Value'}, {k: 'notes', c: 'I', label: 'Notes'}];
+const colsOf = (t) => (t.support ? SCOLS : COLS.filter((c) => !c.onlySeason || t.season));
+const nameOf = (r) => r.bakugan || r.name || '';
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const E = {tab: 'priced', q: '', msg: null};
 let mcpP = null;
@@ -35,7 +43,7 @@ if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_remo
 return 'Didn’t save' + (e && typeof e.message === 'string' && e.message.length < 140 ? ': ' + e.message : '.');
 };
 const tabOf = (id) => TABS.find((t) => t.id === id);
-const cellOut = (k, v) => (k === 'value' ? (String(v).trim() === '' ? '' : '$' + String(v).replace(/[$,\s]/g, '')) : String(v).trim());
+const cellOut = (k, v) => (k === 'diecast' ? (v === true || v === 'TRUE' ? 'TRUE' : 'FALSE') : k === 'value' ? (String(v).trim() === '' ? '' : '$' + String(v).replace(/[$,\s]/g, '')) : String(v).trim());
 const say = (text, bad) => { E.msg = text ? {text, bad: !!bad} : null; document.querySelectorAll('.bk-ed-msg').forEach((m) => { m.textContent = text || ''; m.classList.toggle('bad', !!bad); m.hidden = !text; }); };
 const editing = () => { const a = document.activeElement, h = document.querySelector('.bk-ed'); return !!(a && h && h.contains(a) && a.matches('input:not(.bk-ed-q)')); };
 
@@ -52,7 +60,7 @@ let queue = Promise.resolve();
 const enqueue = (fn) => (queue = queue.then(fn, fn));
 
 const save = (t, row, k, val, el) => {
-const col = COLS.find((c) => c.k === k);
+const col = colsOf(t).find((c) => c.k === k);
 el.classList.remove('ok', 'bad'); el.classList.add('busy'); el.dataset.orig = val;
 return enqueue(async () => {
 try {
@@ -64,16 +72,18 @@ resync([t.id]);
 };
 
 const addRow = (t, vals, btn, tr) => {
-if (!vals.bakugan.trim()) { say('Give the piece a name first.', true); return; }
+const nm = String(t.support ? vals.name : vals.bakugan).trim();
+if (!nm) { say('Give the piece a name first.', true); return; }
 btn.disabled = true; btn.textContent = 'Saving…';
 return enqueue(async () => {
 try {
 const d = dash.data(t.id), next = d3.max(d.status === 'ok' ? d.data : [], (r) => r.num || 0) + 1 || 1;
-const row = [String(next), vals.bakugan.trim(), vals.attribute, vals.finish.trim(), vals.notes.trim(), cellOut('value', vals.value)];
-if (t.season) row.push(vals.season);
+// One cell per sheet column, by letter; A is the running number.
+const row = [String(next)]; colsOf(t).forEach((c) => { row[c.c.charCodeAt(0) - 65] = cellOut(c.k, vals[c.k] == null ? '' : vals[c.k]); });
+for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
 await call('append_values', {spreadsheetId: SHEET, range: `'${t.name}'!A1`, values: [row]});
 tr.remove(); setAdding(false);
-say('Added ' + vals.bakugan.trim() + ' to ' + t.name + '.'); resync([t.id], 600);
+say('Added ' + nm + ' to ' + t.name + '.'); resync([t.id], 600);
 } catch (e) { btn.disabled = false; btn.textContent = 'Save'; say(why(e), true); }
 });
 };
@@ -83,14 +93,21 @@ btn.disabled = true; tr.classList.add('gone');
 return enqueue(async () => {
 try {
 await call('update_spreadsheet', {spreadsheetId: SHEET, requests: [{deleteDimension: {range: {sheetId: t.sheetId, dimension: 'ROWS', startIndex: r.row - 1, endIndex: r.row}}}]});
-say('Removed ' + r.bakugan + '.'); resync([t.id], 300);
+say('Removed ' + nameOf(r) + '.'); resync([t.id], 300);
 } catch (e) { btn.disabled = false; tr.classList.remove('gone'); say(why(e), true); }
 });
 };
 
 const ATTR_C = {Pyrus: '#ff5a3d', Darkus: '#9b6bff', Aquos: '#3b8cff', Ventus: '#2fd07a', Subterra: '#d08a3e', Haos: '#ffc425'};
 const SEAS_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4'};
-const colorOf = (k, v) => ((window.bk && window.bk.C && window.bk.C[v]) || (k === 'season' ? SEAS_C[v] : ATTR_C[v]) || '#8b96ab');
+const TYPE_C = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+const colorOf = (k, v) => (k === 'type' ? TYPE_C[v] : (window.bk && window.bk.C && window.bk.C[v]) || (k === 'season' ? SEAS_C[v] : ATTR_C[v]) || '#8b96ab');
+// Types and accents show the same symbols as the filters; attributes and seasons a colour dot.
+const swatch = (k, v) => { const i = mk('i');
+if (k === 'type' && window.bkSupportArt) { i.className = 'sym'; i.innerHTML = window.bkSupportArt({type: v}).split('#8b96ab').join(TYPE_C[v]).split('#4a505c').join(TYPE_C[v]); }
+else if (k === 'accent' && window.bkMetalIcon) { i.className = 'sym'; i.innerHTML = window.bkMetalIcon(v); }
+else i.style.background = colorOf(k, v);
+return i; };
 const shown = (k, v) => (k === 'season' ? ABBR[v] || v : v);
 
 // One picker menu at a time. Clicking or tabbing anywhere else, scrolling the table or pressing Esc closes it.
@@ -108,7 +125,7 @@ const again = menu && menu.__for === btn; closeMenu(); if (again) return;
 const m = mk('div', 'bk-ed-menu'); m.setAttribute('role', 'listbox'); m.__for = btn; btn.setAttribute('aria-expanded', 'true');
 const items = col.opts.map((o) => {
 const it = mk('button', 'bk-ed-opt' + (o === cur ? ' on' : '')); it.type = 'button'; it.setAttribute('role', 'option'); it.setAttribute('aria-selected', String(o === cur));
-if (o) { const dot = mk('i'); dot.style.background = colorOf(col.k, o); it.append(dot, mk('span', null, o)); if (col.k === 'season') it.append(mk('b', 'ab', ABBR[o])); } else it.append(mk('span', 'none', 'None'));
+if (o) { it.append(swatch(col.k, o), mk('span', null, o)); if (col.k === 'season') it.append(mk('b', 'ab', ABBR[o])); } else it.append(mk('span', 'none', 'None'));
 it.addEventListener('click', () => { closeMenu(); pick(o); btn.focus(); });
 it.addEventListener('keydown', (e) => { const i = items.indexOf(it);
 if (e.key === 'ArrowDown') { e.preventDefault(); (items[i + 1] || items[0]).focus(); }
@@ -124,10 +141,18 @@ m.style.top = (below ? bb.bottom - hb.top + 4 : bb.top - hb.top - m.offsetHeight
 };
 const field = (col, val, onCommit) => {
 let el;
+if (col.bool) {
+// Diecast: a square tick box that writes TRUE / FALSE back to the sheet's checkbox.
+el = mk('button', 'bk-ed-in bk-ed-tick'); el.type = 'button'; el.setAttribute('role', 'checkbox');
+const set = (on) => { el.dataset.val = on ? 'TRUE' : 'FALSE'; el.setAttribute('aria-checked', String(on)); el.textContent = on ? '✓' : ''; };
+set(val === true || val === 'TRUE');
+el.addEventListener('click', () => { const on = el.dataset.val !== 'TRUE'; set(on); onCommit(on ? 'TRUE' : 'FALSE', el); });
+el.setAttribute('aria-label', col.label); return el;
+}
 if (col.opts) {
 // A dark, quiet picker (the browser's own dropdown can't be styled): a button that opens a small menu of options with their colour.
 el = mk('button', 'bk-ed-in bk-ed-pick' + (col.k === 'season' ? ' sea' : '')); el.type = 'button'; el.setAttribute('aria-haspopup', 'listbox'); el.setAttribute('aria-expanded', 'false');
-const paint = (v) => { el.replaceChildren(); if (v) { const dot = mk('i'); dot.style.background = colorOf(col.k, v); el.append(dot, mk('span', null, shown(col.k, v))); el.title = v; } else { el.append(mk('span', 'none', '—')); el.title = ''; } el.dataset.val = v; };
+const paint = (v) => { el.replaceChildren(); if (v) { el.append(swatch(col.k, v), mk('span', null, shown(col.k, v))); el.title = v; } else { el.append(mk('span', 'none', '—')); el.title = ''; } el.dataset.val = v; };
 paint(col.opts.includes(val) ? val : '');
 el.addEventListener('click', () => openMenu(el, col, el.dataset.val, (v) => { if (v === el.dataset.val) return; paint(v); onCommit(v, el); }));
 }
@@ -143,7 +168,7 @@ return el;
 
 // ---- the table ----
 const cache = {}; // per tab: {key, tbody, rows: [{tr, text}]}
-const keyOf = (d) => d.data.map((r) => [r.row, r.num, r.bakugan, r.attribute, r.finish, r.notes, r.value, r.season].join('\u0001')).join('\u0002');
+const keyOf = (d) => d.data.map((r) => [r.row, r.num, r.bakugan, r.name, r.type, r.attribute, r.accent, r.diecast, r.finish, r.notes, r.value, r.season].join('\u0001')).join('\u0002');
 let ui = null, setAdding = () => {};
 const applyFilter = () => {
 if (!ui) return;
@@ -153,30 +178,31 @@ const d = dash.data(E.tab), t = tabOf(E.tab);
 ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.name}` : `${d.data.length} pieces in ${t.name}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
 };
 const buildBody = (t, d) => {
-const cols = COLS.filter((c) => !c.onlySeason || t.season);
+const cols = colsOf(t);
 const tb = mk('tbody'), rows = [];
 d.data.forEach((r) => {
 const tr = mk('tr'); tr.append(mk('td', 'n', r.num == null ? '' : String(r.num)));
 cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
-const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : (r[c.k] || '');
+const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
+if (c.bool) td.className = 'tick';
 td.append(field(c, v, (nv, f) => save(t, r.row, c.k, nv, f))); tr.append(td); });
-const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + r.bakugan);
+const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + nameOf(r));
 // Delete asks once: the × turns into "Delete" for a few seconds.
 let tm = 0;
 del.addEventListener('click', () => {
 if (del.classList.contains('armed')) { clearTimeout(tm); delRow(t, r, del, tr); return; }
 tb.querySelectorAll('.bk-ed-del.armed').forEach((b) => { b.classList.remove('armed'); b.textContent = '×'; });
-del.classList.add('armed'); del.textContent = 'Delete'; del.setAttribute('aria-label', 'Confirm delete ' + r.bakugan);
-clearTimeout(tm); tm = setTimeout(() => { del.classList.remove('armed'); del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + r.bakugan); }, 3500);
+del.classList.add('armed'); del.textContent = 'Delete'; del.setAttribute('aria-label', 'Confirm delete ' + nameOf(r));
+clearTimeout(tm); tm = setTimeout(() => { del.classList.remove('armed'); del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + nameOf(r)); }, 3500);
 });
 td.append(del); tr.append(td); tb.append(tr);
-rows.push({tr, text: [r.num, r.bakugan, r.attribute, r.finish, r.notes, r.season, ABBR[r.season]].join(' ').toLowerCase()});
+rows.push({tr, text: [r.num, nameOf(r), r.type, r.accent, r.diecast ? 'diecast' : '', r.attribute, r.finish, r.notes, r.season, ABBR[r.season]].join(' ').toLowerCase()});
 });
 return {tbody: tb, rows};
 };
 const headOf = (t) => {
-const cols = COLS.filter((c) => !c.onlySeason || t.season), hr = mk('tr');
-hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null, c.k === 'season' ? 'Szn' : c.label)), mk('th', 'x'));
+const cols = colsOf(t), hr = mk('tr');
+hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : c.bool ? 'tick' : null, c.k === 'season' ? 'Szn' : c.bool ? 'Die' : c.label)), mk('th', 'x'));
 const th = mk('thead'); th.append(hr); return th;
 };
 
@@ -211,10 +237,10 @@ let newTr = null;
 setAdding = (on) => {
 add.disabled = on;
 if (!on) { if (newTr) newTr.remove(); newTr = null; return; }
-const t = tabOf(E.tab), cols = COLS.filter((c) => !c.onlySeason || t.season);
-const tr = mk('tr', 'bk-ed-new'), vals = {bakugan: '', attribute: '', finish: '', notes: '', value: '', season: ''};
+const t = tabOf(E.tab), cols = colsOf(t);
+const tr = mk('tr', 'bk-ed-new'), vals = t.support ? {name: '', type: 'Trap', attribute: '', accent: '', diecast: 'FALSE', value: '', season: '', notes: ''} : {bakugan: '', attribute: '', finish: '', notes: '', value: '', season: ''};
 tr.append(mk('td', 'n', 'New'));
-cols.forEach((c) => { const td = mk('td', c.k === 'season' ? 'sea' : null), f = field(c, '', (v) => { vals[c.k] = v; }); if (!c.opts) f.addEventListener('input', () => { vals[c.k] = f.value; }); td.append(f); tr.append(td); });
+cols.forEach((c) => { const td = mk('td', c.k === 'season' ? 'sea' : c.bool ? 'tick' : null), f = field(c, c.opts ? vals[c.k] || '' : c.bool ? false : '', (v) => { vals[c.k] = v; }); if (!c.opts) f.addEventListener('input', () => { vals[c.k] = f.value; }); td.append(f); tr.append(td); });
 const td = mk('td', 'x'), ok = mk('button', 'bk-ed-save', 'Save'), no = mk('button', 'bk-ed-cancel', '×'); ok.type = no.type = 'button'; no.setAttribute('aria-label', 'Cancel');
 ok.addEventListener('click', () => addRow(t, vals, ok, tr)); no.addEventListener('click', () => setAdding(false));
 td.append(ok, no); tr.append(td);
@@ -241,11 +267,11 @@ const c = cache[t.id];
 if (ui.tab !== t.id || ui.tbl.querySelector('tbody') !== c.tbody) {
 const keepNew = ui.tab === t.id ? ui.tbl.querySelector('.bk-ed-new') : null;
 closeMenu();
-ui.tbl.replaceChildren(headOf(t), c.tbody);
+ui.tbl.replaceChildren(headOf(t), c.tbody); ui.tbl.classList.toggle('sup', !!t.support);
 if (keepNew) c.tbody.prepend(keepNew);
 ui.tab = t.id;
 }
-} else if (ui.tab !== t.id) { ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tab = t.id; }
+} else if (ui.tab !== t.id) { ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tbl.classList.toggle('sup', !!t.support); ui.tab = t.id; }
 applyFilter();
 },
 unmount: (el, st) => { clearInterval(st && st.tick); ui = null; }

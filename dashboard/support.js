@@ -403,6 +403,18 @@ d3.pack().size([W, H]).padding((d) => (d.depth === 0 ? 18 : 3))(root);
 // Trim the empty bands above and below the groups, leaving room for the labels on top.
 const y0 = d3.min(root.children, (c) => c.y - c.r) - 22, y1 = d3.max(root.children, (c) => c.y + c.r) + 26;
 root.each((d) => { d.y -= y0; }); box.style.height = Math.round(y1 - y0) + 'px';
+// Battle Suits (a small group) sit in the top-left corner, clear of the others, so their label has room.
+const bs = root.children.find((c) => c.data.key === 'Battle Suit');
+if (bs) { const others = root.children.filter((c) => c !== bs), x0 = Math.max(bs.r, 66) + 4; let nx = x0, ny = bs.r + 30;
+// Clear of the other circles, and its label clear of their circles and labels.
+const lw = ((box.querySelector('.bk-sglab[data-k="Battle Suit"]') || {}).offsetWidth || 120) / 2 + 6, lab = (x, y, r, w) => ({l: x - w, r: x + w, t: y - r - 16, b: y - r + 12});
+const olab = others.map((o) => lab(o.x, o.y, o.r, ((box.querySelector(`.bk-sglab[data-k="${CSS.escape(o.data.key)}"]`) || {}).offsetWidth || 120) / 2 + 6));
+const rc = (q, o) => { const cx = Math.max(q.l, Math.min(o.x, q.r)), cy = Math.max(q.t, Math.min(o.y, q.b)); return Math.hypot(o.x - cx, o.y - cy) < o.r + 4; };
+const hit = (x, y) => { const me = lab(x, y, bs.r, lw); return others.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + bs.r + 14 || rc(me, o)) || olab.some((q) => me.l < q.r && me.r > q.l && me.t < q.b && me.b > q.t); };
+for (let k = 0; k < 400 && hit(nx, ny); k++) { nx += 8; if (nx > W - x0) { nx = x0; ny += 8; } }
+// No room up top (narrow screens): it goes under everything instead, and the box grows to fit.
+if (hit(nx, ny) || ny > bs.r + 30 + 60) { const bottom = d3.max(others, (o) => o.y + o.r); nx = x0; ny = bottom + 34 + bs.r; box.style.height = Math.round(Math.max(parseFloat(box.style.height), ny + bs.r + 8)) + 'px'; }
+const dx = nx - bs.x, dy = ny - bs.y; bs.each((d) => { d.x += dx; d.y += dy; }); }
 const seen = new Set();
 // group rings and labels
 const rings = new Map([...box.querySelectorAll('.bk-sgring')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-sglab')].map((e) => [e.dataset.k, e]));
@@ -440,7 +452,7 @@ box.append(el); n = {el}; st.nodes.set(r.id, n);
 n.key = key; n.r = r;
 const d = 2 * lf.r, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 n.el.style.setProperty('--c', c); n.el.style.width = d.toFixed(1) + 'px'; n.el.style.height = d.toFixed(1) + 'px';
-n.el.style.transform = `translate(${(lf.x - lf.r).toFixed(1)}px,${(lf.y - lf.r).toFixed(1)}px)`;
+n.el.style.translate = `${(lf.x - lf.r).toFixed(1)}px ${(lf.y - lf.r).toFixed(1)}px`;
 n.el.style.setProperty('--dl', st.entering ? (Math.min(i++, 60) * 12) + 'ms' : '0ms');
 });
 st.nodes.forEach((n, id) => { if (!seen.has(id)) { n.el.remove(); st.nodes.delete(id); } });
@@ -467,8 +479,7 @@ row.addEventListener('pointerenter', () => hl(x.key)); row.addEventListener('poi
 return row;
 }));
 // How much of the whole collection the support pieces make up.
-const sm = dash.data('summary'), bv = sm.status === 'ok' && sm.data && sm.data[0] ? sm.data[0].value || 0 : 0, tv = sum(rs);
-share.textContent = bv + tv ? `${d3.format('.1%')(tv / (bv + tv))} of the collection's value, across ${rs.length} pieces.` : '';
+share.textContent = '';
 paint();
 }
 window.addEventListener('resize', () => { if (st.kind === 'support') draw(); });
