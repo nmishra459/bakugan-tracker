@@ -415,6 +415,10 @@ return st;
 update: (el, st) => {
 const d = dash.data('all');
 if (failed(el, d, 'The pieces could not load.')) return;
+// Nothing changed (same width, grouping and pieces): keep the layout as it is rather than working it out again.
+const fkey = [el.parentElement.clientWidth, st.mode, d.data.length, d3.sum(d.data, (r) => r.value || 0)].join('|');
+if (!el.parentElement.clientWidth || (st.fkey === fkey && !st.regroup && el.childElementCount)) return;
+st.fkey = fkey;
 // Wide screens: the round case on the left, a list of the groups beside it, so the card's width isn't wasted.
 // The case is a square sized to the round arrangement; on wide screens the group list sits right beside it
 // and the pair is centred, so there are no empty bands on either side.
@@ -700,6 +704,8 @@ if (!all.length) { el.textContent = '—'; return; }
 // Follows the search and filters at the top of Prices.
 const f = tierF, act = !!(f && f.active()), sig = act ? f.sig() : '';
 const rows = act ? all.filter(f.pass) : all;
+// Hidden (the Support side is showing): nothing to lay out; it is redrawn at its real width when it comes back.
+if (!el.clientWidth && st.dataKey) return;
 const W = el.clientWidth || 600, narrow = W < 560;
 const dataKey = W + '|' + all.map((r) => r.id + ':' + r.value).join(',');
 if (st.dataKey === dataKey && st.sig === sig && el.childElementCount) return;

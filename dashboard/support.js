@@ -46,6 +46,11 @@ const dc = r.diecast ? `<circle cx="84" cy="84" r="8" fill="#d9dee6" stroke="${I
 return `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}${b}${dc}</svg>`;
 };
 window.bkSupportArt = art;
+// Cascade: the first rows of a list or table pop in one after another (later ones arrive together), used whenever a
+// table or tier list comes into view through a switch. Only opacity and a small lift are animated, so it stays smooth.
+window.bkCascade = (host) => { if (!host || !motion) return; const kids = host.children, n = Math.min(kids.length, 30);
+for (let i = 0; i < n; i++) if (kids[i].style.getPropertyValue('--ci') !== String(i)) kids[i].style.setProperty('--ci', String(i));
+host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-cas'); clearTimeout(host._cas); host._cas = setTimeout(() => host.classList.remove('bk-cas'), 900); };
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
@@ -89,7 +94,9 @@ e.style.setProperty('display', d, 'important'); e.style.setProperty('position', 
 e.style.setProperty('left', (r.left - ib.left) + 'px', 'important'); e.style.setProperty('width', r.width + 'px', 'important'); e.style.setProperty('margin', '0', 'important'); e.style.setProperty('z-index', '3'); });
 inv.style.height = from + 'px'; inv.classList.add('bk-swapping');
 swapSide(s);
-const ins = [...inv.children].filter((e) => !e.classList.contains('bk-ihead') && !e.classList.contains('bk-ghost') && getComputedStyle(e).display !== 'none');
+const ins = [...inv.children].filter((e) => !e.classList.contains('bk-ihead') && !e.classList.contains('bk-ghost') && !e.hidden && (s === 'support' ? e.classList.contains('bk-sinv') : !e.classList.contains('bk-sinv')));
+const list = s === 'support' ? inv.querySelector('.bk-spv:not([hidden]) :is(.bk-stl, tbody)') : inv.querySelector('.bk-pv:not([hidden]) :is(.bk-tl, tbody)');
+window.bkCascade(list);
 ins.forEach((e) => e.classList.add('bk-in'));
 inv.style.height = ''; const to = inv.offsetHeight; inv.style.height = from + 'px'; void inv.offsetHeight;
 requestAnimationFrame(() => { inv.style.height = to + 'px'; ghosts.forEach((e) => e.style.setProperty('opacity', '0')); ins.forEach((e) => e.classList.remove('bk-in')); });
@@ -138,6 +145,7 @@ dash.draw('supSwarm', {
 mount: () => ({pos: new Map(), balls: new Map(), p: false}),
 update: (el, st) => {
 const allR = (rowsOf() || []).filter((r) => r.value != null && r.value > 0); if (!rowsOf()) return;
+if (!el.clientWidth && st.dataKey) return;
 el.classList.remove('dash-skeleton');
 if (!allR.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab and they spread out here.')); st.svg = null; return; }
 const rows = shown().filter((r) => r.value != null && r.value > 0), act = rows.length !== allR.length;
@@ -217,7 +225,8 @@ st.p = true;
 {
 const svb = inv ? [...inv.querySelectorAll('.bk-spvsw button')] : [], svs = inv ? [...inv.querySelectorAll('.bk-spv')] : [];
 const sview = (v, quiet) => { svb.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.spv === v))); svs.forEach((x) => { x.hidden = x.dataset.spv !== v; });
-if (!quiet) { try { localStorage.setItem('bk-spview', v); } catch (e) {} } dash.draw(v === 'tiers' ? 'supTiers' : 'supTable'); };
+if (!quiet) { try { localStorage.setItem('bk-spview', v); } catch (e) {} } dash.draw(v === 'tiers' ? 'supTiers' : 'supTable');
+if (!quiet) window.bkCascade(v === 'tiers' ? inv.querySelector('.bk-stl') : inv.querySelector('tbody[data-draw=supTable]')); };
 svb.forEach((b) => b.addEventListener('click', () => sview(b.dataset.spv)));
 try { if (localStorage.getItem('bk-spview') === 'table') sview('table', true); } catch (e) {}
 const TCOL = {A: '#ffa94d', B: '#ffd43b', C: '#8ce99a', D: '#74c0fc', F: '#b197fc'};
@@ -279,14 +288,16 @@ const cempty = (el) => el.replaceChildren(mk('p', 'bk-sempty', 'Nothing matches 
 // ---- Champions, Support side: the five most valuable of each type ----
 dash.draw('supChamps', (el) => {
 const rs0 = rowsOf(); if (!rs0) return;
-el.classList.remove('dash-skeleton');
+el.classList.remove('dash-skeleton'); if (motion) el.classList.add('bk-pop');
 const rs = rs0;
+// Cards cascade in left to right each time this view is shown, like the Bakugan champions.
+el.classList.toggle('bk-pop', motion);
 const TC = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
 const types = TYPES.filter((t) => rs.some((r) => r.type === t)).sort((a, b) => sum(rs.filter((r) => r.type === b)) - sum(rs.filter((r) => r.type === a)));
 if (!types.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add pieces to the Support tab of the sheet and they show up here.')); return; }
 el.replaceChildren(...types.map((t) => {
 const all = rs.filter((r) => r.type === t).sort(order), top = all.slice(0, 5), max = top[0].value || 1;
-const card = mk('article', 'bk-champ bk-schamp'); card.style.setProperty('--c', TC[t]);
+const card = mk('article', 'bk-champ bk-schamp'); card.style.setProperty('--c', TC[t]); card.style.setProperty('--d', (types.indexOf(t) * 90) + 'ms');
 const head = mk('header'), orb = mk('div', 'orb bk-sorb'); orb.style.setProperty('--oc', top[0].type === 'BakuNano' ? '#4a505c' : (AC[top[0].attribute] || '#8b96ab')); orb.innerHTML = art(top[0]);
 const info = mk('div'); info.append(mk('h3', null, PLURAL[t]));
 const tot = mk('div', 'tot'); const tb = mk('b', null, money(sum(all))); tot.append(tb, ' across ' + all.length + ' pieces'); info.append(tot);
@@ -308,7 +319,7 @@ const ssb = document.getElementById('bk-ssort');
 if (ssb) ssb.addEventListener('click', () => setTimeout(() => dash.draw('supShelf'), 0));
 dash.draw('supShelf', (el) => {
 const rs0 = rowsOf(); if (!rs0) return;
-el.classList.remove('dash-skeleton');
+el.classList.remove('dash-skeleton'); if (motion) el.classList.add('bk-pop');
 const rs = rs0.filter(cpass); if (rs0.length && !rs.length) { cempty(el); return; }
 const low = !!(ssb && ssb.classList.contains('low'));
 const list = rs.filter((r) => r.value != null).sort((a, b) => (low ? a.value - b.value : b.value - a.value) || a.name.localeCompare(b.name)).slice(0, 12);

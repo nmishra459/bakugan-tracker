@@ -1318,3 +1318,5 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-scell .bk-mut{color:var(--mut)}
 .bk-cvs{position:relative}
 .bk-tpv.ghost{display:block;position:absolute;left:0;right:0;top:0;pointer-events:none;animation:none;transition:opacity .3s ease}
+
+@media (prefers-reduced-motion:no-preference){.bk-cas>:nth-child(-n+30){animation:bkpop .3s ease-out backwards;animation-delay:calc(var(--ci,0) * 18ms)}}
