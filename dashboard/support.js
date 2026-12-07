@@ -6,6 +6,25 @@ const INK = '#1b100b';
 const AC = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a'};
 const METAL = {Copper: ['#9c5a2c', '#f0b48a', '#b0703f'], Gold: ['#a8851a', '#ffe28a', '#c9a227'], Silver: ['#8d97a3', '#f4f6f9', '#a9b3bf']};
 const TYPES = ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'];
+// A row of toggle chips: several at once, All clears them. Returns the live set of picks.
+const multi = (btns, key, onchange) => { const set = new Set();
+btns.forEach((b) => b.addEventListener('click', () => { const v = b.dataset[key]; if (!v) set.clear(); else if (set.has(v)) set.delete(v); else set.add(v);
+btns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset[key] ? set.has(x.dataset[key]) : !set.size))); onchange(); }));
+return set; };
+// Accent symbol: a faceted hex nut in the metal's own three tones, lit from the top left.
+const metalIcon = (m) => { const [dk, lt, md] = METAL[m] || METAL.Silver, P = (a, r) => [12 + r * Math.cos(a), 12 + r * Math.sin(a)];
+const ang = [0, 1, 2, 3, 4, 5].map((k) => (k * 60 - 90) * Math.PI / 180), o = ang.map((a) => P(a, 10.5)), n = ang.map((a) => P(a, 5.6));
+const tone = [lt, md, dk, dk, md, lt], f = (pts) => pts.map((q) => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' ');
+let svg = '<svg viewBox="0 0 24 24" aria-hidden="true">';
+for (let k = 0; k < 6; k++) { const j = (k + 1) % 6; svg += `<polygon points="${f([o[k], o[j], n[j], n[k]])}" fill="${tone[k]}"/>`; }
+svg += `<polygon points="${f(n)}" fill="${md}"/><polygon points="${f([n[5], n[0], n[1], P(0, 0)])}" fill="${lt}" opacity=".55"/><circle cx="12" cy="12" r="2.1" fill="${dk}"/></svg>`;
+return svg; };
+window.bkMetalIcon = metalIcon;
+document.querySelectorAll('.bk-msw[data-m]').forEach((i) => { i.innerHTML = metalIcon(i.dataset.m); });
+// Attribute chips outside the Bakugan filters borrow the Bakugan chips' ball icons.
+const paintIcons = (root) => root && root.querySelectorAll('.bk-af .bk-aico[data-icon]').forEach((di) => { if (di.__p) return; const src = document.querySelector(`#all-pieces .bk-stick .bk-af[data-attr="${di.dataset.icon}"] .bk-aico`);
+if (src && src.getAttribute('style')) { di.setAttribute('style', src.getAttribute('style')); di.__p = true; } else di.style.background = AC[di.dataset.icon]; });
+
 const PLURAL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
 const SEAS = ['New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const money = d3.format('$,.0f'), int = d3.format(',');
@@ -64,7 +83,7 @@ try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('suppor
 const q = document.getElementById('bk-supq'), tchips = inv ? [...inv.querySelectorAll('[data-stype]')] : [];
 const tpick = new Set();
 // Attributes work like the Bakugan side's: several at once, All clears them. The chips borrow the Bakugan chips' ball icons.
-const achips = inv ? [...inv.querySelectorAll('[data-sattr]')] : [], apick = new Set();
+const achips = inv ? [...inv.querySelectorAll('[data-sattr]')] : [], apick = new Set(), mpick = multi(inv ? [...inv.querySelectorAll('[data-sacc]')] : [], 'sacc', () => { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); });
 const paintA = () => achips.forEach((b) => { const a = b.dataset.sattr; if (!a || b.__painted) return; const src = document.querySelector(`#all-pieces .bk-stick .bk-af[data-attr="${a}"]`), si = src && src.querySelector('.bk-aico'), di = b.querySelector('.bk-aico');
 if (src && src.style.getPropertyValue('--c')) { b.style.setProperty('--c', src.style.getPropertyValue('--c')); b.__painted = true; } else b.style.setProperty('--c', AC[a]);
 if (si && di && si.getAttribute('style')) di.setAttribute('style', si.getAttribute('style')); else if (di) di.style.background = AC[a]; });
@@ -73,7 +92,7 @@ achips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sattr ? ap
 tchips.forEach((b) => b.addEventListener('click', () => { const t = b.dataset.stype; if (!t) tpick.clear(); else if (tpick.has(t)) tpick.delete(t); else tpick.add(t); tchips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.stype ? tpick.has(x.dataset.stype) : !tpick.size))); dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); }));
 if (q) q.addEventListener('input', () => { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); });
 const shown = () => { const rs = rowsOf() || []; const s = (q && q.value || '').trim().toLowerCase();
-paintA(); return rs.filter((r) => (!tpick.size || tpick.has(r.type)) && (!apick.size || apick.has(r.attribute)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
+paintA(); return rs.filter((r) => (!tpick.size || tpick.has(r.type)) && (!apick.size || apick.has(r.attribute)) && (!mpick.size || mpick.has(r.accent)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
 let sortK = 'value', sortD = -1;
 const ths = inv ? [...inv.querySelectorAll('.bk-stable th[data-sk]')] : [];
 ths.forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sk; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'value' ? -1 : 1; } dash.draw('supTable'); }));
@@ -224,10 +243,22 @@ try { const dl = await runtime.use('downloads'); if (dl) await dl.save({filename
 }, true);
 
 
+
+// ---- Champions, Support side: search plus type, attribute and accent filters, shared by By type and Overall ----
+const csec = document.getElementById('attribute-champions'), cq = document.getElementById('bk-csq');
+const cdraw = () => { paintIcons(csec); dash.draw('supChamps'); dash.draw('supShelf'); };
+const ctype = multi(csec ? [...csec.querySelectorAll('[data-ctype]')] : [], 'ctype', cdraw), cattr = multi(csec ? [...csec.querySelectorAll('[data-cattr]')] : [], 'cattr', cdraw), cacc = multi(csec ? [...csec.querySelectorAll('[data-cacc]')] : [], 'cacc', cdraw);
+if (cq) cq.addEventListener('input', cdraw);
+const cpass = (r) => { const q = (cq && cq.value || '').trim().toLowerCase();
+return (!ctype.size || ctype.has(r.type)) && (!cattr.size || cattr.has(r.attribute)) && (!cacc.size || cacc.has(r.accent)) && (!q || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(q)); };
+const cfw = csec && csec.querySelector('.bk-cfw');
+if (cfw) new MutationObserver(() => { const on = csec.classList.contains('sup-on'); cfw.setAttribute('aria-hidden', String(!on)); cfw.inert = !on; if (on) paintIcons(csec); }).observe(csec, {attributes: true, attributeFilter: ['class']});
+const cempty = (el) => el.replaceChildren(mk('p', 'bk-sempty', 'Nothing matches these filters.'));
 // ---- Champions, Support side: the five most valuable of each type ----
 dash.draw('supChamps', (el) => {
-const rs = rowsOf(); if (!rs) return;
+const rs0 = rowsOf(); if (!rs0) return;
 el.classList.remove('dash-skeleton');
+const rs = rs0.filter(cpass); if (rs0.length && !rs.length) { cempty(el); return; }
 const TC = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
 const types = TYPES.filter((t) => rs.some((r) => r.type === t)).sort((a, b) => sum(rs.filter((r) => r.type === b)) - sum(rs.filter((r) => r.type === a)));
 if (!types.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add pieces to the Support tab of the sheet and they show up here.')); return; }
@@ -254,8 +285,9 @@ card.append(head, ol); return card;
 const ssb = document.getElementById('bk-ssort');
 if (ssb) ssb.addEventListener('click', () => setTimeout(() => dash.draw('supShelf'), 0));
 dash.draw('supShelf', (el) => {
-const rs = rowsOf(); if (!rs) return;
+const rs0 = rowsOf(); if (!rs0) return;
 el.classList.remove('dash-skeleton');
+const rs = rs0.filter(cpass); if (rs0.length && !rs.length) { cempty(el); return; }
 const low = !!(ssb && ssb.classList.contains('low'));
 const list = rs.filter((r) => r.value != null).sort((a, b) => (low ? a.value - b.value : b.value - a.value) || a.name.localeCompare(b.name)).slice(0, 12);
 if (!list.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab of the sheet and the priciest show up here.')); return; }
@@ -289,9 +321,18 @@ const dcase = sec.querySelector('.bk-dcase'), stack = sec.querySelector('.bk-dst
 const scase = document.createElement('div'); scase.className = 'bk-dcase bk-scase'; scase.setAttribute('aria-hidden', 'true');
 scase.innerHTML = '<div class="bk-sfig" role="img" aria-label="Support pieces as bubbles, sized by value"><div class="bk-sbox"></div></div><aside class="bk-dside bk-sside"><div class="bk-attr"><div class="bk-donut"><svg viewBox="0 0 240 240"><g transform="translate(120,120)"></g></svg><div class="bk-dc"><div class="v"></div><div class="l"></div></div></div><div class="bk-rows"></div></div><p class="bk-sshare"></p></aside>';
 stack.append(scase); scase.inert = true;
-const st = {kind: 'bakugan', mode: 'type', apick: null, focus: null, hover: null, nodes: new Map(), drawn: false};
+const st = {kind: 'bakugan', mode: 'type', apick: null, mpick: null, focus: null, hover: null, nodes: new Map(), drawn: false};
 const box = scase.querySelector('.bk-sbox'), g = d3.select(scase).select('.bk-donut g'), cv = scase.querySelector('.bk-dc .v'), cl = scase.querySelector('.bk-dc .l'), rowsEl = scase.querySelector('.bk-rows'), share = scase.querySelector('.bk-sshare');
 const tip = document.createElement('div'); tip.className = 'bk-stip'; tip.hidden = true; scase.querySelector('.bk-sfig').append(tip);
+// One hover handler for every bubble: the tip follows whichever bubble is under the pointer.
+let hov = null;
+const setHov = (el) => { if (el === hov) return; if (hov) hov.classList.remove('hov'); hov = el;
+if (!el) { tip.hidden = true; return; }
+el.classList.add('hov'); const r = el.__r; tip.textContent = ''; const b = document.createElement('b'); b.textContent = r.name;
+tip.append(b, document.createTextNode(' ' + [r.type, r.attribute, r.accent].filter(Boolean).join(' · ') + (r.value == null ? '' : ' · ' + money(r.value))));
+const bb = el.getBoundingClientRect(), pb = tip.parentElement.getBoundingClientRect(); tip.style.transform = `translate(${(bb.left - pb.left + bb.width / 2).toFixed(0)}px,${(bb.top - pb.top).toFixed(0)}px)`; tip.hidden = false; };
+box.addEventListener('pointermove', (ev) => setHov(ev.target.closest && ev.target.closest('.bk-sbub')));
+box.addEventListener('pointerleave', () => setHov(null));
 const setKind = (k, quiet) => {
 const from = stack.offsetHeight;
 st.kind = k; kind.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
@@ -309,6 +350,11 @@ const achips = document.createElement('div'); achips.className = 'bk-sch bk-ach 
 scase.querySelector('.bk-sside').prepend(achips);
 const buildChips = (rs) => {
 const sig = rs.map((r) => r.attribute + ':' + r.value).join(','); if (achips.__sig === sig) return; achips.__sig = sig;
+const mchips = ['Gold', 'Silver', 'Copper'].filter((m) => rs.some((r) => r.accent === m)).map((m) => {
+const t = sum(rs.filter((r) => r.accent === m)), b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc bk-smc'; b.dataset.m = m; b.style.setProperty('--c', METAL_C[m]); b.style.setProperty('--sw', METAL_C[m]);
+b.title = m + ' accent'; b.setAttribute('aria-label', m + ' accent, ' + money(t)); const sw = mk('i', 'bk-msw'); sw.innerHTML = window.bkMetalIcon ? window.bkMetalIcon(m) : ''; b.append(sw, mk('span', null, money(t)));
+b.addEventListener('click', () => { st.mpick = st.mpick === m ? null : m; paint(); });
+return b; });
 achips.replaceChildren(...['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => rs.some((r) => r.attribute === a)).map((a) => {
 const t = sum(rs.filter((r) => r.attribute === a)), b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.dataset.a = a; b.style.setProperty('--c', AC[a]);
 b.title = a; b.setAttribute('aria-label', a + ', ' + money(t));
@@ -316,16 +362,17 @@ const v = document.createElement('span'); v.textContent = money(t);
 b.append(window.bkAttrIcon ? window.bkAttrIcon(a, 15) : document.createElement('i'), v);
 b.addEventListener('click', () => { st.apick = st.apick === a ? null : a; paint(); });
 return b;
-}));
+}), ...mchips);
 };
 const show = (key) => {
-const gs = st.groups || [], gg = key && gs.find((x) => x.key === key), a = st.apick;
-const rs = (gg ? gg.rs : gs.flatMap((x) => x.rs)).filter((r) => !a || r.attribute === a);
-cv.textContent = money(sum(rs)); cl.textContent = gg || a ? [a, gg && gg.name].filter(Boolean).join(' ') + ' · ' + rs.length : 'support value'; cl.style.color = gg ? gg.color : a ? AC[a] : '';
+const gs = st.groups || [], gg = key && gs.find((x) => x.key === key), a = st.apick, m = st.mpick;
+const rs = (gg ? gg.rs : gs.flatMap((x) => x.rs)).filter((r) => (!a || r.attribute === a) && (!m || r.accent === m));
+cv.textContent = money(sum(rs)); cl.textContent = gg || a || m ? [m, a, gg && gg.name].filter(Boolean).join(' ') + ' · ' + rs.length : 'support value'; cl.style.color = gg ? gg.color : a ? AC[a] : m ? METAL_C[m] : '';
 };
 const paint = () => {
 const on = st.hover || st.focus;
-st.nodes.forEach((n, id) => n.el.classList.toggle('dim', (!!on && n.key !== on) || (!!st.apick && n.r.attribute !== st.apick)));
+st.nodes.forEach((n, id) => n.el.classList.toggle('dim', (!!on && n.key !== on) || (!!st.apick && n.r.attribute !== st.apick) || (!!st.mpick && n.r.accent !== st.mpick)));
+achips.querySelectorAll('.bk-smc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === st.mpick)));
 achips.querySelectorAll('.bk-sc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.a === st.apick)));
 box.querySelectorAll('.bk-sgring').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
 box.querySelectorAll('.bk-sglab').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
@@ -381,15 +428,14 @@ if (!n) {
 const el = document.createElement('button'); el.type = 'button'; el.className = 'bk-sbub' + (st.entering && motion ? ' enter' : '');
 el.innerHTML = art(r); el.setAttribute('aria-label', r.name + ', ' + (r.value == null ? 'no value' : money(r.value)));
 el.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
-el.addEventListener('pointerenter', () => { tip.hidden = false; tip.textContent = ''; const b = document.createElement('b'); b.textContent = r.name; tip.append(b, document.createTextNode(' ' + [r.type, r.attribute, r.accent].filter(Boolean).join(' · ') + (r.value == null ? '' : ' · ' + money(r.value)))); const bb = el.getBoundingClientRect(), pb = box.getBoundingClientRect(); tip.style.transform = `translate(${(bb.left - pb.left + bb.width / 2).toFixed(0)}px,${(bb.top - pb.top).toFixed(0)}px)`; });
-el.addEventListener('pointerleave', () => { tip.hidden = true; });
+el.__r = r;
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
 n.key = key; n.r = r;
 const d = 2 * lf.r, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 n.el.style.setProperty('--c', c); n.el.style.width = d.toFixed(1) + 'px'; n.el.style.height = d.toFixed(1) + 'px';
 n.el.style.transform = `translate(${(lf.x - lf.r).toFixed(1)}px,${(lf.y - lf.r).toFixed(1)}px)`;
-n.el.style.setProperty('--dl', (Math.min(i++, 60) * 12) + 'ms');
+n.el.style.setProperty('--dl', st.entering ? (Math.min(i++, 60) * 12) + 'ms' : '0ms');
 });
 st.nodes.forEach((n, id) => { if (!seen.has(id)) { n.el.remove(); st.nodes.delete(id); } });
 if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.bk-sbub.enter').forEach((e) => e.classList.remove('enter')))); }
