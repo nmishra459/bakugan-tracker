@@ -30,7 +30,7 @@ const rowsOf = () => { const d = dash.data('support'); return d && d.status === 
 const about = (r) => [r.attribute, r.accent, r.diecast ? 'Diecast' : '', r.season].filter(Boolean).join(', ');
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const token = (r) => {
-const t = mk('div', 'bk-stok'); t.title = r.name + (about(r) ? ' (' + about(r) + ')' : '');
+const t = mk('button', 'bk-stok'); t.type = 'button'; t.title = r.name + (about(r) ? ' (' + about(r) + ')' : ''); t.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
 const a = mk('div', 'bk-stok-art'); a.innerHTML = art(r);
 t.append(a, mk('span', 'n', r.name), mk('span', 'p', r.value == null ? '' : money(r.value)));
 return t;
@@ -83,7 +83,7 @@ if (!rowsOf()) return;
 const rs = shown().sort((a, b) => { const x = a[sortK], y = b[sortK]; const c = sortK === 'value' ? (x || 0) - (y || 0) : String(x || '').localeCompare(String(y || '')); return c * sortD || a.name.localeCompare(b.name); });
 ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.sk === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'));
 el.replaceChildren(...rs.map((r) => {
-const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'), ic = mk('i', 'bk-sico'); ic.innerHTML = art(r);
+const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)), ic = mk('i', 'bk-sico'); ic.innerHTML = art(r);
 w.append(ic, mk('span', 'bk-snm', r.name)); if (r.diecast) w.append(mk('small', 'bk-sdc', 'Diecast')); nm.append(w);
 tr.append(nm, mk('td', null, r.type), mk('td', null, [r.attribute, r.accent].filter(Boolean).join(' · ')), mk('td', 'num', r.value == null ? '' : money(r.value)));
 return tr;

@@ -31,7 +31,7 @@ dash.loader('support', {description: 'Reads the Support tab: one row per Trap, B
 fn: ({answer}) => {
 const v = (answer && (answer.values || (answer.content && answer.content.values))) || [];
 const t = (x) => String(x == null ? '' : x).trim(), num = (x) => { if (t(x) === '') return null; const n = Number(t(x).replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : null; };
-const rows = v.slice(1).map((r, i) => [r, i + 2]).filter(([r]) => r && t(r[1])).map(([r, row]) => ({id: 's' + row, row, num: num(r[0]), name: t(r[1]), type: t(r[2]),
+const rows = v.slice(1).map((r, i) => [r, i + 2]).filter(([r]) => r && t(r[1])).map(([r, row]) => ({id: 'sup-' + row, row, num: num(r[0]), name: t(r[1]), type: t(r[2]),
 season: t(r[3]), attribute: t(r[4]), accent: t(r[5]), diecast: /^(true|yes|y|1|x)$/i.test(t(r[6])), value: num(r[7]), notes: t(r[8])}));
 return {columns: ['id', 'row', 'num', 'name', 'type', 'season', 'attribute', 'accent', 'diecast', 'value', 'notes'], rows};
 }});

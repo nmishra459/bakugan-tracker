@@ -1182,3 +1182,11 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-rsup b{font-weight:500;color:var(--mut);margin-right:6px}
 .bk-rsup span+span{border-left:1px solid var(--line);padding-left:16px}
 .bk-ihead{justify-content:flex-start!important}
+
+.bk-stok{font:inherit;color:inherit;border:0;cursor:pointer;transition:background .15s}
+.bk-stok:hover{background:color-mix(in srgb,var(--fg,#e8edf6) 9%,transparent)}
+.bk-stok:focus-visible{outline:2px solid var(--fg,#e8edf6);outline-offset:2px}
+.bk-srow{cursor:pointer}
+.bk-tc-sart{width:168px;height:168px;display:grid;place-items:center}
+.bk-tc-sart svg{width:150px;height:150px;display:block}
+.bk-tc-sup .bk-tc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}

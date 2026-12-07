@@ -176,6 +176,9 @@ const b = cssBall(r); const o = mk('div', 'bk-orbx'); o.style.width = o.style.he
 const ball = mk('div', ('bk-ballc ' + b.cls).trim()); ball.style.setProperty('--c', b.c); ball.style.background = ballBg(r); o.append(ball); return o;
 };
 const rowById = (id) => { const d = dash.data('all'); return d.status === 'ok' ? d.data.find((r) => r.id === id) : null; };
+const supList = () => { const d = dash.data('support'); return d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
+const supById = (id) => (/^sup-/.test(String(id)) ? supList().find((r) => r.id === id) : null);
+const supOrder = () => supList().slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name) || String(a.id).localeCompare(String(b.id)));
 const factById = (id) => { const f = dash.data('facts'); return f.status === 'ok' && f.data ? f.data.find((x) => x.id === id) : null; };
 const subline = (r) => [r.attribute || 'No attribute', r.finish, r.notes].filter(Boolean).join(' · ');
 
@@ -188,6 +191,51 @@ dash.draw('brawl');
 document.querySelectorAll('#brawl').forEach((s) => s.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'}));
 };
 
+// A support piece's card: the same card, with the piece's shape in place of the ball and the details support pieces have.
+const SUP_C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a'};
+const SUP_PL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
+const supCard = (el, st, r) => {
+el.classList.add('open');
+const back = mk('div', 'bk-cv-back'); back.addEventListener('click', st.close);
+const slide = st.dir && motion ? (st.dir > 0 ? ' from-r' : ' from-l') : ''; st.dir = 0;
+const card = mk('article', 'bk-tc bk-tc-sup' + (st.fresh && motion ? ' fresh' : '') + slide);
+card.style.setProperty('--c', r.type === 'BakuNano' ? '#8b96ab' : (SUP_C[r.attribute] || '#8b96ab'));
+card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', r.name);
+const x = mk('button', 'bk-tc-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', st.close);
+const top = mk('div', 'bk-tc-top'); top.append(mk('span', 'bk-tc-attr', r.type === 'BakuNano' ? 'BakuNano' : (r.attribute || 'No attribute')));
+const stage = mk('div', 'bk-tc-stage'); const art = mk('div', 'bk-tc-sart'); art.innerHTML = window.bkSupportArt ? window.bkSupportArt(r) : ''; stage.append(art);
+const navBtn = (cls, label, k, glyph) => { const b = mk('button', 'bk-tc-nav ' + cls); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = glyph; b.addEventListener('click', (e) => { e.stopPropagation(); st.focusNav = cls; st.step(k); }); return b; };
+const prev = navBtn('prev', 'Previous piece', -1, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>');
+const next = navBtn('next', 'Next piece', 1, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>');
+stage.append(prev, next);
+const nm = mk('h3', 'bk-tc-name', r.name);
+nm.append(mk('span', 'bk-tc-season', [r.type, r.season].filter(Boolean).join(' · ')));
+const sub = mk('div', 'bk-tc-sub', [r.accent ? r.accent + ' accent' : '', r.diecast ? 'Diecast' : '', r.notes].filter(Boolean).join(' · ') || 'Standard');
+const hero = mk('div', 'bk-tc-val', r.value == null ? '—' : money(r.value));
+const all = supList(), same = all.filter((p) => p.type === r.type), ord = supOrder();
+const stats = mk('div', 'bk-tc-stats');
+const stat = (label, v) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('span', 'l', label), mk('b', 'v', v)); stats.append(s); };
+if (r.value != null) { const rank = 1 + same.filter((p) => (p.value ?? -1) > r.value).length; stat('Rank in ' + (SUP_PL[r.type] || r.type), '#' + rank + ' of ' + same.length); }
+stat('Copies', String(all.filter((p) => p.name.toLowerCase() === r.name.toLowerCase()).length));
+const q = ['Bakugan', r.name, r.type === 'Battle Gear' || r.type === 'Trap' ? '' : r.type, r.accent].filter(Boolean).join(' ');
+const price = mk('a', 'bk-tc-price', 'Check sold prices on eBay ↗');
+price.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '&LH_Sold=1&LH_Complete=1'; price.target = '_blank'; price.rel = 'noopener noreferrer';
+const save = mk('button', 'bk-tc-price bk-tc-save', 'Save as image'); save.type = 'button';
+save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.name, save); });
+const links = mk('div', 'bk-tc-links'); links.append(price, save);
+card.append(x, top, stage, nm, sub, hero, stats, links);
+let sx = null, sy = null;
+card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; });
+card.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) st.step(dx < 0 ? 1 : -1); });
+el.replaceChildren(back, card);
+const host = el.parentElement; const hr = host.getBoundingClientRect(), ch = card.offsetHeight || 460;
+const want = (st.y != null ? st.y - hr.top : (window.innerHeight / 2) - hr.top) - ch / 2;
+card.style.top = Math.max(16, Math.min(want, host.scrollHeight - ch - 16)) + 'px';
+if (st.fresh) { st.fresh = false; requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
+else if (st.focusNav) { (st.focusNav === 'next' ? next : prev).focus({preventScroll: true}); st.focusNav = null; }
+void ord;
+};
+
 // Piece card: opens over the page wherever a piece is tapped.
 dash.draw('cardview', {
 mount: (el) => {
@@ -196,7 +244,7 @@ const close = () => { st.id = null; dash.draw('cardview'); };
 window.addEventListener('bk:open', (ev) => { st.id = ev.detail.id; st.y = ev.detail.y; st.fresh = true; dash.draw('cardview'); }, {signal: st.ac.signal});
 // Step through every piece, priciest first, without closing the card: arrows, arrow keys or a swipe.
 const order = () => { const d = dash.data('all'); return d.status === 'ok' ? d.data.filter((r) => r.value != null).sort((a, b) => b.value - a.value || a.bakugan.localeCompare(b.bakugan) || String(a.id).localeCompare(String(b.id))) : []; };
-st.step = (k) => { const list = order(); if (!list.length || !st.id) return; const i = list.findIndex((r) => r.id === st.id); const n = list[(Math.max(0, i) + k + list.length) % list.length]; st.id = n.id; st.dir = k; dash.draw('cardview'); };
+st.step = (k) => { const list = supById(st.id) ? supOrder() : order(); if (!list.length || !st.id) return; const i = list.findIndex((r) => r.id === st.id); const n = list[(Math.max(0, i) + k + list.length) % list.length]; st.id = n.id; st.dir = k; dash.draw('cardview'); };
 window.addEventListener('keydown', (ev) => {
 if (!st.id) return;
 if (ev.key === 'Escape') close();
@@ -205,6 +253,8 @@ else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(
 st.close = close; return st;
 },
 update: (el, st) => {
+const sp = st.id ? supById(st.id) : null;
+if (sp) { supCard(el, st, sp); return; }
 const r = st.id ? rowById(st.id) : null;
 el.classList.toggle('open', !!r);
 if (!r) { el.replaceChildren(); return; }
