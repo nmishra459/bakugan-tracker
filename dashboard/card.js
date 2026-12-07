@@ -215,15 +215,33 @@ const hero = mk('div', 'bk-tc-val', r.value == null ? '—' : money(r.value));
 const all = supList(), same = all.filter((p) => p.type === r.type), ord = supOrder();
 const stats = mk('div', 'bk-tc-stats');
 const stat = (label, v) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('span', 'l', label), mk('b', 'v', v)); stats.append(s); };
-if (r.value != null) { const rank = 1 + same.filter((p) => (p.value ?? -1) > r.value).length; stat('Rank in ' + (SUP_PL[r.type] || r.type), '#' + rank + ' of ' + same.length); }
-stat('Copies', String(all.filter((p) => p.name.toLowerCase() === r.name.toLowerCase()).length));
+// Rank and Beats among all support pieces, like a Bakugan card; copies of this exact piece.
+const copies = all.filter((p) => p.name.toLowerCase() === r.name.toLowerCase());
+if (r.value != null) { stat('Rank', '#' + (1 + all.filter((p) => (p.value ?? -1) > r.value).length)); stat('Beats', pct(all.length > 1 ? all.filter((p) => p.value != null && p.value < r.value).length / (all.length - 1) : 0)); }
+stat('Copies', String(copies.length));
+// Coverage, as on a Bakugan card: which attributes (or, for BakuNano, which accents) of this piece you own.
+const vers = mk('div', 'bk-tc-vers'), dots = mk('div', 'bk-tc-dots bk-tc-sdots');
+const nano = r.type === 'BakuNano', opts = nano ? ['Copper', 'Gold', 'Silver'] : ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+vers.append(mk('span', 'l', nano ? 'Accent coverage' : 'Attribute coverage'));
+opts.forEach((o) => { const has = copies.some((p) => (nano ? p.accent : p.attribute) === o); const d = mk('i', has ? 'on' : '');
+d.innerHTML = window.bkSupportArt ? window.bkSupportArt({...r, attribute: nano ? r.attribute : o, accent: nano ? o : r.accent, diecast: false}) : '';
+d.title = o + (has ? ' — owned' : ' — missing'); dots.append(d); });
+vers.append(dots);
+// Every piece of this type, priciest first; tap one to flip the card to it.
+const typeEl = mk('div', 'bk-tc-mold'), lab = mk('span', 'l', 'All ' + same.length + ' ' + (SUP_PL[r.type] || r.type)), strip = mk('div', 'bk-tc-sib bk-tc-ssib');
+same.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name)).slice(0, 40).forEach((p) => {
+const b = mk('button', p.id === r.id ? 'on' : ''); b.type = 'button'; b.innerHTML = window.bkSupportArt ? window.bkSupportArt(p) : '';
+b.title = [p.name, p.attribute, p.accent, p.value == null ? null : money(p.value)].filter(Boolean).join(' · '); b.setAttribute('aria-label', b.title);
+if (p.id !== r.id) b.addEventListener('click', (e) => { e.stopPropagation(); st.id = p.id; dash.draw('cardview'); });
+strip.append(b); });
+typeEl.append(lab, strip);
 const q = ['Bakugan', r.name, r.type === 'Battle Gear' || r.type === 'Trap' ? '' : r.type, r.accent].filter(Boolean).join(' ');
 const price = mk('a', 'bk-tc-price', 'Check sold prices on eBay ↗');
 price.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '&LH_Sold=1&LH_Complete=1'; price.target = '_blank'; price.rel = 'noopener noreferrer';
 const save = mk('button', 'bk-tc-price bk-tc-save', 'Save as image'); save.type = 'button';
 save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.name, save); });
 const links = mk('div', 'bk-tc-links'); links.append(price, save);
-card.append(x, top, stage, nm, sub, hero, stats, links);
+card.append(x, top, stage, nm, sub, hero, stats, vers, ...(same.length > 1 ? [typeEl] : []), links);
 let sx = null, sy = null;
 card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; });
 card.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) st.step(dx < 0 ? 1 : -1); });

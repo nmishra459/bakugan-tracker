@@ -1187,6 +1187,14 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-stok:hover{background:color-mix(in srgb,var(--fg,#e8edf6) 9%,transparent)}
 .bk-stok:focus-visible{outline:2px solid var(--fg,#e8edf6);outline-offset:2px}
 .bk-srow{cursor:pointer}
-.bk-tc-sart{width:168px;height:168px;display:grid;place-items:center}
-.bk-tc-sart svg{width:150px;height:150px;display:block}
-.bk-tc-sup .bk-tc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bk-tc-sart{display:grid;place-items:center}
+.bk-tc-sart svg{display:block}
+/* Support card: the shape sits on a flat disc the size of a ball, so it fills the stage like one. */
+.bk-tc-sart{width:170px;height:170px;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,var(--raise,#0f1626));border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.bk-tc-sart svg{width:124px;height:124px}
+.bk-tc-sdots i{display:grid;place-items:center;background:none!important;border-radius:6px;box-shadow:none!important}
+.bk-tc-sdots i svg{width:24px;height:24px;display:block}
+.bk-tc-ssib button{width:26px;height:26px;padding:0;border:0;background:none;cursor:pointer;opacity:.6;transition:opacity .2s,transform .2s;display:grid;place-items:center}
+.bk-tc-ssib button svg{width:24px;height:24px;display:block}
+.bk-tc-ssib button:hover{opacity:1;transform:scale(1.15)}
+.bk-tc-ssib button.on{opacity:1}
