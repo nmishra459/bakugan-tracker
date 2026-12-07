@@ -872,8 +872,12 @@
 .bk-cvsort .bk-ssort{margin-left:0}
 .bk-cvs{transition:height .45s cubic-bezier(.2,.7,.2,1)}
 .bk-cvs.anim{overflow:hidden}
-.bk-tpv:not(.on){display:none}
-.bk-tpv.on{animation:bkfadein .35s ease both}
+.bk-cvs{display:grid}
+.bk-tpv{grid-area:1/1;min-width:0;transition:opacity .3s ease,visibility 0s}
+/* Bakugan and Support views of the same kind share one cell, so the card keeps the taller one's height and never
+   resizes when you switch between them; views of the other kind are out of the way entirely. */
+.bk-tpv:not(.on){visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
+.bk-tpv:not(.on):not(.pair){display:none}
 @keyframes bkfadein{from{opacity:0}}
 @media (max-width:600px){.bk-chead .bk-fmode{width:auto;flex:1}}
 @media (prefers-reduced-motion:reduce){.bk-cvs{transition:none}.bk-tpv.on{animation:none}}
@@ -1281,8 +1285,8 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-msw{display:inline-block;width:18px;height:18px;flex:none}.bk-msw svg{display:block;width:100%;height:100%}
 #all-pieces .bk-af[data-sacc]:not([data-sacc=""]),#attribute-champions .bk-af:is([data-cacc],[data-cattr]):not([data-cacc=""]):not([data-cattr=""]){width:38px;padding:0;justify-content:center}
 .bk-af:is([data-sacc],[data-cacc],[data-cattr],[data-ctype])[data-sacc=""],.bk-af[data-cacc=""],.bk-af[data-cattr=""],.bk-af[data-ctype=""]{padding-left:12px}
-.bk-cfw{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
-#attribute-champions.sup-on.cv-shelf .bk-cfw{grid-template-rows:1fr;opacity:1;visibility:visible;transition:opacity .3s}
+.bk-cfw{display:block}
+
 .bk-cfwi{min-height:0;overflow:hidden}
 .bk-ctools{margin:0 0 18px}
 
@@ -1317,6 +1321,6 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-scell .bk-msw{margin-left:4px}
 .bk-scell .bk-mut{color:var(--mut)}
 .bk-cvs{position:relative}
-.bk-tpv.ghost{display:block;position:absolute;left:0;right:0;top:0;pointer-events:none;animation:none;transition:opacity .3s ease}
+
 
 @media (prefers-reduced-motion:no-preference){.bk-cas>:nth-child(-n+30){animation:bkpop .3s ease-out backwards}.bk-cas>:nth-child(1){animation-delay:0ms}.bk-cas>:nth-child(2){animation-delay:18ms}.bk-cas>:nth-child(3){animation-delay:36ms}.bk-cas>:nth-child(4){animation-delay:54ms}.bk-cas>:nth-child(5){animation-delay:72ms}.bk-cas>:nth-child(6){animation-delay:90ms}.bk-cas>:nth-child(7){animation-delay:108ms}.bk-cas>:nth-child(8){animation-delay:126ms}.bk-cas>:nth-child(9){animation-delay:144ms}.bk-cas>:nth-child(10){animation-delay:162ms}.bk-cas>:nth-child(11){animation-delay:180ms}.bk-cas>:nth-child(12){animation-delay:198ms}.bk-cas>:nth-child(13){animation-delay:216ms}.bk-cas>:nth-child(14){animation-delay:234ms}.bk-cas>:nth-child(15){animation-delay:252ms}.bk-cas>:nth-child(16){animation-delay:270ms}.bk-cas>:nth-child(17){animation-delay:288ms}.bk-cas>:nth-child(18){animation-delay:306ms}.bk-cas>:nth-child(19){animation-delay:324ms}.bk-cas>:nth-child(20){animation-delay:342ms}.bk-cas>:nth-child(21){animation-delay:360ms}.bk-cas>:nth-child(22){animation-delay:378ms}.bk-cas>:nth-child(23){animation-delay:396ms}.bk-cas>:nth-child(24){animation-delay:414ms}.bk-cas>:nth-child(25){animation-delay:432ms}.bk-cas>:nth-child(26){animation-delay:450ms}.bk-cas>:nth-child(27){animation-delay:468ms}.bk-cas>:nth-child(28){animation-delay:486ms}.bk-cas>:nth-child(29){animation-delay:504ms}.bk-cas>:nth-child(30){animation-delay:522ms}}

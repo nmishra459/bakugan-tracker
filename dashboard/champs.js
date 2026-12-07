@@ -13,18 +13,16 @@ btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cv === sub))
 kbtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ck === kind)));
 if (firstLab) firstLab.textContent = kind === 'support' ? 'By type' : 'By attribute';
 // Glide the card's height from the old view to the new one instead of jumping.
-const from = box.offsetHeight, prev = views.find((x) => x.classList.contains('on')), top0 = box.getBoundingClientRect().top;
-views.forEach((x) => { const on = x.dataset.cv === v; x.classList.toggle('on', on); x.setAttribute('aria-hidden', String(!on)); });
-// Crossfade: the old view stays where it was and fades out over the new one as it fades in.
-views.forEach((x) => { if (x.classList.contains('ghost') && x !== prev) { x.classList.remove('ghost'); x.style.opacity = ''; } });
-if (!quiet && prev && prev.dataset.cv !== v) { prev.classList.add('ghost'); prev.style.opacity = '1'; requestAnimationFrame(() => { prev.style.opacity = '0'; });
-// Keep the fading view pinned where it was on the page, even if the filter bar above opens or closes meanwhile.
-const t0 = performance.now(); cancelAnimationFrame(prev._r);
-const pin = () => { prev.style.transform = `translateY(${(top0 - box.getBoundingClientRect().top).toFixed(1)}px)`; if (performance.now() - t0 < 360) prev._r = requestAnimationFrame(pin); }; pin();
-clearTimeout(prev._g); prev._g = setTimeout(() => { cancelAnimationFrame(prev._r); prev.classList.remove('ghost'); prev.style.opacity = ''; prev.style.transform = ''; }, 340); }
+const prev = views.find((x) => x.classList.contains('on')), from = box.offsetHeight;
+const pair = sub === 'shelf' ? ['shelf', 'supshelf'] : ['champs', 'support'], sameKind = prev && pair.includes(prev.dataset.cv);
+views.forEach((x) => { const on = x.dataset.cv === v; x.classList.toggle('on', on); x.classList.toggle('pair', pair.includes(x.dataset.cv)); x.setAttribute('aria-hidden', String(!on)); });
 sec.classList.toggle('cv-shelf', sub === 'shelf'); sec.classList.toggle('sup-on', kind === 'support');
 try { if (typeof dash !== 'undefined') dash.draw({champs: 'champs', shelf: 'shelf', support: 'supChamps', supshelf: 'supShelf'}[v]); } catch (e) {}
-if (!quiet && from) {
+// The incoming cards cascade in each time they're shown.
+const list = views.find((x) => x.dataset.cv === v).querySelector('[data-draw]');
+if (!quiet && list && !matchMedia('(prefers-reduced-motion: reduce)').matches) { list.classList.remove('bk-pop'); void list.offsetWidth; list.classList.add('bk-pop'); }
+// Switching Bakugan / Support keeps the card's size; only By type / Overall glides to the new height.
+if (!quiet && !sameKind && from) {
 const to = box.offsetHeight;
 box.classList.add('anim'); box.style.height = from + 'px'; void box.offsetHeight; box.style.height = to + 'px';
 clearTimeout(box._t); box._t = setTimeout(() => { box.style.height = ''; box.classList.remove('anim'); }, 480);
