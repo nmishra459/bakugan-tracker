@@ -46,6 +46,12 @@ const dc = r.diecast ? `<circle cx="84" cy="84" r="8" fill="#d9dee6" stroke="${I
 return `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}${b}${dc}</svg>`;
 };
 window.bkSupportArt = art;
+// Type filters show each type's shape in its donut colour instead of words.
+const TYPE_SW = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
+const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
+i.innerHTML = art({type: t}).split('#8b96ab').join(TYPE_SW[t]).split('#4a505c').join(TYPE_SW[t]);
+const lab = b.textContent.trim() || t; b.title = lab; b.setAttribute('aria-label', lab); b.replaceChildren(i); });
 const rowsOf = () => { const d = dash.data('support'); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
 const about = (r) => [r.attribute, r.accent, r.diecast ? 'Diecast' : '', r.season].filter(Boolean).join(', ');
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
