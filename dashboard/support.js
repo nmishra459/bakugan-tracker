@@ -48,8 +48,8 @@ return `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}${b}${dc}</svg>`;
 window.bkSupportArt = art;
 // Cascade: the first rows of a list or table pop in one after another (later ones arrive together), used whenever a
 // table or tier list comes into view through a switch. Only opacity and a small lift are animated, so it stays smooth.
-window.bkCascade = (host) => { if (!host || !motion) return; const kids = host.children, n = Math.min(kids.length, 30);
-for (let i = 0; i < n; i++) if (kids[i].style.getPropertyValue('--ci') !== String(i)) kids[i].style.setProperty('--ci', String(i));
+// The delays come from each row's place in the list, so rows that are drawn a moment later still cascade.
+window.bkCascade = (host) => { if (!host || !motion) return;
 host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-cas'); clearTimeout(host._cas); host._cas = setTimeout(() => host.classList.remove('bk-cas'), 900); };
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
