@@ -47,7 +47,7 @@ const inv = document.getElementById('all-pieces');
 const isw = inv ? [...inv.querySelectorAll('[data-iside]')] : [];
 let side = 'bakugan';
 // Switching sides fades the old one out, swaps, and fades the new one in while the section's height glides.
-const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') { dash.draw('supTable'); dash.draw('supSwarm'); } else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
+const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); } else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
 const setSide = (s, quiet) => {
 try { localStorage.setItem('bk-iside', s); } catch (e) {}
 if (quiet || !motion || side === s) { swapSide(s); return; }
@@ -62,18 +62,18 @@ inv._t2 = setTimeout(() => { inv.style.height = ''; inv.classList.remove('bk-swa
 isw.forEach((b) => b.addEventListener('click', () => setSide(b.dataset.iside)));
 try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('support', true); } catch (e) {}
 const q = document.getElementById('bk-supq'), tchips = inv ? [...inv.querySelectorAll('[data-stype]')] : [];
-let tpick = '';
+const tpick = new Set();
 // Attributes work like the Bakugan side's: several at once, All clears them. The chips borrow the Bakugan chips' ball icons.
 const achips = inv ? [...inv.querySelectorAll('[data-sattr]')] : [], apick = new Set();
 const paintA = () => achips.forEach((b) => { const a = b.dataset.sattr; if (!a || b.__painted) return; const src = document.querySelector(`#all-pieces .bk-stick .bk-af[data-attr="${a}"]`), si = src && src.querySelector('.bk-aico'), di = b.querySelector('.bk-aico');
 if (src && src.style.getPropertyValue('--c')) { b.style.setProperty('--c', src.style.getPropertyValue('--c')); b.__painted = true; } else b.style.setProperty('--c', AC[a]);
 if (si && di && si.getAttribute('style')) di.setAttribute('style', si.getAttribute('style')); else if (di) di.style.background = AC[a]; });
 achips.forEach((b) => b.addEventListener('click', () => { const a = b.dataset.sattr; if (!a) apick.clear(); else if (apick.has(a)) apick.delete(a); else apick.add(a);
-achips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sattr ? apick.has(x.dataset.sattr) : !apick.size))); dash.draw('supTable'); dash.draw('supSwarm'); }));
-tchips.forEach((b) => b.addEventListener('click', () => { tpick = tpick === b.dataset.stype || !b.dataset.stype ? '' : b.dataset.stype; tchips.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.stype || '') === tpick))); dash.draw('supTable'); dash.draw('supSwarm'); }));
-if (q) q.addEventListener('input', () => { dash.draw('supTable'); dash.draw('supSwarm'); });
+achips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sattr ? apick.has(x.dataset.sattr) : !apick.size))); dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); }));
+tchips.forEach((b) => b.addEventListener('click', () => { const t = b.dataset.stype; if (!t) tpick.clear(); else if (tpick.has(t)) tpick.delete(t); else tpick.add(t); tchips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.stype ? tpick.has(x.dataset.stype) : !tpick.size))); dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); }));
+if (q) q.addEventListener('input', () => { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); });
 const shown = () => { const rs = rowsOf() || []; const s = (q && q.value || '').trim().toLowerCase();
-paintA(); return rs.filter((r) => (!tpick || r.type === tpick) && (!apick.size || apick.has(r.attribute)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
+paintA(); return rs.filter((r) => (!tpick.size || tpick.has(r.type)) && (!apick.size || apick.has(r.attribute)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
 let sortK = 'value', sortD = -1;
 const ths = inv ? [...inv.querySelectorAll('.bk-stable th[data-sk]')] : [];
 ths.forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sk; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'value' ? -1 : 1; } dash.draw('supTable'); }));
@@ -171,6 +171,43 @@ st.balls.forEach((b, id) => { if (!seen.has(id)) b.classList.add('out'); });
 st.p = true;
 }
 });
+
+// The support tier list: the price chart's bands as rows, each piece a chip. Tiers / Table flips between it and the table.
+{
+const svb = inv ? [...inv.querySelectorAll('.bk-spvsw button')] : [], svs = inv ? [...inv.querySelectorAll('.bk-spv')] : [];
+const sview = (v, quiet) => { svb.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.spv === v))); svs.forEach((x) => { x.hidden = x.dataset.spv !== v; });
+if (!quiet) { try { localStorage.setItem('bk-spview', v); } catch (e) {} } dash.draw(v === 'tiers' ? 'supTiers' : 'supTable'); };
+svb.forEach((b) => b.addEventListener('click', () => sview(b.dataset.spv)));
+try { if (localStorage.getItem('bk-spview') === 'table') sview('table', true); } catch (e) {}
+const TCOL = {A: '#ffa94d', B: '#ffd43b', C: '#8ce99a', D: '#74c0fc', F: '#b197fc'};
+dash.draw('supTiers', {
+mount: () => ({open: {}, p: false}),
+update: (el, st) => {
+if (!rowsOf()) return;
+const rows = shown().filter((r) => r.value != null && r.value > 0), sig = rows.map((r) => r.id + ':' + r.value).join(',') + JSON.stringify(st.open);
+if (st.sig === sig && el.childElementCount) return;
+const pop = motion && (!st.p || st.sig !== sig); st.sig = sig; st.p = true;
+if (pop) { el.classList.remove('bk-pop'); void el.offsetWidth; el.classList.add('bk-pop'); }
+let k = 0;
+el.replaceChildren(...SB.map((b, i) => i).reverse().map((i) => {
+const pcs = rows.filter((r) => r.value >= SB[i][0] && r.value < SB[i][1]).sort(order), L0 = SK[i];
+const wrap = mk('div', 'bk-tlrow'), badge = mk('div', 'bk-tlbadge'); badge.style.background = TCOL[L0]; badge.style.boxShadow = 'inset -1px 0 0 rgba(0,0,0,.2)';
+const c = mk('div', 'c', pcs.length + ' pcs · ' + money(sum(pcs)));
+badge.append(mk('div', 'L', L0), mk('div', 'r', SB[i][2]), c);
+const chips = mk('div', 'bk-chips'), all = st.open[L0] || pcs.length <= 35;
+if (!pcs.length) chips.append(mk('span', 'bk-chip bk-none', '—'));
+(all ? pcs : pcs.slice(0, 30)).forEach((r) => {
+const chip = mk('span', 'bk-chip'); chip.style.setProperty('--d', Math.min(k++ * 12, 1400) + 'ms'); chip.title = [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ');
+const dot = mk('i', 'dot bk-stdot'); dot.style.background = discBg(r); dot.innerHTML = art(r);
+chip.append(dot, mk('span', null, r.name), mk('b', null, money(r.value)));
+chip.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)); chips.append(chip);
+});
+if (pcs.length > 35) { const btn = mk('button', 'bk-more', st.open[L0] ? 'Show fewer' : 'Show all ' + pcs.length); btn.type = 'button'; btn.addEventListener('click', () => { st.open[L0] = !st.open[L0]; dash.draw('supTiers'); }); chips.append(btn); }
+wrap.append(badge, chips); return wrap;
+}));
+}
+});
+}
 // The CSV button downloads whichever side is showing.
 const exp = document.getElementById('bk-export');
 const cell = (v) => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -246,16 +283,13 @@ if (sec) {
 const head = sec.querySelector('.bk-fhead'), bmodes = head.querySelector('.bk-fmode');
 const kind = document.createElement('div'); kind.className = 'bk-fmode bk-ksw'; kind.setAttribute('role', 'group'); kind.setAttribute('aria-label', 'Show');
 kind.innerHTML = '<button type="button" data-k="bakugan" aria-pressed="true">Bakugan</button><button type="button" data-k="support" aria-pressed="false">Support</button>';
-const smodes = document.createElement('div'); smodes.className = 'bk-fmode bk-smodes'; smodes.setAttribute('role', 'group'); smodes.setAttribute('aria-label', 'Group support by');
-smodes.innerHTML = Object.entries(MODES).map(([k, m], i) => `<button type="button" data-sm="${k}" aria-pressed="${i === 0}">${m.label}</button>`).join('');
-head.querySelector('h2').after(kind); bmodes.after(smodes);
+head.querySelector('h2').after(kind);
 // Both views share one spot; switching crossfades between them.
 const dcase = sec.querySelector('.bk-dcase'), stack = sec.querySelector('.bk-dstack');
 const scase = document.createElement('div'); scase.className = 'bk-dcase bk-scase'; scase.setAttribute('aria-hidden', 'true');
 scase.innerHTML = '<div class="bk-sfig" role="img" aria-label="Support pieces as bubbles, sized by value"><div class="bk-sbox"></div></div><aside class="bk-dside bk-sside"><div class="bk-attr"><div class="bk-donut"><svg viewBox="0 0 240 240"><g transform="translate(120,120)"></g></svg><div class="bk-dc"><div class="v"></div><div class="l"></div></div></div><div class="bk-rows"></div></div><p class="bk-sshare"></p></aside>';
 stack.append(scase); scase.inert = true;
-const st = {kind: 'bakugan', mode: 'type', focus: null, hover: null, nodes: new Map(), drawn: false};
-try { const m = localStorage.getItem('bk-smode'); if (MODES[m]) st.mode = m; } catch (e) {}
+const st = {kind: 'bakugan', mode: 'type', apick: null, focus: null, hover: null, nodes: new Map(), drawn: false};
 const box = scase.querySelector('.bk-sbox'), g = d3.select(scase).select('.bk-donut g'), cv = scase.querySelector('.bk-dc .v'), cl = scase.querySelector('.bk-dc .l'), rowsEl = scase.querySelector('.bk-rows'), share = scase.querySelector('.bk-sshare');
 const tip = document.createElement('div'); tip.className = 'bk-stip'; tip.hidden = true; scase.querySelector('.bk-sfig').append(tip);
 const setKind = (k, quiet) => {
@@ -270,20 +304,29 @@ clearTimeout(stack._t); stack._t = setTimeout(() => { stack.style.height = ''; s
 try { localStorage.setItem('bk-bkind', k); } catch (e) {}
 };
 kind.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (st.kind !== b.dataset.k) setKind(b.dataset.k); }));
-smodes.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-if (st.mode === b.dataset.sm) return; st.mode = b.dataset.sm; st.focus = null;
-smodes.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
-try { localStorage.setItem('bk-smode', st.mode); } catch (e) {}
-draw();
+// Attribute buttons above the donut light up the pieces of that attribute, as on the Bakugan side.
+const achips = document.createElement('div'); achips.className = 'bk-sch bk-ach bk-sach'; achips.setAttribute('role', 'group'); achips.setAttribute('aria-label', 'Highlight');
+scase.querySelector('.bk-sside').prepend(achips);
+const buildChips = (rs) => {
+const sig = rs.map((r) => r.attribute + ':' + r.value).join(','); if (achips.__sig === sig) return; achips.__sig = sig;
+achips.replaceChildren(...['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => rs.some((r) => r.attribute === a)).map((a) => {
+const t = sum(rs.filter((r) => r.attribute === a)), b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.dataset.a = a; b.style.setProperty('--c', AC[a]);
+b.title = a; b.setAttribute('aria-label', a + ', ' + money(t));
+const v = document.createElement('span'); v.textContent = money(t);
+b.append(window.bkAttrIcon ? window.bkAttrIcon(a, 15) : document.createElement('i'), v);
+b.addEventListener('click', () => { st.apick = st.apick === a ? null : a; paint(); });
+return b;
 }));
-smodes.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.sm === st.mode)));
+};
 const show = (key) => {
-const gs = st.groups || [], gg = key && gs.find((x) => x.key === key), tot = d3.sum(gs, (x) => x.value);
-cv.textContent = money(gg ? gg.value : tot); cl.textContent = gg ? gg.name + ' · ' + gg.rs.length : 'support value'; cl.style.color = gg ? gg.color : '';
+const gs = st.groups || [], gg = key && gs.find((x) => x.key === key), a = st.apick;
+const rs = (gg ? gg.rs : gs.flatMap((x) => x.rs)).filter((r) => !a || r.attribute === a);
+cv.textContent = money(sum(rs)); cl.textContent = gg || a ? [a, gg && gg.name].filter(Boolean).join(' ') + ' · ' + rs.length : 'support value'; cl.style.color = gg ? gg.color : a ? AC[a] : '';
 };
 const paint = () => {
 const on = st.hover || st.focus;
-st.nodes.forEach((n, id) => n.el.classList.toggle('dim', !!on && n.key !== on));
+st.nodes.forEach((n, id) => n.el.classList.toggle('dim', (!!on && n.key !== on) || (!!st.apick && n.r.attribute !== st.apick)));
+achips.querySelectorAll('.bk-sc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.a === st.apick)));
 box.querySelectorAll('.bk-sgring').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
 box.querySelectorAll('.bk-sglab').forEach((e) => e.classList.toggle('dim', !!on && e.dataset.k !== on));
 g.selectAll('path').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== st.focus) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
@@ -295,7 +338,7 @@ const hl = (k) => { st.hover = k; paint(); };
 const pick = (k) => { st.focus = st.focus === k ? null : k; paint(); };
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
-const M = MODES[st.mode];
+const M = MODES.type; buildChips(rs);
 const groups = M.order.map((k) => ({key: k, name: M.name(k), color: M.color(k), rs: rs.filter((r) => M.key(r) === k)})).filter((x) => x.rs.length);
 groups.forEach((x) => { x.value = sum(x.rs); });
 st.groups = groups;
@@ -342,7 +385,7 @@ el.addEventListener('pointerenter', () => { tip.hidden = false; tip.textContent 
 el.addEventListener('pointerleave', () => { tip.hidden = true; });
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
-n.key = key;
+n.key = key; n.r = r;
 const d = 2 * lf.r, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 n.el.style.setProperty('--c', c); n.el.style.width = d.toFixed(1) + 'px'; n.el.style.height = d.toFixed(1) + 'px';
 n.el.style.transform = `translate(${(lf.x - lf.r).toFixed(1)}px,${(lf.y - lf.r).toFixed(1)}px)`;

@@ -250,6 +250,7 @@ const SIXA = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
 // Attribute icons: each attribute's own armoured ball (the same six designs as the champions).
 const attrBall = (g) => BASE7.includes(g) ? {group: g, variant: BASE7.indexOf(g)} : {group: g, bakugan: g};
 const attrIcon = (g, size) => { const i = document.createElement('i'); i.className = 'bk-aico'; i.style.setProperty('--c', C[g] || C.Other); i.style.background = ballBg(attrBall(g)); if (size) { i.style.width = i.style.height = size + 'px'; } i.setAttribute('aria-hidden', 'true'); return i; };
+window.bkAttrIcon = attrIcon;
 const attrUri = (g) => { const m = ballBg(attrBall(g)).match(/url\("(.*)"\)$/); return m ? m[1] : ''; };
 const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') || !['gold', 'metalgold', 'bronze', 'steel', 'bluecast', 'rainbow'].includes(k) ? (k.startsWith('a-') ? '' : 'tr') : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: k === 'bluecast' ? '#3b8cff' : k === 'metalgold' ? '#e8b93a' : C[r.group] || C.Other}; };
 const openCard = (r, ev) => window.dispatchEvent(new CustomEvent('bk:open', {detail: {id: r.id, y: ev && ev.clientY != null ? ev.clientY : null}}));
@@ -850,7 +851,7 @@ if (have.length === d.data.length && have.every((b, i) => b.dataset.s === d.data
 have.forEach((b) => b.setAttribute('aria-pressed', String(seasonSel.s === b.dataset.s))); return;
 }
 el.replaceChildren(...d.data.map((s, i) => {
-const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.style.setProperty('--c', SEASON_C[s.season]); b.style.setProperty('--bg', SEASON_BG(s.season));
+const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.style.setProperty('--c', SEASON_C[s.season]); b.style.setProperty('--sw', SEASON_BG(s.season));
 b.setAttribute('aria-pressed', String(seasonSel.s === s.season)); b.title = s.season; b.dataset.s = s.season; b.dataset.v = String(s.value);
 b.setAttribute('aria-label', s.season + ', ' + money(s.value));
 const k = document.createElement('b'); k.textContent = SEASON_AB[s.season];
@@ -985,7 +986,7 @@ chips.append(b);
 // Price view: season chips too, so either (or both) can be highlighted.
 if (withSeasons) SEAS.forEach((sn) => {
 if (!all.some((r) => seasonOfP(r) === sn)) return;
-const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc bk-ssc'; b.dataset.s = sn; b.style.setProperty('--c', SEASON_C[sn] || '#8b96ab'); b.style.setProperty('--bg', SEASON_BG(sn));
+const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc bk-ssc'; b.dataset.s = sn; b.style.setProperty('--c', SEASON_C[sn] || '#8b96ab'); b.style.setProperty('--sw', SEASON_BG(sn));
 b.title = sn || 'Other'; const t = document.createElement('b'); t.textContent = SEASON_AB[sn]; b.append(t);
 b.addEventListener('click', () => { st.spick = st.spick === sn ? null : sn; dash.draw(name); softPing(); });
 chips.append(b);

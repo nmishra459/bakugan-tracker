@@ -107,11 +107,15 @@
         <div class="bk-afs" role="group" aria-label="Attribute"><button type="button" class="bk-af" data-sattr="" aria-pressed="true">All</button><button type="button" class="bk-af" data-sattr="Pyrus" aria-pressed="false" title="Pyrus" aria-label="Pyrus"><i class="bk-aico" data-icon="Pyrus"></i></button><button type="button" class="bk-af" data-sattr="Aquos" aria-pressed="false" title="Aquos" aria-label="Aquos"><i class="bk-aico" data-icon="Aquos"></i></button><button type="button" class="bk-af" data-sattr="Darkus" aria-pressed="false" title="Darkus" aria-label="Darkus"><i class="bk-aico" data-icon="Darkus"></i></button><button type="button" class="bk-af" data-sattr="Haos" aria-pressed="false" title="Haos" aria-label="Haos"><i class="bk-aico" data-icon="Haos"></i></button><button type="button" class="bk-af" data-sattr="Subterra" aria-pressed="false" title="Subterra" aria-label="Subterra"><i class="bk-aico" data-icon="Subterra"></i></button><button type="button" class="bk-af" data-sattr="Ventus" aria-pressed="false" title="Ventus" aria-label="Ventus"><i class="bk-aico" data-icon="Ventus"></i></button></div>
       </div>
       <div class="bk-fig bk-swarm bk-sswarm" data-draw="supSwarm" data-source="support"></div>
+      <div class="bk-pvhead"><div class="bk-fmode bk-spvsw" role="group" aria-label="View"><button type="button" data-spv="tiers" aria-pressed="true">Tiers</button><button type="button" data-spv="table" aria-pressed="false">Table</button></div></div>
+      <div class="bk-spv" data-spv="tiers"><div class="bk-tl bk-stl" data-draw="supTiers" data-source="support"></div></div>
+      <div class="bk-spv" data-spv="table" hidden>
       <div class="bk-scroll">
         <table class="bk-table bk-stable">
           <thead><tr><th data-sk="name">Name</th><th data-sk="type">Type</th><th data-sk="attribute">Attribute</th><th data-sk="value" class="num">Value</th></tr></thead>
           <tbody data-draw="supTable" data-source="support"></tbody>
         </table>
+      </div>
       </div>
     </div>
   </section>

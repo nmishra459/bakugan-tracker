@@ -458,7 +458,7 @@
 .bk-sc{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;padding:5px 11px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--mut);cursor:pointer;font-variant-numeric:tabular-nums;transition:background .3s ease,border-color .3s ease,color .3s ease,transform .15s ease}
 .bk-sc:active{transform:scale(.96)}
 .bk-sc b{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;color:var(--c);letter-spacing:.04em}
-.bk-sc::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--bg,var(--c))}
+.bk-sc::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--sw,var(--c))}
 .bk-sc:hover{color:#fff;border-color:color-mix(in srgb,var(--c) 60%,var(--line))}
 .bk-sc[aria-pressed=true]{color:#fff;border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
 .bk-sc:focus-visible{outline:2px solid var(--c);outline-offset:2px}
@@ -1205,7 +1205,7 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-dstack>.bk-dcase{transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s}
 #display-case.sup-on .bk-dstack>.bk-dcase:not(.bk-scase),#display-case:not(.sup-on) .bk-scase{position:absolute;left:0;right:0;top:0;opacity:0;transform:scale(.965);visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .4s ease,visibility 0s .4s}
 #display-case .bk-smodes{display:none}
-#display-case.sup-on .bk-fmode[aria-label="Group by"]{display:none}
+#display-case .bk-fmode[aria-label="Group by"]{transition:opacity .3s}#display-case.sup-on .bk-fmode[aria-label="Group by"]{opacity:0;visibility:hidden;pointer-events:none}
 #display-case.sup-on .bk-smodes{display:flex}
 #display-case.sup-on .bk-legend{opacity:0;pointer-events:none}
 #display-case .bk-legend{transition:opacity .3s}
@@ -1267,3 +1267,10 @@ transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.
 
 .bk-stable{width:100%}
 @media (max-width:600px){.bk-stable th:nth-child(1){width:auto}}
+
+.bk.bk .bk-dside .bk-sach{margin:0 0 16px!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.bk-spv:not([hidden]){animation:bkpvin .35s ease both}
+@media (prefers-reduced-motion:reduce){.bk-spv:not([hidden]){animation:none}}
+.bk-chip .dot.bk-stdot{display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fg,#e8edf6) 14%,transparent)}
+.bk-chip .dot.bk-stdot svg{width:78%;height:78%;display:block}
