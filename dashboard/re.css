@@ -161,3 +161,16 @@ html:has(.bk.light),body:has(.bk.light){background:#edeff4}
 .bk.bk .bk-afs{border-radius:0!important}
 .bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-subslot{margin-left:10px}
 @media (max-width:600px){.bk.bk :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools>.bk-afs+.bk-afs{margin-left:0}}
+
+/* Bakugan / Support is a boxed two-way switch beside the title, its fill sliding to the picked side; the section's
+   own views sit on the line below as plain tabs, so the two never read as one row of tabs. */
+.bk.bk :is(.bk-ksw,.bk-isw){position:relative;display:inline-grid;grid-template-columns:1fr 1fr;gap:0;padding:3px;border:1px solid var(--line);margin-left:14px!important;width:auto;flex:none}
+.bk.bk :is(.bk-ksw,.bk-isw)::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:color-mix(in srgb,var(--fg) 13%,transparent);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.bk.bk :is(.bk-ksw,.bk-isw):has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
+.bk.bk :is(.bk-ksw,.bk-isw) button{position:relative;z-index:1;flex:none;padding:5px 14px;border:0;font-size:13px;text-align:center;transition:color .3s}
+.bk.bk .bk-fhead:has(.bk-ksw){row-gap:10px}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{order:4}
+.bk.bk .bk-fhead:has(.bk-ksw)::after{content:'';order:5;flex-basis:100%;height:0}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:6;margin-left:0;padding-left:0;border-left:0}
+.bk.bk .bk-fhead:has(.bk-ksw)>.bk-cvsort{order:7;margin-left:auto}
+@media (max-width:600px){.bk.bk :is(.bk-ksw,.bk-isw){order:6;flex:1 1 100%;margin-left:0!important}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-snap{margin-left:auto}.bk.bk .bk-fhead:has(.bk-ksw)>.bk-fmode:not(.bk-ksw){order:7}.bk.bk .bk-ihead .bk-isw{order:3}}
