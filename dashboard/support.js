@@ -114,7 +114,7 @@ if (si && di && si.getAttribute('style')) di.setAttribute('style', si.getAttribu
 achips.forEach((b) => b.addEventListener('click', () => { const a = b.dataset.sattr; if (!a) apick.clear(); else if (apick.has(a)) apick.delete(a); else apick.add(a);
 achips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sattr ? apick.has(x.dataset.sattr) : !apick.size))); dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); }));
 tchips.forEach((b) => b.addEventListener('click', () => { const t = b.dataset.stype; if (!t) tpick.clear(); else if (tpick.has(t)) tpick.delete(t); else tpick.add(t); tchips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.stype ? tpick.has(x.dataset.stype) : !tpick.size))); dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); }));
-if (q) q.addEventListener('input', () => { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); });
+if (q) { let qt = 0; q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); }, 140); }); }
 const shown = () => { const rs = rowsOf() || []; const s = (q && q.value || '').trim().toLowerCase();
 paintA(); return rs.filter((r) => (!tpick.size || tpick.has(r.type)) && (!apick.size || apick.has(r.attribute)) && (!mpick.size || mpick.has(r.accent)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
 let sortK = 'value', sortD = -1;
@@ -145,7 +145,8 @@ dash.draw('supSwarm', {
 mount: () => ({pos: new Map(), balls: new Map(), p: false}),
 update: (el, st) => {
 const allR = (rowsOf() || []).filter((r) => r.value != null && r.value > 0); if (!rowsOf()) return;
-if (!el.clientWidth && st.dataKey) return;
+// Hidden until the Support side is picked: it is drawn then, at its real width.
+if (!el.clientWidth) return;
 el.classList.remove('dash-skeleton');
 if (!allR.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab and they spread out here.')); st.svg = null; return; }
 const rows = shown().filter((r) => r.value != null && r.value > 0), act = rows.length !== allR.length;
@@ -198,12 +199,12 @@ const area = d3.sum(rows, (r) => Math.PI * rad0(r) * rad0(r)) || 1, plot = (W - 
 let k = Math.max(1, Math.min(2.6, Math.sqrt(plot * .14 / area))), nodes;
 for (let t = 0; t < 5; t++) {
 nodes = rows.map((r) => { const q = st.pos.get(r.id); return {r, rad: rad0(r) * k, x: q ? q.x : x(r.value), y: q ? q.y : cy}; });
-const sim = d3.forceSimulation(nodes).force('x', d3.forceX((n) => x(n.r.value)).strength(.3)).force('y', d3.forceY(cy).strength(.12)).force('c', d3.forceCollide((n) => n.rad + .8).iterations(3)).stop();
-for (let i = 0; i < 200; i++) sim.tick();
+const sim = d3.forceSimulation(nodes).alphaDecay(.04).force('x', d3.forceX((n) => x(n.r.value)).strength(.3)).force('y', d3.forceY(cy).strength(.12)).force('c', d3.forceCollide((n) => n.rad + .8).iterations(3)).stop();
+for (let i = 0; i < 130; i++) sim.tick();
 const over = nodes.filter((n) => n.y - n.rad < yTop - 2 || n.y + n.rad > yBot + 2).length;
 if (k === 1 || over <= Math.max(1, nodes.length * .02)) break; k = Math.max(1, k * .82);
 }
-const seen = new Set(), animate = motion && refilter;
+const seen = new Set(), animate = motion && refilter, pops = [];
 if (animate) { st.layer.classList.add('moving'); clearTimeout(st.mt); st.mt = setTimeout(() => st.layer.classList.remove('moving'), 1000); }
 nodes.forEach((n) => {
 const y = Math.max(yTop + n.rad, Math.min(yBot - n.rad, n.y)); st.pos.set(n.r.id, {x: n.x, y}); seen.add(n.r.id);
@@ -211,11 +212,10 @@ let b = st.balls.get(n.r.id), isNew = false;
 if (!b) { b = document.createElement('i'); b.className = 'bk-sb bk-sdisc'; b.innerHTML = art(n.r); st.layer.append(b); st.balls.set(n.r.id, b); isNew = true; }
 b.__r = n.r; b.style.background = discBg(n.r); b.title = n.r.name + ' · ' + money(n.r.value);
 const wasOut = b.classList.contains('out');
-if ((isNew || wasOut) && (animate || (motion && !st.p))) { b.style.transition = 'none'; b.classList.add('out'); }
+if ((isNew || wasOut) && (animate || (motion && !st.p))) { b.style.transition = 'none'; b.classList.add('out'); pops.push(b); } else b.classList.remove('out');
 b.style.setProperty('--x', n.x.toFixed(1) + 'px'); b.style.setProperty('--y', y.toFixed(1) + 'px'); b.style.setProperty('--s', (n.rad / 50).toFixed(4));
-if ((isNew || wasOut) && (animate || (motion && !st.p))) { void b.offsetWidth; b.style.transition = ''; }
-b.classList.remove('out');
 });
+if (pops.length) { void st.layer.offsetWidth; pops.forEach((b) => { b.style.transition = ''; b.classList.remove('out'); }); }
 st.balls.forEach((b, id) => { if (!seen.has(id)) b.classList.add('out'); });
 st.p = true;
 }
@@ -487,8 +487,8 @@ if (false) {
 const A = (avail - 4) / (Htgt - 24), start = outer.map((o) => [o.x, o.y]);
 const shape = (k) => {
 outer.forEach((o, i) => { o.x = start[i][0]; o.y = start[i][1]; o.vx = o.vy = 0; });
-const sim = d3.forceSimulation(outer).force('x', d3.forceX(0).strength(.04)).force('y', d3.forceY(0).strength(.04 * k)).force('c', d3.forceCollide((o) => o.r).iterations(4)).stop();
-for (let i = 0; i < 260; i++) sim.tick();
+const sim = d3.forceSimulation(outer).alphaDecay(.035).force('x', d3.forceX(0).strength(.04)).force('y', d3.forceY(0).strength(.04 * k)).force('c', d3.forceCollide((o) => o.r).iterations(4)).stop();
+for (let i = 0; i < 170; i++) sim.tick();
 return (d3.max(outer, (o) => o.x + o.r) - d3.min(outer, (o) => o.x - o.r)) / (d3.max(outer, (o) => o.y + o.r) - d3.min(outer, (o) => o.y - o.r));
 };
 let lo = 0, hi = 4, best = null;

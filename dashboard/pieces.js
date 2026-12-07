@@ -9,6 +9,7 @@ views.forEach((x) => { x.hidden = x.dataset.pv !== v; });
 if (!quiet) { try { localStorage.setItem('bk-pview', v); } catch (e) {} }
 // Views laid out while hidden get redrawn at their real width.
 try { if (typeof dash !== 'undefined') dash.draw(v === 'tiers' ? 'tierlist' : 'table'); } catch (e) {}
+if (!quiet && window.bkCascade) window.bkCascade(v === 'tiers' ? sec.querySelector('.bk-tl[data-draw=tierlist]') : sec.querySelector('tbody[data-draw=table]'));
 };
 btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.pv)));
 let saved = null; try { saved = localStorage.getItem('bk-pview'); } catch (e) {}

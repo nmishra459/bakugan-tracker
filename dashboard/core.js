@@ -268,7 +268,8 @@ const filterBar = (root, rerun) => {
 const f = {attrs: new Set(), seasons: new Set(), size: '', sizes: {}};
 if (!root) { f.pass = () => true; f.sig = () => ''; f.active = () => false; return f; }
 const q = root.querySelector('.bk-tools input[type=search]');
-if (q) q.addEventListener('input', rerun);
+// Typing waits for a short pause before redrawing, so each keystroke stays instant.
+if (q) { let qt = 0; q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(rerun, 140); }); }
 const chips = [...root.querySelectorAll('.bk-af[data-attr]')];
 chips.forEach((b) => {
 const g = b.dataset.attr === 'Other' ? 'Attribute-less' : b.dataset.attr;
@@ -432,6 +433,10 @@ const legend = el.closest('section').querySelector('.bk-legend');
 if (legend) legend.hidden = true;
 const pieces = d.data;
 
+// Layouts are remembered per grouping and size, so flipping between Attribute, Season, Price and Mold reuses them.
+let groups, L; const lkey = st.fkey + '|' + avail + '|' + (panel ? panel.offsetHeight : 0) + '|' + two; st.lay = st.lay || new Map();
+const hit = st.lay.get(lkey);
+if (hit) { groups = hit.groups; L = hit.L; W = hit.W; H = hit.H; el.style.width = two ? W + 'px' : ''; } else {
 // ---- grouping ----
 const tierOf = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F');
 const seasonOf = (r) => (r.tab === 'BakuTech' ? 'BakuTech' : r.season || '');
@@ -446,7 +451,7 @@ defsG = big.map((m) => { const top = pieces.filter((r) => window.bkMold(r.bakuga
 return {key: 'm:' + m, label: m, color: C[top.group] || C.Other, test: (r) => window.bkMold(r.bakugan) === m}; });
 defsG.push({key: 'm:~other', label: 'Other molds', color: '#8b96ab', test: (r) => !bigSet.has(window.bkMold(r.bakugan))});
 } else defsG = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'].map((g) => ({key: g, label: g, color: C[g] || C.Other, test: (r) => r.group === g}));
-const groups = defsG.map((g) => ({...g, items: pieces.filter(g.test)})).filter((g) => g.items.length);
+groups = defsG.map((g) => ({...g, items: pieces.filter(g.test)})).filter((g) => g.items.length);
 
 // ---- layout: pack each cluster round, then pack the clusters round too (room under each for its label) ----
 const wt = (r) => Math.pow(Math.max(r.value || 0, 3), .85);
@@ -482,9 +487,9 @@ if (!moved) break;
 // any gaps), with a faint pull to each size's side so the split holds.
 const R0 = pk.r, m2 = parts.length, sx = (i) => (i / (m2 - 1) - .5) * 2 * R0 * .3;
 pk.ns.forEach((n) => { n.si = side.get(n.piece); });
-const sim = d3.forceSimulation(pk.ns).force('c', d3.forceCollide((n) => n.r + .45).iterations(4))
+const sim = d3.forceSimulation(pk.ns).alphaDecay(.04).force('c', d3.forceCollide((n) => n.r + .45).iterations(3))
 .force('x', d3.forceX(0).strength(.02)).force('y', d3.forceY(0).strength(.02)).force('s', d3.forceX((n) => sx(n.si)).strength(.008)).velocityDecay(.5).stop();
-for (let i = 0; i < 220; i++) sim.tick();
+for (let i = 0; i < 130; i++) sim.tick();
 const enc = d3.packEnclose(pk.ns.map((n) => ({x: n.x, y: n.y, r: n.r + .3})));
 pk.ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; delete n.vx; delete n.vy; delete n.index; });
 g.nodes = pk.ns; g.R = enc.r + 1;
@@ -504,12 +509,12 @@ if (two && outer.length > 2) {
 const A = (avail - 4) / (Htgt - 24), start = outer.map((o) => [o.x, o.y]);
 const shape = (k) => {
 outer.forEach((o, i) => { o.x = start[i][0]; o.y = start[i][1]; o.vx = o.vy = 0; });
-const sim = d3.forceSimulation(outer).force('x', d3.forceX(0).strength(.04)).force('y', d3.forceY(0).strength(.04 * k)).force('c', d3.forceCollide((o) => o.r).iterations(4)).stop();
-for (let i = 0; i < 260; i++) sim.tick();
+const sim = d3.forceSimulation(outer).alphaDecay(.035).force('x', d3.forceX(0).strength(.04)).force('y', d3.forceY(0).strength(.04 * k)).force('c', d3.forceCollide((o) => o.r).iterations(4)).stop();
+for (let i = 0; i < 170; i++) sim.tick();
 return (d3.max(outer, (o) => o.x + o.r) - d3.min(outer, (o) => o.x - o.r)) / (d3.max(outer, (o) => o.y + o.r) - d3.min(outer, (o) => o.y - o.r));
 };
 let lo = 0, hi = 4, best = null;
-for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2, a = shape(Math.exp(m)); if (!best || Math.abs(a - A) < best.d) best = {d: Math.abs(a - A), m, pos: outer.map((o) => [o.x, o.y])}; if (a < A) lo = m; else hi = m; }
+for (let it = 0; it < 7; it++) { const m = (lo + hi) / 2, a = shape(Math.exp(m)); if (!best || Math.abs(a - A) < best.d) best = {d: Math.abs(a - A), m, pos: outer.map((o) => [o.x, o.y])}; if (a < A) lo = m; else hi = m; }
 outer.forEach((o, i) => { o.x = best.pos[i][0]; o.y = best.pos[i][1]; });
 }
 const encO = d3.packEnclose(outer);
@@ -520,11 +525,12 @@ W = avail; H = two ? Htgt : narrow ? Math.round(avail * 1.05) : Math.min(1020, M
 const s = Math.min((W - (two ? 2 : 24)) / (bx1 - bx0), (H - 24) / (by1 - by0));
 el.style.width = two ? W + 'px' : '';
 encO.x = (bx0 + bx1) / 2; encO.y = (by0 + by1) / 2;
-const L = [];
+L = [];
 outer.forEach((o) => {
 const g = o.g; g.cx = W / 2 + (o.x - encO.x) * s; g.cy = H / 2 + (o.y - encO.y) * s - 0; g.rr = g.R * s; g.lab = showLabel(g);
 g.nodes.forEach((q) => L.push({id: q.piece.id, r: q.piece, g, x: g.cx + q.x * s, y: g.cy + q.y * s, rad: Math.max(3.4, q.r * s)}));
 });
+st.lay.set(lkey, {groups, L, W, H}); if (st.lay.size > 12) st.lay.delete(st.lay.keys().next().value); }
 st.groups = groups;
 
 // ---- stage ----
@@ -694,9 +700,21 @@ unmount: (el, st) => { if (st && st.ac) st.ac.abort(); }
 
 // Price Spread: every piece as a ball on a log price axis, split into price bands.
 // Under each band: its name, the value it holds, and how many pieces are in it.
+
+// Charts far below the screen get their first drawing done when the browser is idle, so opening the page isn't one
+// long freeze. Returns true when this draw should wait.
+window.bkLater = (el, st, name) => {
+if (st.p || st.idleGo) return false;
+// Only the Breakdown at the top of the page draws straight away; the rest waits for the first idle moment.
+const sec = el.closest('section'); if (!sec || sec.id === 'display-case') return false;
+if (!st.idleSet) { st.idleSet = true; const go = () => { st.idleGo = true; dash.draw(name); };
+if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 1200}); else setTimeout(go, 250); }
+return true;
+};
 dash.draw('swarm', {
 mount: () => ({p: false, pos: new Map()}),
 update: (el, st) => {
+if (window.bkLater(el, st, 'swarm')) return;
 const d = dash.data('all'), sm = dash.data('summary'), tb = dash.data('tiers');
 if (failed(el, d, 'The prices could not load.')) return;
 const all = d.data.filter((r) => r.value != null && r.value > 0);
@@ -801,18 +819,26 @@ else mg.attr('opacity', 0);
 const vmax = d3.max(all, (r) => r.value), rad0 = (r) => Math.max(3, 4.4 * (.75 + .9 * Math.sqrt(r.value / vmax)));
 const area = d3.sum(rows, (r) => Math.PI * rad0(r) * rad0(r)) || 1, plot = (W - m.l - m.r) * (yBot - yTop);
 let k = Math.max(1, Math.min(3.4, Math.sqrt(plot * .15 / area))), nodes;
-for (let tries = 0; tries < 5; tries++) {
-nodes = rows.map((r) => { const q = st.pos.get(r.id); return {r, rad: rad0(r) * k, x: q ? q.x : x(r.value), y: q ? q.y : cy}; });
-const sim = d3.forceSimulation(nodes).force('x', d3.forceX((n) => x(n.r.value)).strength(.7)).force('y', d3.forceY(cy).strength(.07))
+// The unfiltered layout is remembered in the browser: next visit, if the pieces are unchanged, it is reused as is.
+const hk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+const ckey = !act ? 'bk-swarm-' + hk(dataKey) : null;
+let cached = null; if (ckey) { try { cached = JSON.parse(localStorage.getItem('bk-swarm') || 'null'); } catch (e) {} if (!cached || cached.k !== ckey) cached = null; }
+if (cached) { const m0 = new Map(cached.n.map((q) => [q[0], q])); nodes = rows.map((r) => { const q = m0.get(r.id); return q ? {r, x: q[1], y: q[2], rad: q[3]} : null; }); if (nodes.some((n) => !n)) { nodes = null; cached = null; } }
+// Each try starts from where the last one left the balls, so later tries settle in far fewer steps.
+for (let tries = 0; tries < 5 && !cached; tries++) {
+nodes = rows.map((r, j) => { const q = nodes ? nodes[j] : st.pos.get(r.id); return {r, rad: rad0(r) * k, x: q ? q.x : x(r.value), y: q ? q.y : cy}; });
+const warm = tries > 0 || st.pos.size > 0;
+const sim = d3.forceSimulation(nodes).alpha(warm ? .5 : 1).alphaDecay(.045).force('x', d3.forceX((n) => x(n.r.value)).strength(.7)).force('y', d3.forceY(cy).strength(.07))
 .force('c', d3.forceCollide((n) => n.rad + .6).iterations(2)).stop();
-for (let i = 0; i < 200; i++) sim.tick();
+for (let i = 0, nT = warm ? 70 : 120; i < nT; i++) sim.tick();
 // Too crowded for the chart's height at this size? Shrink a little and lay out again.
 const over = nodes.filter((n) => n.y - n.rad < yTop - 2 || n.y + n.rad > yBot + 2).length;
 if (k === 1 || over <= Math.max(1, nodes.length * .02)) break;
 k = Math.max(1, k * .82);
 }
+if (ckey && !cached) { try { localStorage.setItem('bk-swarm', JSON.stringify({k: ckey, n: nodes.map((n) => [n.r.id, +n.x.toFixed(1), +n.y.toFixed(1), +n.rad.toFixed(2)])})); } catch (e) {} }
 const fy = (n) => Math.max(yTop + n.rad, Math.min(yBot - n.rad, n.y));
-const layer = st.layer, seen = new Set();
+const layer = st.layer, seen = new Set(), pops = [];
 if (animate) { layer.classList.add('moving'); clearTimeout(st.mt); st.mt = setTimeout(() => layer.classList.remove('moving'), 1000); }
 nodes.forEach((n) => {
 const y = fy(n); st.pos.set(n.r.id, {x: n.x, y}); seen.add(n.r.id);
@@ -824,11 +850,10 @@ layer.append(b); st.balls.set(n.r.id, b); fresh = true;
 }
 b.__r = n.r;
 const wasOut = b.classList.contains('out');
-if ((fresh || wasOut) && animate) { b.style.transition = 'none'; b.classList.add('out'); }
+if ((fresh || wasOut) && animate) { b.style.transition = 'none'; b.classList.add('out'); pops.push(b); } else b.classList.remove('out');
 b.style.setProperty('--x', n.x.toFixed(1) + 'px'); b.style.setProperty('--y', y.toFixed(1) + 'px'); b.style.setProperty('--s', (n.rad / 50).toFixed(4));
-if ((fresh || wasOut) && animate) { void b.offsetWidth; b.style.transition = ''; }
-b.classList.remove('out');
 });
+if (pops.length) { void layer.offsetWidth; pops.forEach((b) => { b.style.transition = ''; b.classList.remove('out'); }); }
 // Filtered-out balls shrink away and stay parked, ready to come back.
 st.balls.forEach((b, id) => { if (!seen.has(id)) b.classList.add('out'); });
 st.p = true;
@@ -1109,6 +1134,7 @@ el.replaceChildren(head, list);
 dash.draw('tierlist', {
 mount: () => ({open: {}, p: false, f: tierF}),
 update: (el, st) => {
+if (window.bkLater(el, st, 'tierlist')) return;
 const t = dash.data('tierList'), a = dash.data('all');
 if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier list could not load.'; return; }
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
