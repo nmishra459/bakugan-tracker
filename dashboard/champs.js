@@ -28,8 +28,8 @@ btns.forEach((b) => b.addEventListener('click', () => { last = b.dataset.cv; }))
 const kind = (k, quiet) => {
 kbtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ck === k)));
 sec.classList.toggle('sup-on', k === 'support');
-if (k === 'support') { show('support', true); if (!quiet) try { localStorage.setItem('bk-ckind', 'support'); } catch (e) {} try { dash.draw('supChamps'); } catch (e) {} }
-else { show(last, true); try { localStorage.setItem('bk-ckind', 'bakugan'); } catch (e) {} }
+if (k === 'support') { show('support', !!quiet); if (!quiet) try { localStorage.setItem('bk-ckind', 'support'); } catch (e) {} try { dash.draw('supChamps'); } catch (e) {} }
+else { show(last, !!quiet); try { localStorage.setItem('bk-ckind', 'bakugan'); } catch (e) {} }
 };
 kbtns.forEach((b) => b.addEventListener('click', () => kind(b.dataset.ck)));
 try { if (localStorage.getItem('bk-ckind') === 'support') kind('support', true); } catch (e) {}

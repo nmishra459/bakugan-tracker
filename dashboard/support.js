@@ -67,9 +67,21 @@ row.append(head, body); el.append(row);
 const inv = document.getElementById('all-pieces');
 const isw = inv ? [...inv.querySelectorAll('[data-iside]')] : [];
 let side = 'bakugan';
-const setSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); try { localStorage.setItem('bk-iside', s); } catch (e) {} if (s === 'support') dash.draw('supTable'); };
+// Switching sides fades the old one out, swaps, and fades the new one in while the section's height glides.
+const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') dash.draw('supTable'); else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
+const setSide = (s, quiet) => {
+try { localStorage.setItem('bk-iside', s); } catch (e) {}
+if (quiet || !motion || side === s) { swapSide(s); return; }
+clearTimeout(inv._t1); clearTimeout(inv._t2);
+const from = inv.offsetHeight; inv.style.height = from + 'px'; inv.classList.add('bk-swapping', 'out');
+inv._t1 = setTimeout(() => {
+swapSide(s); inv.style.height = ''; const to = inv.offsetHeight; inv.style.height = from + 'px'; void inv.offsetHeight;
+inv.classList.remove('out'); inv.style.height = to + 'px';
+inv._t2 = setTimeout(() => { inv.style.height = ''; inv.classList.remove('bk-swapping'); }, 480);
+}, 180);
+};
 isw.forEach((b) => b.addEventListener('click', () => setSide(b.dataset.iside)));
-try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('support'); } catch (e) {}
+try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('support', true); } catch (e) {}
 const q = document.getElementById('bk-supq'), tchips = inv ? [...inv.querySelectorAll('[data-stype]')] : [];
 let tpick = '';
 tchips.forEach((b) => b.addEventListener('click', () => { tpick = tpick === b.dataset.stype || !b.dataset.stype ? '' : b.dataset.stype; tchips.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.stype || '') === tpick))); dash.draw('supTable'); }));
@@ -84,7 +96,7 @@ if (!rowsOf()) return;
 const rs = shown().sort((a, b) => { const x = a[sortK], y = b[sortK]; const c = sortK === 'value' ? (x || 0) - (y || 0) : String(x || '').localeCompare(String(y || '')); return c * sortD || a.name.localeCompare(b.name); });
 ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.sk === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'));
 el.replaceChildren(...rs.map((r) => {
-const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)), ic = mk('i', 'bk-sico'); ic.innerHTML = art(r);
+const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)), ic = mk('i', 'bk-snico'); ic.innerHTML = art(r);
 w.append(ic, mk('span', 'bk-snm', r.name)); if (r.diecast) w.append(mk('small', 'bk-sdc', 'Diecast')); nm.append(w);
 tr.append(nm, mk('td', null, r.type), mk('td', null, [r.attribute, r.accent].filter(Boolean).join(' · ')), mk('td', 'num', r.value == null ? '' : money(r.value)));
 return tr;
@@ -151,8 +163,7 @@ const smodes = document.createElement('div'); smodes.className = 'bk-fmode bk-sm
 smodes.innerHTML = Object.entries(MODES).map(([k, m], i) => `<button type="button" data-sm="${k}" aria-pressed="${i === 0}">${m.label}</button>`).join('');
 head.querySelector('h2').after(kind); bmodes.after(smodes);
 // Both views share one spot; switching crossfades between them.
-const dcase = sec.querySelector('.bk-dcase'), stack = document.createElement('div'); stack.className = 'bk-dstack';
-dcase.before(stack); stack.append(dcase);
+const dcase = sec.querySelector('.bk-dcase'), stack = sec.querySelector('.bk-dstack');
 const scase = document.createElement('div'); scase.className = 'bk-dcase bk-scase'; scase.setAttribute('aria-hidden', 'true');
 scase.innerHTML = '<div class="bk-sfig" role="img" aria-label="Support pieces as bubbles, sized by value"><div class="bk-sbox"></div></div><aside class="bk-dside bk-sside"><div class="bk-attr"><div class="bk-donut"><svg viewBox="0 0 240 240"><g transform="translate(120,120)"></g></svg><div class="bk-dc"><div class="v"></div><div class="l"></div></div></div><div class="bk-rows"></div></div><p class="bk-sshare"></p></aside>';
 stack.append(scase); scase.inert = true;
@@ -237,7 +248,7 @@ root.leaves().forEach((lf) => {
 const r = lf.data.r, key = lf.parent.data.key; seen.add(r.id);
 let n = st.nodes.get(r.id);
 if (!n) {
-const el = document.createElement('button'); el.type = 'button'; el.className = 'bk-sb' + (st.entering && motion ? ' enter' : '');
+const el = document.createElement('button'); el.type = 'button'; el.className = 'bk-sbub' + (st.entering && motion ? ' enter' : '');
 el.innerHTML = art(r); el.setAttribute('aria-label', r.name + ', ' + (r.value == null ? 'no value' : money(r.value)));
 el.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
 el.addEventListener('pointerenter', () => { tip.hidden = false; tip.textContent = ''; const b = document.createElement('b'); b.textContent = r.name; tip.append(b, document.createTextNode(' ' + [r.type, r.attribute, r.accent].filter(Boolean).join(' · ') + (r.value == null ? '' : ' · ' + money(r.value)))); const bb = el.getBoundingClientRect(), pb = box.getBoundingClientRect(); tip.style.transform = `translate(${(bb.left - pb.left + bb.width / 2).toFixed(0)}px,${(bb.top - pb.top).toFixed(0)}px)`; });
@@ -251,7 +262,7 @@ n.el.style.transform = `translate(${(lf.x - lf.r).toFixed(1)}px,${(lf.y - lf.r).
 n.el.style.setProperty('--dl', (Math.min(i++, 60) * 12) + 'ms');
 });
 st.nodes.forEach((n, id) => { if (!seen.has(id)) { n.el.remove(); st.nodes.delete(id); } });
-if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.bk-sb.enter').forEach((e) => e.classList.remove('enter')))); }
+if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.bk-sbub.enter').forEach((e) => e.classList.remove('enter')))); }
 // Donut and rows.
 const S = 240, R = S / 2 - 6, arc = d3.arc().innerRadius(R * .64).outerRadius(R).cornerRadius(4).padAngle(.012);
 const pie = d3.pie().sort(null).value((x) => x.value || .0001)(groups);

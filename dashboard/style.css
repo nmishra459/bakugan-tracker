@@ -1175,7 +1175,7 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-sname{display:flex;align-items:center;gap:10px;min-width:0}
 .bk-snm{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:600px){.bk-stable th:nth-child(2),.bk-stable td:nth-child(2){display:none}.bk-stable th:nth-child(1){width:52%}.bk-stable th:nth-child(3){width:30%}.bk-stable th:nth-child(4){width:18%}}
-.bk-sico svg{width:22px;height:22px;display:block}
+.bk-snico svg{width:22px;height:22px;display:block}
 .bk-sdc{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 
 .bk-rsup{display:flex;flex-wrap:wrap;gap:4px 16px;margin:-2px 0 4px 30px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -1218,13 +1218,13 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-sglab{z-index:3;display:flex;gap:6px;align-items:baseline;white-space:nowrap;font-size:12px;padding:3px 9px;border-radius:4px;background:var(--raise,#0f1626);border:1px solid var(--line);pointer-events:none;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .3s}
 .bk-sglab b{font-weight:600;color:var(--fg)}
 .bk-sglab span{color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
-.bk-sb{z-index:1;padding:0;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 20%,var(--raise,#0f1626));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);
+.bk-sbub{z-index:1;padding:0;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 20%,var(--raise,#0f1626));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);
 transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.2,1),height .7s cubic-bezier(.2,.8,.2,1),opacity .3s,scale .45s cubic-bezier(.3,1.4,.5,1) var(--dl,0ms)}
-.bk-sb svg{width:72%;height:72%;display:block;pointer-events:none}
-.bk-sb.enter{scale:.2;opacity:0}
-.bk-sb:hover{z-index:2;scale:1.12}
-.bk-sb:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.bk-sb.dim,.bk-sgring.dim,.bk-sglab.dim{opacity:.18}
+.bk-sbub svg{width:72%;height:72%;display:block;pointer-events:none}
+.bk-sbub.enter{scale:.2;opacity:0}
+.bk-sbub:hover{z-index:2;scale:1.12;transition-delay:0ms}
+.bk-sbub:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.bk-sbub.dim,.bk-sgring.dim,.bk-sglab.dim{opacity:.18}
 .bk-stip{position:absolute;left:0;top:0;z-index:5;pointer-events:none;margin-top:-8px;translate:-50% -100%;white-space:nowrap;font-size:12px;color:var(--mut);padding:5px 9px;border-radius:6px;background:var(--raise,#0f1626);border:1px solid var(--line)}
 .bk-stip b{color:var(--fg);font-weight:600}
 .bk-scase .bk-donut path{cursor:pointer;transition:opacity .3s,transform .3s}
@@ -1234,7 +1234,7 @@ transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.
 .bk-scase .bk-row.on span:first-of-type{color:var(--fg);font-weight:600}
 .bk-scase .bk-rows.picked .bk-row:not(.on){opacity:.5}
 .bk-sshare{margin:14px 0 0;color:var(--mut);font-size:13px;text-align:center}
-@media (prefers-reduced-motion:reduce){.bk-sb,.bk-sgring,.bk-sglab,.bk-dstack>.bk-dcase{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.bk-sbub,.bk-sgring,.bk-sglab,.bk-dstack>.bk-dcase{transition:none!important}}
 @media (max-width:600px){.bk-ksw+.bk-fmode{margin-left:0;padding-left:0;border-left:0}}
 
 #attribute-champions.sup-on .bk-cvsw,#attribute-champions.sup-on .bk-cvsort{display:none}
@@ -1248,3 +1248,11 @@ transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.
 .bk-sside .bk-row{grid-template-columns:20px minmax(0,1fr) auto;row-gap:5px}
 .bk-sside .bk-row>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-sside .bk-bar i{display:block;height:100%;border-radius:2px}
+
+#all-pieces.bk-swapping{overflow:hidden;transition:height .45s cubic-bezier(.2,.7,.2,1)!important}
+#all-pieces.bk-swapping>:not(.bk-ihead){transition:opacity .18s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+#all-pieces.bk-swapping.out>:not(.bk-ihead){opacity:0;transform:translateY(6px)}
+
+/* The view that's switched away never takes clicks or hovers, whatever its children set. */
+#display-case.sup-on .bk-dstack>.bk-dcase:not(.bk-scase),#display-case.sup-on .bk-dstack>.bk-dcase:not(.bk-scase) *,#display-case:not(.sup-on) .bk-scase,#display-case:not(.sup-on) .bk-scase *{pointer-events:none!important}
+#display-case .bk-scase{z-index:1}
