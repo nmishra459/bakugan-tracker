@@ -56,9 +56,10 @@
   </section>
 
   <section class="bk-card bk-sec" id="attribute-champions">
-    <div class="bk-fhead bk-chead"><h2>Champions</h2><div class="bk-fmode bk-cvsw" role="group" aria-label="Show"><button type="button" data-cv="champs" aria-pressed="true">By attribute</button><button type="button" data-cv="shelf" aria-pressed="false">Overall</button></div><span class="bk-cvsort" id="top-shelf"><button type="button" class="bk-ssort" id="bk-ssort" aria-label="Showing priciest first. Switch to cheapest" title="Flip order"><span class="hi">Priciest</span><span class="lo">Cheapest</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></span><button type="button" class="bk-snap" data-snap="attribute-champions" title="Save as image" aria-label="Save Champions as an image"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9.5" rx="2"/><circle cx="8" cy="8.3" r="2.4"/><path d="M5.6 3.5l.9-1.5h3l.9 1.5"/></svg></button></div>
+    <div class="bk-fhead bk-chead"><h2>Champions</h2><div class="bk-fmode bk-ksw bk-cksw" role="group" aria-label="Show pieces"><button type="button" data-ck="bakugan" aria-pressed="true">Bakugan</button><button type="button" data-ck="support" aria-pressed="false">Support</button></div><div class="bk-fmode bk-cvsw" role="group" aria-label="Show"><button type="button" data-cv="champs" aria-pressed="true">By attribute</button><button type="button" data-cv="shelf" aria-pressed="false">Overall</button></div><span class="bk-cvsort" id="top-shelf"><button type="button" class="bk-ssort" id="bk-ssort" aria-label="Showing priciest first. Switch to cheapest" title="Flip order"><span class="hi">Priciest</span><span class="lo">Cheapest</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></span><button type="button" class="bk-snap" data-snap="attribute-champions" title="Save as image" aria-label="Save Champions as an image"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9.5" rx="2"/><circle cx="8" cy="8.3" r="2.4"/><path d="M5.6 3.5l.9-1.5h3l.9 1.5"/></svg></button></div>
     <div class="bk-cvs">
       <div class="bk-tpv on" data-cv="champs"><div class="bk-champs" data-draw="champs" data-source="attrTop byAttribute"></div></div>
+      <div class="bk-tpv" data-cv="support" aria-hidden="true"><div class="bk-champs" data-draw="supChamps" data-source="support"></div></div>
       <div class="bk-tpv" data-cv="shelf" aria-hidden="true">
         <div class="bk-tools">
           <input id="bk-sq" type="search" autocomplete="off" placeholder="Search the shelf" aria-label="Search by name, treatment or notes">
@@ -103,7 +104,7 @@
     </div>
     <div class="bk-sinv">
       <div class="bk-tools bk-stools">
-        <input id="bk-sq" type="search" autocomplete="off" placeholder="Search support pieces" aria-label="Search support pieces">
+        <input id="bk-supq" type="search" autocomplete="off" placeholder="Search support pieces" aria-label="Search support pieces">
         <div class="bk-afs" role="group" aria-label="Type"><button type="button" class="bk-af" data-stype="" aria-pressed="true">All</button><button type="button" class="bk-af" data-stype="Trap" aria-pressed="false">Traps</button><button type="button" class="bk-af" data-stype="Battle Gear" aria-pressed="false">Battle Gear</button><button type="button" class="bk-af" data-stype="Mobile Assault" aria-pressed="false">Mobile Assaults</button><button type="button" class="bk-af" data-stype="BakuNano" aria-pressed="false">BakuNano</button><button type="button" class="bk-af" data-stype="Battle Suit" aria-pressed="false">Battle Suits</button></div>
       </div>
       <div class="bk-scroll">

@@ -393,7 +393,7 @@ dash.draw('field', {
 mount: (el) => {
 const st = {mode: 'attr', zoom: null, ac: new AbortController(), k: 1, balls: new Map()};
 const sec = el.closest('section') || document;
-st.btns = [...sec.querySelectorAll('.bk-fmode button')];
+st.btns = [...sec.querySelectorAll('.bk-fmode button[data-mode]')];
 st.back = sec.querySelector('.bk-fback');
 st.btns.forEach((b) => b.addEventListener('click', () => {
 if (st.mode === b.dataset.mode) return;
