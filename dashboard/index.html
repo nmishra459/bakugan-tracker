@@ -62,6 +62,7 @@
     <div class="bk-cvs">
       <div class="bk-tpv on" data-cv="champs"><div class="bk-champs" data-draw="champs" data-source="attrTop byAttribute"></div></div>
       <div class="bk-tpv" data-cv="support" aria-hidden="true"><div class="bk-champs" data-draw="supChamps" data-source="support"></div></div>
+      <div class="bk-tpv" data-cv="supshelf" aria-hidden="true"><div class="bk-shelf bk-supshelf" data-draw="supShelf" data-source="support"></div></div>
       <div class="bk-tpv" data-cv="shelf" aria-hidden="true">
         <div class="bk-tools">
           <input id="bk-sq" type="search" autocomplete="off" placeholder="Search the shelf" aria-label="Search by name, treatment or notes">
@@ -71,11 +72,6 @@
         <div class="bk-shelf" data-draw="shelf" data-source="all"></div>
       </div>
     </div>
-  </section>
-
-  <section class="bk-card bk-sec" id="support">
-    <div class="bk-fhead"><h2>Support</h2></div>
-    <div class="bk-sshelf" data-draw="supportShelf" data-source="support"></div>
   </section>
 
   <section class="bk-card bk-sec" id="brawl" hidden>
@@ -109,6 +105,7 @@
         <input id="bk-supq" type="search" autocomplete="off" placeholder="Search support pieces" aria-label="Search support pieces">
         <div class="bk-afs" role="group" aria-label="Type"><button type="button" class="bk-af" data-stype="" aria-pressed="true">All</button><button type="button" class="bk-af" data-stype="Trap" aria-pressed="false">Traps</button><button type="button" class="bk-af" data-stype="Battle Gear" aria-pressed="false">Battle Gear</button><button type="button" class="bk-af" data-stype="Mobile Assault" aria-pressed="false">Mobile Assaults</button><button type="button" class="bk-af" data-stype="BakuNano" aria-pressed="false">BakuNano</button><button type="button" class="bk-af" data-stype="Battle Suit" aria-pressed="false">Battle Suits</button></div>
       </div>
+      <div class="bk-fig bk-swarm bk-sswarm" data-draw="supSwarm" data-source="support"></div>
       <div class="bk-scroll">
         <table class="bk-table bk-stable">
           <thead><tr><th data-sk="name">Name</th><th data-sk="type">Type</th><th data-sk="attribute">Attribute</th><th data-sk="value" class="num">Value</th></tr></thead>

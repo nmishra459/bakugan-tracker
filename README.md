@@ -34,7 +34,7 @@ This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data
 
 - **Breakdown**: every piece as an armored ball, packed into clusters by attribute, season (inside a season's cluster, Battle Brawlers B1 and B2, BakuTech 32mm and 36mm, and Mechtanium Surge Arc 1 and Arc 2 each gather on their own side; click B1, Arc 2 and so on under a season to highlight just those), price or mold, next to a donut of value. Picking a slice greys out the other balls without regrouping them
 - **Champions**: the five most valuable pieces in each attribute, or an overall shelf of the 12 priciest (or cheapest) pieces with its own filters
-- **Support**: Traps, Battle Gear, Mobile Assaults, BakuNano and Battle Suits from the Support tab, one row per type, each drawn as a flat shape for its type in its attribute's colour, with a Copper, Gold or Silver stripe and a rivet for diecast. They count toward the header's Value and have their own figure, a line under their season in the Breakdown's Season list, and a Support side in the Inventory (search, type filter, sortable table, CSV), but never appear among the balls. The Breakdown and Champions each have a Bakugan / Support switch: the Breakdown's Support side packs the pieces into bubbles grouped by type, attribute or accent beside its own donut, and Champions shows the five priciest of each type
+- **Support**: Traps, Battle Gear, Mobile Assaults, BakuNano and Battle Suits from the Support tab, one row per type, each drawn as a flat shape for its type in its attribute's colour, with a Copper, Gold or Silver stripe and a rivet for diecast. They count toward the header's Value and have their own figure, a line under their season in the Breakdown's Season list, and a Support side in the Inventory (price spread, search, type filter, sortable table, CSV), but never appear among the balls. The Breakdown and Champions each have a Bakugan / Support switch: the Breakdown's Support side packs the pieces into bubbles grouped by type, attribute or accent beside its own donut, and Champions shows the five priciest of each type or, under Overall, the priciest or cheapest pieces of all
 - **Inventory**: one search box and filter bar (several attributes and seasons at once, plus B1/B2, 32mm/36mm+ and Arc 1/Arc 2 within their season) driving three views:
   - a price spread with every piece placed by price, and the value, piece count and share of value in each price band
   - a tier list, S through F by price
@@ -91,7 +91,7 @@ dashboard/
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table) and redraws for views shown after being hidden
   champs.js         Champions: switching between per-attribute and the overall shelf
-  support.js        Support pieces: their shapes, the Support section, the header figure and the Inventory's Support side
+  support.js        Support pieces: their shapes, the header figure, their Breakdown and Champions views, and the Inventory's Support side
   reveal.js         sections fade in as they scroll into view
   config.js         the Edit tab
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs

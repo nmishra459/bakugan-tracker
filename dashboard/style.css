@@ -1237,7 +1237,6 @@ transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.
 @media (prefers-reduced-motion:reduce){.bk-sbub,.bk-sgring,.bk-sglab,.bk-dstack>.bk-dcase{transition:none!important}}
 @media (max-width:600px){.bk-ksw+.bk-fmode{margin-left:0;padding-left:0;border-left:0}}
 
-#attribute-champions.sup-on .bk-cvsw,#attribute-champions.sup-on .bk-cvsort{display:none}
 .bk-sorb{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--oc) 20%,var(--raise,#0f1626));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oc) 45%,transparent);animation:none!important}
 .bk-sorb svg{width:70%;height:70%;display:block}
 .bk-schamp li .bk-bar i{display:block;height:100%;border-radius:2px}
@@ -1256,3 +1255,9 @@ transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.
 /* The view that's switched away never takes clicks or hovers, whatever its children set. */
 #display-case.sup-on .bk-dstack>.bk-dcase:not(.bk-scase),#display-case.sup-on .bk-dstack>.bk-dcase:not(.bk-scase) *,#display-case:not(.sup-on) .bk-scase,#display-case:not(.sup-on) .bk-scase *{pointer-events:none!important}
 #display-case .bk-scase{z-index:1}
+
+.bk-sb.bk-sdisc{display:grid;place-items:center;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--fg,#e8edf6) 12%,transparent)}
+.bk-sb.bk-sdisc svg{width:74%;height:74%;display:block;pointer-events:none}
+.bk-ballc.bk-sdisc{display:grid;place-items:center;border-radius:50%}
+.bk-ballc.bk-sdisc svg{width:78%;height:78%;display:block;pointer-events:none}
+.bk-sswarm{margin:6px 0 14px}

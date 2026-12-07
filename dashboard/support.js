@@ -42,33 +42,12 @@ const sum = (rs) => d3.sum(rs, (r) => r.value || 0);
 // ---- header figure: how many support pieces ----
 dash.draw('kSupport', (el) => { const rs = rowsOf(); el.classList.remove('dash-skeleton'); el.textContent = rs ? int(rs.length) : '—'; });
 
-// ---- the Support section: one row per type (each type belonged to a single season) ----
-dash.draw('supportShelf', (el) => {
-const rs = rowsOf(); if (!rs) return;
-el.classList.remove('dash-skeleton');
-el.replaceChildren();
-if (!rs.length) { el.append(mk('p', 'bk-sempty', 'Add pieces to the Support tab of the sheet and they show up here.')); return; }
-const groups = TYPES.map((t) => ({name: PLURAL[t], rs: rs.filter((r) => r.type === t)})).concat([{name: 'Other', rs: rs.filter((r) => !TYPES.includes(r.type))}])
-.map((g) => ({...g, sub: [{name: null, rs: g.rs}]}));
-groups.filter((g) => g.rs.length).forEach((g) => {
-const row = mk('div', 'bk-sgrp'), head = mk('div', 'bk-sgrp-h');
-head.append(mk('b', null, g.name), mk('span', null, money(sum(g.rs)) + ' · ' + g.rs.length));
-const body = mk('div', 'bk-sgrp-b');
-g.sub.filter((s) => s.rs.length).forEach((s) => {
-const box = mk('div', 'bk-stype');
-if (s.name) { const h = mk('div', 'bk-stype-h'); h.append(mk('b', null, s.name), mk('span', null, money(sum(s.rs)) + ' · ' + s.rs.length)); box.append(h); }
-const list = mk('div', 'bk-stoks'); s.rs.slice().sort(order).forEach((r) => list.append(token(r))); box.append(list); body.append(box);
-});
-row.append(head, body); el.append(row);
-});
-});
-
 // ---- Inventory: a Bakugan / Support switch; the Support side is a searchable table ----
 const inv = document.getElementById('all-pieces');
 const isw = inv ? [...inv.querySelectorAll('[data-iside]')] : [];
 let side = 'bakugan';
 // Switching sides fades the old one out, swaps, and fades the new one in while the section's height glides.
-const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') dash.draw('supTable'); else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
+const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') { dash.draw('supTable'); dash.draw('supSwarm'); } else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
 const setSide = (s, quiet) => {
 try { localStorage.setItem('bk-iside', s); } catch (e) {}
 if (quiet || !motion || side === s) { swapSide(s); return; }
@@ -84,8 +63,8 @@ isw.forEach((b) => b.addEventListener('click', () => setSide(b.dataset.iside)));
 try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('support', true); } catch (e) {}
 const q = document.getElementById('bk-supq'), tchips = inv ? [...inv.querySelectorAll('[data-stype]')] : [];
 let tpick = '';
-tchips.forEach((b) => b.addEventListener('click', () => { tpick = tpick === b.dataset.stype || !b.dataset.stype ? '' : b.dataset.stype; tchips.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.stype || '') === tpick))); dash.draw('supTable'); }));
-if (q) q.addEventListener('input', () => dash.draw('supTable'));
+tchips.forEach((b) => b.addEventListener('click', () => { tpick = tpick === b.dataset.stype || !b.dataset.stype ? '' : b.dataset.stype; tchips.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.stype || '') === tpick))); dash.draw('supTable'); dash.draw('supSwarm'); }));
+if (q) q.addEventListener('input', () => { dash.draw('supTable'); dash.draw('supSwarm'); });
 const shown = () => { const rs = rowsOf() || []; const s = (q && q.value || '').trim().toLowerCase();
 return rs.filter((r) => (!tpick || r.type === tpick) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
 let sortK = 'value', sortD = -1;
@@ -102,6 +81,88 @@ tr.append(nm, mk('td', null, r.type), mk('td', null, [r.attribute, r.accent].fil
 return tr;
 }));
 if (!rs.length) { const tr = mk('tr'), td = mk('td', 'bk-sempty', 'Nothing matches.'); td.colSpan = 4; tr.append(td); el.append(tr); }
+});
+// The Support side's price spread: every support piece placed by price, in its own price bands, following the
+// search and type filter. Same parts as the Bakugan spread, so it moves and fades the same way.
+const SB = [[0, 3, 'Under $3'], [3, 6, '$3–5'], [6, 10, '$6–9'], [10, 15, '$10–14'], [15, Infinity, '$15+']], SK = ['F', 'D', 'C', 'B', 'A'];
+const discBg = (r) => `color-mix(in srgb,${r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab')} 22%,var(--raise,#0f1626))`;
+dash.draw('supSwarm', {
+mount: () => ({pos: new Map(), balls: new Map(), p: false}),
+update: (el, st) => {
+const allR = (rowsOf() || []).filter((r) => r.value != null && r.value > 0); if (!rowsOf()) return;
+el.classList.remove('dash-skeleton');
+if (!allR.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab and they spread out here.')); st.svg = null; return; }
+const rows = shown().filter((r) => r.value != null && r.value > 0), act = rows.length !== allR.length;
+const W = el.clientWidth || 600, narrow = W < 560, sig = rows.map((r) => r.id).join(','), dataKey = W + '|' + allR.map((r) => r.id + ':' + r.value + ':' + r.attribute + ':' + r.accent).join(',');
+if (st.dataKey === dataKey && st.sig === sig && el.childElementCount) return;
+const refilter = st.dataKey === dataKey && st.sig !== sig, fresh = st.dataKey !== dataKey; st.dataKey = dataKey; st.sig = sig;
+const bandOf = (i) => rows.filter((r) => r.value >= SB[i][0] && r.value < SB[i][1]);
+const tot = sum(rows), share = (v) => (tot ? ' · ' + Math.round(v / tot * 100) + '%' : '');
+const med = rows.length ? d3.median(rows, (r) => r.value) : null;
+if (narrow) {
+st.svg = null; st.balls = new Map(); st.pos = new Map();
+const wrap = mk('div', 'bk-strips' + (motion && (refilter || !st.p) ? ' bk-refade' : ''));
+SB.map((b, i) => i).reverse().forEach((i) => {
+const rs = bandOf(i).sort(order), band = mk('div', 'bk-band' + (rs.length ? '' : ' empty')), h = mk('div', 'h');
+const n = mk('span', 'n', SK[i] + '  ' + SB[i][2]); if (med != null && med >= SB[i][0] && med < SB[i][1]) n.append(mk('em', null, 'median ' + money(med)));
+h.append(n, mk('span', 'k', rs.length + ' pcs' + share(sum(rs))), mk('b', null, rs.length ? money(sum(rs)) : '—'));
+const dots = mk('div', 'dots');
+rs.forEach((r) => { const d = mk('button', 'bk-ballc bk-sdisc'); d.type = 'button'; d.style.background = discBg(r); d.innerHTML = art(r); d.title = r.name + ' · ' + money(r.value); d.setAttribute('aria-label', d.title); d.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)); dots.append(d); });
+band.append(h, dots); wrap.append(band);
+});
+el.replaceChildren(wrap); st.p = true; return;
+}
+const SH = 220, BH = 62, H = SH + BH, m = {l: 10, r: 10, t: 26}, yTop = m.t, yBot = SH - 16, cy = (yTop + yBot) / 2;
+const lo = Math.max(.8, d3.min(allR, (r) => r.value) * .7), hi = Math.max(d3.max(allR, (r) => r.value) * 1.25, 24);
+const x = d3.scaleLog().domain([lo, hi]).range([m.l, W - m.r]).clamp(true), edges = [lo, 3, 6, 10, 15, hi];
+if (fresh || !st.svg || !el.contains(st.svg)) {
+st.pos = new Map(); st.balls = new Map();
+let s = `<div class="bk-sw" style="height:${H}px"><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Every support piece placed by price">`;
+SB.forEach((b, i) => { if (i) s += `<line x1="${x(edges[i])}" x2="${x(edges[i])}" y1="${yTop - 4}" y2="${SH - 4}" class="sw-sep"/>`; });
+s += `<line x1="${m.l}" x2="${W - m.r}" y1="${SH - 4}" y2="${SH - 4}" class="sw-axis"/>`;
+s += `<g class="md" opacity="0"><line y1="${yTop - 6}" y2="${yBot}" class="sw-md"/><text x="5" y="${yTop - 10}" font-size="12" class="sw-mdt">median</text></g>`;
+SB.forEach((b, i) => { const cx = (x(edges[i]) + x(edges[i + 1])) / 2;
+s += `<text x="${cx}" y="${SH + 12}" text-anchor="middle" font-size="12" class="sw-lab"><tspan class="sw-tk">${SK[i]}</tspan>  ${b[2]}</text>`;
+s += `<text class="zv sw-v" data-i="${i}" x="${cx}" y="${SH + 35}" text-anchor="middle" font-size="19"></text>`;
+s += `<text x="${cx}" y="${SH + 53}" text-anchor="middle" font-size="12" class="sw-lab"><tspan class="zk" data-i="${i}"></tspan> pieces<tspan class="zp" data-i="${i}"></tspan></text>`; });
+s += '</svg><div class="bk-swb" style="height:' + SH + 'px"></div></div>';
+el.innerHTML = s; st.svg = el.querySelector('svg'); st.layer = el.querySelector('.bk-swb');
+if (motion) el.firstElementChild.classList.add('bk-fadein');
+st.layer.addEventListener('click', (ev) => { const b = ev.target.closest('.bk-sb'); if (!b || b.classList.contains('out')) return; window.bkOpen && window.bkOpen(b.__r, ev); });
+}
+SB.forEach((b, i) => { const rs = bandOf(i), v = sum(rs);
+st.svg.querySelector(`.zv[data-i="${i}"]`).textContent = rs.length ? money(v) : '—';
+st.svg.querySelector(`.zk[data-i="${i}"]`).textContent = String(rs.length);
+st.svg.querySelector(`.zp[data-i="${i}"]`).textContent = v ? share(v) : ''; });
+const mg = d3.select(st.svg).select('.md');
+if (med != null) { (motion && st.mx != null ? mg.transition().duration(700).ease(d3.easeCubicInOut) : mg.interrupt()).attr('transform', `translate(${x(med)},0)`).attr('opacity', 1); st.mx = x(med); } else mg.attr('opacity', 0);
+// Sized by value, larger when fewer are shown so the chart stays full.
+const vmax = d3.max(allR, (r) => r.value), rad0 = (r) => Math.max(5, 7.5 * (.75 + .9 * Math.sqrt(r.value / vmax)));
+const area = d3.sum(rows, (r) => Math.PI * rad0(r) * rad0(r)) || 1, plot = (W - m.l - m.r) * (yBot - yTop);
+let k = Math.max(1, Math.min(2.6, Math.sqrt(plot * .14 / area))), nodes;
+for (let t = 0; t < 5; t++) {
+nodes = rows.map((r) => { const q = st.pos.get(r.id); return {r, rad: rad0(r) * k, x: q ? q.x : x(r.value), y: q ? q.y : cy}; });
+const sim = d3.forceSimulation(nodes).force('x', d3.forceX((n) => x(n.r.value)).strength(.3)).force('y', d3.forceY(cy).strength(.12)).force('c', d3.forceCollide((n) => n.rad + .8).iterations(3)).stop();
+for (let i = 0; i < 200; i++) sim.tick();
+const over = nodes.filter((n) => n.y - n.rad < yTop - 2 || n.y + n.rad > yBot + 2).length;
+if (k === 1 || over <= Math.max(1, nodes.length * .02)) break; k = Math.max(1, k * .82);
+}
+const seen = new Set(), animate = motion && refilter;
+if (animate) { st.layer.classList.add('moving'); clearTimeout(st.mt); st.mt = setTimeout(() => st.layer.classList.remove('moving'), 1000); }
+nodes.forEach((n) => {
+const y = Math.max(yTop + n.rad, Math.min(yBot - n.rad, n.y)); st.pos.set(n.r.id, {x: n.x, y}); seen.add(n.r.id);
+let b = st.balls.get(n.r.id), isNew = false;
+if (!b) { b = document.createElement('i'); b.className = 'bk-sb bk-sdisc'; b.innerHTML = art(n.r); st.layer.append(b); st.balls.set(n.r.id, b); isNew = true; }
+b.__r = n.r; b.style.background = discBg(n.r); b.title = n.r.name + ' · ' + money(n.r.value);
+const wasOut = b.classList.contains('out');
+if ((isNew || wasOut) && (animate || (motion && !st.p))) { b.style.transition = 'none'; b.classList.add('out'); }
+b.style.setProperty('--x', n.x.toFixed(1) + 'px'); b.style.setProperty('--y', y.toFixed(1) + 'px'); b.style.setProperty('--s', (n.rad / 50).toFixed(4));
+if ((isNew || wasOut) && (animate || (motion && !st.p))) { void b.offsetWidth; b.style.transition = ''; }
+b.classList.remove('out');
+});
+st.balls.forEach((b, id) => { if (!seen.has(id)) b.classList.add('out'); });
+st.p = true;
+}
 });
 // The CSV button downloads whichever side is showing.
 const exp = document.getElementById('bk-export');
@@ -142,6 +203,25 @@ li.append(nm, mk('span', 'pr', r.value == null ? '—' : money(r.value)), mk('sp
 li.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)); ol.append(li);
 });
 card.append(head, ol); return card;
+}));
+});
+
+// ---- Champions, Support side, Overall: the 12 priciest (or cheapest) support pieces ----
+const ssb = document.getElementById('bk-ssort');
+if (ssb) ssb.addEventListener('click', () => setTimeout(() => dash.draw('supShelf'), 0));
+dash.draw('supShelf', (el) => {
+const rs = rowsOf(); if (!rs) return;
+el.classList.remove('dash-skeleton');
+const low = !!(ssb && ssb.classList.contains('low'));
+const list = rs.filter((r) => r.value != null).sort((a, b) => (low ? a.value - b.value : b.value - a.value) || a.name.localeCompare(b.name)).slice(0, 12);
+if (!list.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab of the sheet and the priciest show up here.')); return; }
+el.replaceChildren(...list.map((r, i) => {
+const card = mk('div', 'bk-piece'); card.style.setProperty('--c', r.type === 'BakuNano' ? '#8b96ab' : (AC[r.attribute] || '#8b96ab')); card.style.setProperty('--d', (i * 70) + 'ms'); card.style.setProperty('--i', i);
+const orb = mk('div', 'orb bk-sorb'); orb.style.setProperty('--oc', r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab')); orb.innerHTML = art(r);
+const ft = mk('div', 'ft', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')); ft.title = ft.textContent;
+card.append(orb, mk('div', 'rk', '#' + (i + 1)), mk('div', 'nm', r.name), ft, mk('div', 'pr', money(r.value)));
+card.tabIndex = 0; card.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') window.bkOpen && window.bkOpen(r, null); });
+return card;
 }));
 });
 // ---- Breakdown, Support side: the support pieces as bubbles, grouped by type, attribute or accent ----
