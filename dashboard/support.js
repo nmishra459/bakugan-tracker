@@ -63,10 +63,17 @@ isw.forEach((b) => b.addEventListener('click', () => setSide(b.dataset.iside)));
 try { if (localStorage.getItem('bk-iside') === 'support' && inv) setSide('support', true); } catch (e) {}
 const q = document.getElementById('bk-supq'), tchips = inv ? [...inv.querySelectorAll('[data-stype]')] : [];
 let tpick = '';
+// Attributes work like the Bakugan side's: several at once, All clears them. The chips borrow the Bakugan chips' ball icons.
+const achips = inv ? [...inv.querySelectorAll('[data-sattr]')] : [], apick = new Set();
+const paintA = () => achips.forEach((b) => { const a = b.dataset.sattr; if (!a || b.__painted) return; const src = document.querySelector(`#all-pieces .bk-stick .bk-af[data-attr="${a}"]`), si = src && src.querySelector('.bk-aico'), di = b.querySelector('.bk-aico');
+if (src && src.style.getPropertyValue('--c')) { b.style.setProperty('--c', src.style.getPropertyValue('--c')); b.__painted = true; } else b.style.setProperty('--c', AC[a]);
+if (si && di && si.getAttribute('style')) di.setAttribute('style', si.getAttribute('style')); else if (di) di.style.background = AC[a]; });
+achips.forEach((b) => b.addEventListener('click', () => { const a = b.dataset.sattr; if (!a) apick.clear(); else if (apick.has(a)) apick.delete(a); else apick.add(a);
+achips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sattr ? apick.has(x.dataset.sattr) : !apick.size))); dash.draw('supTable'); dash.draw('supSwarm'); }));
 tchips.forEach((b) => b.addEventListener('click', () => { tpick = tpick === b.dataset.stype || !b.dataset.stype ? '' : b.dataset.stype; tchips.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.stype || '') === tpick))); dash.draw('supTable'); dash.draw('supSwarm'); }));
 if (q) q.addEventListener('input', () => { dash.draw('supTable'); dash.draw('supSwarm'); });
 const shown = () => { const rs = rowsOf() || []; const s = (q && q.value || '').trim().toLowerCase();
-return rs.filter((r) => (!tpick || r.type === tpick) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
+paintA(); return rs.filter((r) => (!tpick || r.type === tpick) && (!apick.size || apick.has(r.attribute)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
 let sortK = 'value', sortD = -1;
 const ths = inv ? [...inv.querySelectorAll('.bk-stable th[data-sk]')] : [];
 ths.forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sk; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'value' ? -1 : 1; } dash.draw('supTable'); }));
