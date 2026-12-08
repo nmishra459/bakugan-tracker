@@ -878,6 +878,9 @@
    resizes when you switch between them; views of the other kind are out of the way entirely. */
 .bk-tpv:not(.on){visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
 .bk-tpv:not(.on):not(.pair){display:none}
+.bk-cvs{align-items:start}
+.bk-tpv:not(.on).pair{position:absolute;inset:0 0 auto;width:100%;grid-area:auto}
+.bk-tpv.on{align-self:start}
 @keyframes bkfadein{from{opacity:0}}
 @media (max-width:600px){.bk-chead .bk-fmode{width:auto;flex:1}}
 @media (prefers-reduced-motion:reduce){.bk-cvs{transition:none}.bk-tpv.on{animation:none}}
