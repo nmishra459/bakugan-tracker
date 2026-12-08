@@ -288,6 +288,9 @@ const cempty = (el) => el.replaceChildren(mk('p', 'bk-sempty', 'Nothing matches 
 // ---- Champions, Support side: the five most valuable of each type ----
 dash.draw('supChamps', (el) => {
 const rs0 = rowsOf(); if (!rs0) return;
+const signature = JSON.stringify(rs0);
+if (el.__champSignature === signature && el.childElementCount) return;
+el.__champSignature = signature;
 el.classList.remove('dash-skeleton'); if (motion) el.classList.add('bk-pop');
 const rs = rs0;
 // Cards cascade in left to right each time this view is shown, like the Bakugan champions.
@@ -319,9 +322,13 @@ const ssb = document.getElementById('bk-ssort');
 if (ssb) ssb.addEventListener('click', () => setTimeout(() => dash.draw('supShelf'), 0));
 dash.draw('supShelf', (el) => {
 const rs0 = rowsOf(); if (!rs0) return;
-el.classList.remove('dash-skeleton'); if (motion) el.classList.add('bk-pop');
-const rs = rs0.filter(cpass); if (rs0.length && !rs.length) { cempty(el); return; }
+const rs = rs0.filter(cpass);
 const low = !!(ssb && ssb.classList.contains('low'));
+const signature = JSON.stringify([low, rs]);
+if (el.__shelfSignature === signature && el.childElementCount) return;
+el.__shelfSignature = signature;
+el.classList.remove('dash-skeleton'); if (motion) el.classList.add('bk-pop');
+if (rs0.length && !rs.length) { cempty(el); return; }
 const list = rs.filter((r) => r.value != null).sort((a, b) => (low ? a.value - b.value : b.value - a.value) || a.name.localeCompare(b.name)).slice(0, 12);
 if (!list.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab of the sheet and the priciest show up here.')); return; }
 el.replaceChildren(...list.map((r, i) => {
