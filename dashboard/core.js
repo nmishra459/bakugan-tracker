@@ -879,8 +879,8 @@ const d = dash.data('bySeason');
 if (d.status !== 'ok') { el.replaceChildren(); return; }
 // Same chips as before: only flip which one is pressed, so the highlight eases across.
 const have = [...el.querySelectorAll('.bk-sc')];
-if (have.length === d.data.length && have.every((b, i) => b.dataset.s === d.data[i].season && b.dataset.v === String(d.data[i].value))) {
-have.forEach((b) => b.setAttribute('aria-pressed', String(seasonSel.s.has(b.dataset.s)))); return;
+if (have.length === d.data.length && el.querySelector('.bk-clear-picks') && have.every((b, i) => b.dataset.s === d.data[i].season && b.dataset.v === String(d.data[i].value))) {
+have.forEach((b) => b.setAttribute('aria-pressed', String(seasonSel.s.has(b.dataset.s)))); el.querySelector('.bk-clear-picks').disabled = !seasonSel.s.size; return;
 }
 el.replaceChildren(...d.data.map((s, i) => {
 const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.style.setProperty('--c', SEASON_C[s.season]); b.style.setProperty('--sw', SEASON_BG(s.season));
@@ -890,6 +890,7 @@ const k = document.createElement('b'); k.textContent = SEASON_AB[s.season];
 b.append(k); b.addEventListener('click', () => pickSeason(s.season));
 return b;
 }));
+const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'bk-clear-picks'; clear.textContent = 'Clear'; clear.disabled = !seasonSel.s.size; clear.addEventListener('click', () => { seasonSel.s.clear(); window.dispatchEvent(new Event('bk:soft')); dash.draw('seasonChips'); dash.draw('donut'); dash.draw('attrs'); }); el.append(clear);
 });
 
 dash.draw('donut', {
@@ -1021,6 +1022,7 @@ b.title = sn || 'Other'; const t = document.createElement('b'); t.textContent = 
 b.addEventListener('click', () => { togglePick(st.spick, sn); dash.draw(name); softPing(); });
 chips.append(b);
 });
+const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'bk-clear-picks'; clear.textContent = 'Clear'; clear.addEventListener('click', () => { st.pick.clear(); st.spick.clear(); st.zpick.clear(); dash.draw(name); softPing(); }); chips.append(clear);
 const donut = document.createElement('div'); donut.className = 'bk-donut';
 donut.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><defs><linearGradient id="${name}-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f4f8"/><stop offset=".38" stop-color="#aab5c5"/><stop offset=".55" stop-color="#e3e8ef"/><stop offset=".82" stop-color="#6f7d92"/><stop offset="1" stop-color="#b9c2cf"/></linearGradient></defs><g transform="translate(${S / 2},${S / 2})"></g></svg>`;
 const c = document.createElement('div'); c.className = 'bk-dc';
@@ -1058,6 +1060,7 @@ st.cl.textContent = g ? g.label : tag ? tag + ' ' + centerLab : 'total value';
 st.cl.style.color = g ? g.color : pick.size === 1 ? C[[...pick][0]] : spick.size === 1 ? SEASON_C[[...spick][0]] : '';
 };
 st.show(null);
+st.chips.querySelector('.bk-clear-picks').disabled = !(pick.size || spick.size || st.zpick.size);
 st.chips.querySelectorAll('.bk-sc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s != null ? spick.has(b.dataset.s) : pick.has(b.dataset.a))));
 st.rows.classList.toggle('picked', pick.size > 0);
 st.rows.querySelectorAll('.bk-row').forEach((row) => {
