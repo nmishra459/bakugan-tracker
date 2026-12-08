@@ -22,7 +22,7 @@ Preserve the existing dashboard's visual language. Avoid unnecessary controls, c
 - Switching Inventory between Tiers and Table must not restart or reconstruct unrelated Champions cards.
 - Preserve the owner-approved hybrid Support Breakdown layout: rectangular category regions with organic, price-scaled icons packed inside them. Do not revert to nested circular clusters or rigid icon rows. Smaller categories share a balanced row and must not leave an unused quadrant. This is specific to Support; the Bakugan layout stays circular.
 - Ball opening panels start simultaneously. Opening should follow plausible seam hinges, with coherent depth and a reversible close. Preserve drag, flick, spin, rapid-click behavior and reduced-motion support.
-- Defer Wishlist, Edit, new Support categories and Titans until their separate implementation is integrated. Do not create parallel implementations or reclassify existing records.
+- Defer Wishlist, Edit and the Support category expansion (including Mechtogans) until their separate implementation is integrated. Do not create parallel implementations or reclassify existing records. See Deferred feature specifications below for the full follow-on scope.
 
 ## Implementation map
 
@@ -64,7 +64,7 @@ The final hybrid layout (`6f423919958298e9d315820d4ea14ee99a9d6b7a`, with regres
 
 The current 80-piece Support inventory contains 32 Battle Gear, 31 Traps, 12 BakuNano, four Mobile Assaults and one Battle Suit. The final layout at 840px is approximately 414px high versus approximately 507px for the rigid shelf version (18% less height). Programmatic geometry checks passed at 280, 400, 570, 840 and 1200px, and the GitHub Actions Collection checks passed for the deployed commit. Tests cover containment, non-overlapping icons and regions, equal radii for equal prices across categories, large-category and small-category row alignment, and very expensive items.
 
-The owner approved the rendered design on staging; independent browser regression coverage remains outstanding. Verify label fit, responsive resizing, hover magnification, dimming, zoom transitions, wheel/back/Escape interactions, and light/reduced-motion behavior. Geometry tests cover the resting positions, not every rendered interaction or animation. Preserve the approved layout if future categories are integrated; do not add Titans or change the inventory schema as part of this layout alone.
+The owner approved the rendered design on staging; independent browser regression coverage remains outstanding. Verify label fit, responsive resizing, hover magnification, dimming, zoom transitions, wheel/back/Escape interactions, and light/reduced-motion behavior. Geometry tests cover the resting positions, not every rendered interaction or animation. Preserve the approved layout if future categories are integrated; do not add Mechtogans or change the inventory schema as part of this layout alone.
 
 ## Backup and data model
 
@@ -240,6 +240,64 @@ The Support snapshot has been replaced, with all 80 occurrences retained, and th
 - Add the three Bakugan acquisitions to the appropriate datasets with supplied attributes, sizes and values; use a $5 placeholder for Beambrak until priced.
 - Run snapshot checks and regression tests after the inventory update, then verify counts and totals in the staging dashboard.
 
+
+## Deferred feature specifications
+
+These requirements are approved for future implementation, but intentionally excluded from the current dashboard release. The separate Wishlist and Edit implementations are not yet integrated into this branch. Integrate those existing pages and inspect their actual schemas and navigation first; do not build duplicate pages or assume the current static configuration panel is the intended Edit page. Keep this work separate from the approved Support Breakdown layout.
+
+### 1. Wishlist: three subpages
+
+- Split the existing Wishlist into Bakugan, Support and Cards subpages, using the same visual language and navigation conventions as the rest of the site.
+- Provide a compact subpage switcher with clear active state, fast crossfade transitions and natural content height. Avoid a hidden taller page holding open empty space; preserve keyboard accessibility and honor reduced-motion preferences.
+- Keep each subpage's relevant search, filters, sorting and presentation appropriate to its own item type. Preserve existing wishlist records, notes, variants, target prices and other metadata during integration; do not copy wishlist items into owned inventory.
+- Group Support wishlist items into Traps, Battle Gear, Mobile Assaults, BakuNano, Battle Suits and Mechtogans. Use explicit categories, not automatic classification from names alone. Preserve unclassified items for review.
+- Cards must have their own subpage and record representation rather than being rendered as spherical Bakugan or Support icons. Inspect the integrated card schema before choosing filters or fields.
+- Acceptance: all three subpages are independently navigable; switching is smooth and does not trigger unrelated dashboard redraws; existing items remain intact and accessible; empty states and mobile layouts work.
+
+### 2. Edit: category navigation and data integrity
+
+- Replace the user-facing Priced category with four Edit categories: B2, B1, BakuTech and Support.
+- Retain existing underlying sheet names, dataset identifiers, IDs and write mappings where required for compatibility. A display-label change must not silently rename a source sheet or break the existing Priced dataset.
+- B1 refers to the smaller original ball size; B2 refers to the standard larger ball size. Do not infer B2 solely from not being B1 or from a piece being present in Priced. Inspect existing size, generation and season metadata; preserve unusual sizes and flag ambiguous entries for review rather than silently reclassifying them. In particular, preserve the Pyrus Beambrak 36mm BakuBlaster as Mechtanium Surge Arc 2, not BakuTech.
+- Preserve all existing edit operations, validations, values, attributes, finishes, notes and variant distinctions. Make sure each edit targets the correct underlying record even if different datasets reuse numeric IDs.
+- Acceptance: each category shows the correct records, edits persist to the intended source, unknown classifications are not lost, and saved changes refresh only relevant dashboard data. Test using disposable fixtures before writing to the owner's actual collection.
+
+### 3. Support category expansion: Mechtogans
+
+The intended six category labels are:
+
+| Category | Canonical singular/type key (proposed; reconcile with integrated schema) |
+| --- | --- |
+| Traps | Trap |
+| Battle Gear | Battle Gear |
+| Mobile Assaults | Mobile Assault |
+| BakuNano | BakuNano |
+| Battle Suits | Battle Suit |
+| Mechtogans | Mechtogan |
+
+Use **Mechtogans**, not Titans, as the sixth category. The exact internal key must be reconciled with the existing data model during integration.
+
+- Extend the shared category definitions, validators, import/export paths, Edit options, Wishlist filters, Inventory filters, Champions and Breakdown consistently. Avoid scattered incompatible category lists.
+- Add visually distinct Mechtogan iconography and category styling consistent with the existing procedural Support artwork. Do not reuse the Bakugan sphere layout for this category.
+- Integrate Mechtogans into the approved hybrid Support Breakdown layout: rectangular adaptive category regions with organic collision-aware, price-scaled icon placement. Six groups must fit responsive rows without overlap, arbitrary empty quadrants or loss of hover/zoom/card interactions.
+- Do not create fictional inventory entries or automatically move existing Battle Suits, Traps or other pieces into Mechtogans. Preserve actual ownership and classify only from verified metadata or manual review. Category expansion remains deferred even though the current Support inventory reconciliation is complete.
+- Acceptance: Mechtogans work throughout the site, including when empty, and all existing five categories continue to work. Add geometry and browser regression tests for six groups and varying quantities/prices.
+
+### 4. Extend backup, restore and the centralized model
+
+- Once Wishlist, Cards and Edit are integrated, expand the versioned backup format to cover their actual datasets, inventory prices, metadata and applicable settings. Inspect the integrated schemas before defining field mappings.
+- Preserve backward compatibility with existing version 1 backups of Priced, B1, BakuTech and Support. Define and test explicit migration behavior; missing newer datasets in a legacy backup must not silently erase existing data.
+- Validate the entire proposed restore before applying changes. Present a review of added, removed and changed records and require confirmation before overwriting. Preserve data on validation or storage failure.
+- Clearly distinguish browser-local restore from any authorized persistent source update. Do not imply Google Sheet or account data is restored by the existing standalone backup system.
+- Acceptance: roundtrip tests, migration tests, invalid backup rejection, cancel and confirmed restore, persistence after reload, and regression coverage for all integrated datasets pass.
+
+### Integration sequence
+
+1. Bring in the existing Wishlist and Edit implementations and inspect their actual data and navigation contracts.
+2. Implement the Wishlist subpages and Edit category mapping without data loss.
+3. Integrate Mechtogans consistently across category definitions, data and applicable views.
+4. Extend backup/restore and model validation for the integrated datasets.
+5. Run unit and browser regression checks, verify the approved Support layout remains intact, and deploy the exact tested commit to staging. Keep main untouched until owner approval.
 
 ## Definition of done
 
