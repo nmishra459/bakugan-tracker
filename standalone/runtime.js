@@ -150,7 +150,15 @@
     }
     // Hidden sections draw when they open; resizing redraws everything.
     new MutationObserver((recs) => {
-      if (recs.some((r) => (r.oldValue !== null) !== r.target.hasAttribute('hidden'))) schedule();
+      for (const r of recs) {
+        if (r.oldValue === null || r.target.hasAttribute('hidden')) continue;
+        // Redraw only drawings inside the newly revealed panel, not unrelated sections.
+        const target = r.target;
+        if (target.matches('[data-draw]')) schedule(target.dataset.draw, target);
+        target.querySelectorAll('[data-draw]').forEach((el) => {
+          if (visible(el)) schedule(el.dataset.draw, el);
+        });
+      }
     }).observe(root, {subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true});
     let rz = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => schedule()); });
