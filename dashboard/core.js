@@ -884,10 +884,9 @@ have.forEach((b) => b.setAttribute('aria-pressed', String(seasonSel.s === b.data
 el.replaceChildren(...d.data.map((s, i) => {
 const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.style.setProperty('--c', SEASON_C[s.season]); b.style.setProperty('--sw', SEASON_BG(s.season));
 b.setAttribute('aria-pressed', String(seasonSel.s === s.season)); b.title = s.season; b.dataset.s = s.season; b.dataset.v = String(s.value);
-b.setAttribute('aria-label', s.season + ', ' + money(s.value));
+b.setAttribute('aria-label', s.season);
 const k = document.createElement('b'); k.textContent = SEASON_AB[s.season];
-const v = document.createElement('span'); v.textContent = '$' + (s.value >= 1000 ? (s.value / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : Math.round(s.value)); v.title = money(s.value); v.dataset.source = 'bySeason'; v.dataset.field = 'value'; v.dataset.row = String(i);
-b.append(k, v); b.addEventListener('click', () => pickSeason(s.season));
+b.append(k); b.addEventListener('click', () => pickSeason(s.season));
 return b;
 }));
 });
