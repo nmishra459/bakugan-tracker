@@ -94,9 +94,9 @@ Verify deployment state is READY and the preview alias resolves to that SHA. Run
 
 ## Inventory reconciliation: owner-provided corrections (December 8, 2026)
 
-**The existing Support records are placeholders, not an authoritative list of owned pieces.** The following owner-provided inventory supersedes them for the next approved data update. This is a separate inventory reconciliation task, not a request to modify the published snapshot during the engineering handoff. Once approved, replace the placeholder Support dataset rather than appending the real collection to it.
+**The former Support records were placeholders. The owner authorized replacement on December 8, 2026, and the development branch now contains the 80 listed entries.** The following owner-provided inventory supersedes them for the next approved data update. This is a separate inventory reconciliation task, not a request to modify the published snapshot during the engineering handoff. Once approved, replace the placeholder Support dataset rather than appending the real collection to it.
 
-There are 68 listed non-Nano support entries and 12 BakuNano entries (80 listed entries before resolving possible duplicates). Preserve every listed occurrence and variant until spelling, classification and quantities have been confirmed. The names below retain the owner's original spelling. Do not silently merge entries, invent prices, or infer attributes or categories solely from name. Unspecified prices should remain blank, not zero. Values supplied are in USD.
+There are 68 listed non-Nano support entries and 12 BakuNano entries (80 listed entries before resolving possible duplicates). Preserve every listed occurrence and variant until spelling, classification and quantities have been confirmed. The names below retain the owner's original spelling. Do not silently merge entries, invent prices, or infer attributes or categories solely from name. For the authorized staging update, unspecified prices are $5 placeholders, explicitly marked in record notes. Values supplied are in USD.
 
 ### Support inventory (excluding BakuNano)
 
@@ -200,12 +200,16 @@ No attributes or values were supplied for the BakuNano entries. Keep the recast 
 
 The two BakuTech prices are approximate owner estimates. Beambrak is specifically a 36 mm BakuBlaster despite belonging to Mechtanium Surge Arc 2; preserve that distinction and do not classify it as BakuTech merely because of its size. Its price is not yet provided. Check existing records before adding acquisitions to avoid unintended duplicates. Verify that BakuTech size notes and the Arc 2 classification are preserved by existing filters, backup validation and derived calculations.
 
+### Applied staging update
+
+The Support snapshot has been replaced, with all 80 occurrences retained, and the three acquisitions added. Obvious spelling variants were normalized against existing names, with original listings retained in notes where changed. Support grouping is provisional for unusual pieces; Zeon Hylash is retained in Support as requested. Unknown values use $5 placeholders (77 Support records and Beambrak). Original placeholder data is recoverable from the pre-update Git history. No published main-branch data was changed.
+
 ### Reconciliation acceptance checks
 
 - Replace placeholder Support data only after owner approval; retain a backup of the prior snapshot.
 - Verify every listed entry and variant is represented; resolve spelling and possible duplicate quantities with the owner rather than guessing.
 - Determine support type and season where needed for the existing schema; keep unknown fields explicit and do not fabricate values to pass validation.
-- Add the three Bakugan acquisitions to the appropriate datasets with supplied attributes, sizes and values; leave Beambrak's value blank.
+- Add the three Bakugan acquisitions to the appropriate datasets with supplied attributes, sizes and values; use a $5 placeholder for Beambrak until priced.
 - Run snapshot checks and regression tests after the inventory update, then verify counts and totals in the staging dashboard.
 
 
