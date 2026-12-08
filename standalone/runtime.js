@@ -14,10 +14,11 @@
   };
 
   // ---- data: loaders turn each snapshot into rows; calcs combine them ----
-  const loaders = {}, calcs = {}, sources = {}, onData = [];
+  const loaders = {}, calcs = {}, onData = [], model = window.bkModel.createStore();
+  const storageKey = 'bk-collection-restore-v1';
   let version = 0;
   const calcCache = {};
-  const state = (id) => sources[id] || (sources[id] = {status: 'loading', data: null, refreshing: false});
+  const state = model.state;
   const rowsOf = (out) => (Array.isArray(out) ? out : out && Array.isArray(out.rows) ? out.rows : out && Array.isArray(out.data) ? out.data : out && out.data ? [out.data] : []);
 
   const calcState = (id, seen) => {
@@ -27,7 +28,7 @@
     seen = seen || new Set();
     if (seen.has(id)) return {status: 'error', data: null, error: 'Calculation loop'};
     seen.add(id);
-    const ins = (c.inputs || []).map((i) => (calcs[i] ? calcState(i, seen) : state(i)));
+    const ins = (c.inputs || []).map((i) => (calcs[i] ? calcState(i, new Set(seen)) : state(i)));
     let result;
     if (ins.some((x) => x.status === 'error')) result = {status: 'error', data: null};
     else if (ins.some((x) => x.status !== 'ok')) result = {status: 'loading', data: null};
@@ -106,20 +107,53 @@
   // Account features (editing, uploads, the viewer's identity) aren't available in a static copy.
   window.runtime = {use: async () => null};
 
-  const loadData = () => Promise.all(Object.keys(loaders).map(async (id) => {
-    const st = state(id);
+  const parseDataset = async (id, snapshot) => {
+    const answer = window.bkModel.validate(id, snapshot);
+    const out = await loaders[id].fn({answer, items: [answer], args: {}, call: async () => { throw new Error('Not available offline'); }, read: {}});
+    return {id, answer, data: rowsOf(out)};
+  };
+  const prepare = (datasets) => Promise.all(window.bkModel.names.map(id => parseDataset(id, datasets[id])));
+  const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
+  const settings = () => {
+    const out = {};
+    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(k && k.startsWith('bk-') && k!==storageKey) out[k]=localStorage.getItem(k); }
+    return out;
+  };
+  const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:1,datasets:model.snapshots(),settings:settings()});
+  const restore = async (candidate) => {
+    const b=window.bkModel.validateBackup(candidate);
+    if(Object.hasOwn(b.settings,storageKey)) throw Error('Reserved settings key');
+    const prepared=await prepare(b.datasets);
+    const previous=settings(), saved=localStorage.getItem(storageKey);
     try {
-      const res = await fetch(DATA + id + '.json', {cache: 'no-cache'});
-      if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
-      const answer = await res.json();
-      const out = await loaders[id].fn({answer, items: [answer], args: {}, call: async () => { throw new Error('Not available offline'); }, read: {}});
-      Object.assign(st, {status: 'ok', data: rowsOf(out)});
-    } catch (e) {
-      console.error('dataset ' + id, e);
-      Object.assign(st, {status: 'error', data: null, error: String(e)});
+      localStorage.setItem(storageKey,JSON.stringify(b));
+      Object.keys(previous).forEach(k=>localStorage.removeItem(k));
+      Object.entries(b.settings).forEach(([k,v])=>localStorage.setItem(k,v));
+    } catch(e) {
+      try { if(saved===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,saved); Object.keys(settings()).forEach(k=>localStorage.removeItem(k));Object.entries(previous).forEach(([k,v])=>localStorage.setItem(k,v)); } catch(_) {}
+      throw e;
     }
-    dataChanged();
-  }));
+    apply(prepared);
+  };
+  window.bkBackup = {export:backup, preview:(b)=>window.bkModel.diff(model.snapshots(),window.bkModel.validateBackup(b).datasets), restore};
+  const loadData = async () => {
+    let saved;
+    try { const raw=localStorage.getItem(storageKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
+    catch(e) { console.error('Saved collection could not load',e); }
+    if(saved) {
+      try { apply(await prepare(saved.datasets)); return; }
+      catch(e) { console.error('Saved collection could not load',e); }
+    }
+    await Promise.all(Object.keys(loaders).map(async id=>{
+      try {
+        const res=await fetch(DATA+id+'.json',{cache:'no-cache'});
+        if(!res.ok)throw Error(res.status+' '+res.statusText);
+        const p=await parseDataset(id,await res.json());
+        model.set(id,p.answer,p.data);
+      } catch(e) { console.error('dataset '+id,e); model.fail(id,e); }
+      dataChanged();
+    }));
+  };
 
   // ---- page ----
   const text = async (url) => { const r = await fetch(url, {cache: 'no-cache'}); if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); };
