@@ -417,7 +417,7 @@ update: (el, st) => {
 const d = dash.data('all');
 if (failed(el, d, 'The pieces could not load.')) return;
 // Nothing changed (same width, grouping and pieces): keep the layout as it is rather than working it out again.
-const fkey = [el.parentElement.clientWidth, st.mode, d.data.length, d3.sum(d.data, (r) => r.value || 0)].join('|');
+const fkey = JSON.stringify([el.parentElement.clientWidth, st.mode, d.data.map((r) => [r.id, r.bakugan, r.attribute, r.group, r.tab, r.season, r.finish, r.notes, r.value])]);
 if (!el.parentElement.clientWidth || (st.fkey === fkey && !st.regroup && el.childElementCount)) return;
 st.fkey = fkey;
 // Wide screens: the round case on the left, a list of the groups beside it, so the card's width isn't wasted.
@@ -707,8 +707,15 @@ window.bkLater = (el, st, name) => {
 if (st.p || st.idleGo) return false;
 // Only the Breakdown at the top of the page draws straight away; the rest waits for the first idle moment.
 const sec = el.closest('section'); if (!sec || sec.id === 'display-case') return false;
-if (!st.idleSet) { st.idleSet = true; const go = () => { st.idleGo = true; dash.draw(name); };
-if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 1200}); else setTimeout(go, 250); }
+if (!st.idleSet) {
+st.idleSet = true;
+const go = () => { if (st.idleGo) return; st.idleGo = true; if (st.observer) st.observer.disconnect(); if (el.isConnected) dash.draw(name); };
+const schedule = () => { if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 1200}); else setTimeout(go, 0); };
+if (window.IntersectionObserver) {
+st.observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) { st.observer.disconnect(); schedule(); } }, {rootMargin: '500px'});
+st.observer.observe(sec);
+} else schedule();
+}
 return true;
 };
 dash.draw('swarm', {
