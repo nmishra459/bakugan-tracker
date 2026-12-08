@@ -2,7 +2,7 @@
 
 ## Scope and release status
 
-Work is on `dashboard-improvements`. Keep `main` and the published GitHub Pages collection unchanged until the owner approves the preview. Do not change collection records as part of this work.
+Work is on `dashboard-improvements`. Keep `main` and the published GitHub Pages collection unchanged until the owner approves the preview. Do not change collection records as part of the engineering work; the separately documented inventory reconciliation requires owner approval before updating snapshots.
 
 As of December 7, 2026:
 
@@ -91,6 +91,123 @@ Review cache keys, redraw scope, observer lifetimes and offscreen work. Measure 
 Deploy the final exact `dashboard-improvements` SHA to the existing dedicated Vercel staging project, not the published GitHub Pages site. Static settings: no framework, no install/build command, output directory repository root. The staging project's production alias is intentionally used for the stable preview URL; it is not the original collection site.
 
 Verify deployment state is READY and the preview alias resolves to that SHA. Run a final browser smoke test against the deployed URL. Do not merge into `main` without owner approval.
+
+## Inventory reconciliation: owner-provided corrections (December 8, 2026)
+
+**The existing Support records are placeholders, not an authoritative list of owned pieces.** The following owner-provided inventory supersedes them for the next approved data update. This is a separate inventory reconciliation task, not a request to modify the published snapshot during the engineering handoff. Once approved, replace the placeholder Support dataset rather than appending the real collection to it.
+
+There are 68 listed non-Nano support entries and 12 BakuNano entries (80 listed entries before resolving possible duplicates). Preserve every listed occurrence and variant until spelling, classification and quantities have been confirmed. The names below retain the owner's original spelling. Do not silently merge entries, invent prices, or infer attributes or categories solely from name. Unspecified prices should remain blank, not zero. Values supplied are in USD.
+
+### Support inventory (excluding BakuNano)
+
+| # | Owner-provided piece and variant | Estimated value (USD) |
+| ---: | --- | ---: |
+| 1 | Ventus Zeon Hylash - 10 |  |
+| 2 | Pryus Crossbuster (Gold Accents) - 40 |  |
+| 3 | Darkus Doomtronic - 50 |  |
+| 4 | Darkus Boomix (Copper) |  |
+| 5 | Darkus Falcon Fly |  |
+| 6 | Darkus Falcon Fly (Diecast) |  |
+| 7 | Pyrus Hyalsh |  |
+| 8 | Pyrus Zoompha |  |
+| 9 | Darkus Zoompha |  |
+| 10 | Darkus Boomix (Silver) |  |
+| 11 | Pyrus Vicer (Copper, JP Version) |  |
+| 12 | Pyrus Vicer (Gold, Black Version, US) |  |
+| 13 | Ventus Hylash |  |
+| 14 | Subterra Chompixx (Silver) |  |
+| 15 | Aquos Razoid (Silver) |  |
+| 16 | Ventus Carlsnaut |  |
+| 17 | Pyrus Raethus |  |
+| 18 | Pyrus Raptilor |  |
+| 19 | Aquos Pythantus |  |
+| 20 | Pyrus Metalfencer |  |
+| 21 | Haos Metalfencer |  |
+| 22 | Darkus Metalfencer |  |
+| 23 | Subterra Triad Sphinx |  |
+| 24 | Haos Dyanmo |  |
+| 25 | Subterra Hexador |  |
+| 26 | Pyrus Scorpion |  |
+| 27 | Aquos Tripod Epsillon |  |
+| 28 | Aqupo Tripod Theta |  |
+| 29 | Haos Legionoid |  |
+| 30 | Haos Triad El Condor |  |
+| 31 | Darkus Fortress |  |
+| 32 | Haos Zoack |  |
+| 33 | Darkus Legionoid |  |
+| 34 | Subterra Baliton |  |
+| 35 | Haos Hexstar |  |
+| 36 | Darkus Lansor (Gold Accents) |  |
+| 37 | Subterra Piercian |  |
+| 38 | Pyrus Battle Sabre (Gold Accents) |  |
+| 39 | Pyrus Jetkor (Silver Accents) |  |
+| 40 | Pyrus Jetkor (Copper Accents) |  |
+| 41 | Pyrus Twin Destructor (Copper Accents) |  |
+| 42 | Aquos Gigarth (Gold Accents) |  |
+| 43 | Aquos Terrorcrest (Copper Accents) |  |
+| 44 | Ventus Zoack |  |
+| 45 | Haos Spartablaster (Gold) |  |
+| 46 | Haos Spartablaster (Silver) |  |
+| 47 | Ventus Battle Turbine (Copper) |  |
+| 48 | Ventus Vilantor Gear (Silver) |  |
+| 49 | Subterra Rock Hammer (Copper) |  |
+| 50 | Ventus Swayther (Gold) |  |
+| 51 | Haos Spatarblaster (Gold) |  |
+| 52 | Haos Battle Crusher (Copper) |  |
+| 53 | Darkus Airkor (Gold Accents) |  |
+| 54 | Darkus Airkor (Copper Accents) |  |
+| 55 | Subterra Lashor (Gold Accents) |  |
+| 56 | Pyrus Axator Gear (Silver Accents) |  |
+| 57 | Pyrus Beamblitzer (Silver Accents) |  |
+| 58 | Pyrus Blasteroid (Silver Accents) |  |
+| 59 | Pyrus Nukix Gear (Siver Accents) |  |
+| 60 | Pyrus Twin Destuctor (Gold Accents) |  |
+| 61 | Pyrus Zukanator (Copper Accents) |  |
+| 62 | Pyrus Destrakon (Gold Accents) |  |
+| 63 | Dakus Dark Hound (Maxus Coloring) |  |
+| 64 | Subterra Grakas Hound (Maxus Coloring) |  |
+| 65 | Aqous Brachium (Maxus Coloring) |  |
+| 66 | Haos Gradias (Maxus Coloring) |  |
+| 67 | Pyrus Spiderfencer (Maxus Coloring) |  |
+| 68 | Ventus Spitarm (Maxus Coloring) |  |
+
+### BakuNano inventory
+
+| # | Owner-provided piece and variant | Estimated value (USD) |
+| ---: | --- | ---: |
+| 1 | Sonicanon (Silver Accents) | |
+| 2 | Sonicanon (Copper Accents) | |
+| 3 | Sonicanon (Gold Accents) | |
+| 4 | Hyper Pulsor (Silver Accents) | |
+| 5 | Crossstriker (Gold Accents) | |
+| 6 | Crossstriker (Silver Accents) | |
+| 7 | Bombablode (Silver Accents) | |
+| 8 | Bombaplode (Gold Accents) | |
+| 9 | Slingpike (Copper) | |
+| 10 | Hammeramor (Gold) | |
+| 11 | Hammeramor (Copper) | |
+| 12 | Lanzato (Recast, Gold) | |
+
+No attributes or values were supplied for the BakuNano entries. Keep the recast designation for Lanzato in its notes. Keep metallic accents, diecast, regional variants and Maxus coloring distinct. Review apparent spelling variants (including Hylash/Hyalsh, Spartablaster/Spatarblaster, Twin Destructor/Twin Destuctor, and Bombablode/Bombaplode) before normalizing. In particular, the two Gold Haos Spartablaster spellings may be separate owned copies; do not remove either without confirmation. The trailing dash for Aquos Tripod Epsillon was not accompanied by a price.
+
+### Additional Bakugan acquisitions
+
+| Name | Attribute | Line / season | Size | Estimated value (USD) |
+| --- | --- | --- | --- | ---: |
+| Os Press | Darkus | BakuTech | 36 mm | 60 |
+| Sech Tavanel | Haos | BakuTech | 32 mm | 90 |
+| Beambrak | Pyrus | Mechtanium Surge, Arc 2; BakuBlaster | 36 mm | |
+
+The two BakuTech prices are approximate owner estimates. Beambrak is specifically a 36 mm BakuBlaster despite belonging to Mechtanium Surge Arc 2; preserve that distinction and do not classify it as BakuTech merely because of its size. Its price is not yet provided. Check existing records before adding acquisitions to avoid unintended duplicates. Verify that BakuTech size notes and the Arc 2 classification are preserved by existing filters, backup validation and derived calculations.
+
+### Reconciliation acceptance checks
+
+- Replace placeholder Support data only after owner approval; retain a backup of the prior snapshot.
+- Verify every listed entry and variant is represented; resolve spelling and possible duplicate quantities with the owner rather than guessing.
+- Determine support type and season where needed for the existing schema; keep unknown fields explicit and do not fabricate values to pass validation.
+- Add the three Bakugan acquisitions to the appropriate datasets with supplied attributes, sizes and values; leave Beambrak's value blank.
+- Run snapshot checks and regression tests after the inventory update, then verify counts and totals in the staging dashboard.
+
 
 ## Definition of done
 
