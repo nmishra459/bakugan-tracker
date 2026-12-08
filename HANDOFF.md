@@ -4,12 +4,12 @@
 
 Work is on `dashboard-improvements`. Keep `main` and the published GitHub Pages collection unchanged until the owner approves the preview. Do not change collection records as part of the engineering work; the separately documented inventory reconciliation requires owner approval before updating snapshots.
 
-As of December 7, 2026:
+As of December 8, 2026:
 
-- Branch head before this document: `3aff5e50f54fe339dc4868c5f9dc1915f591c68b`.
-- GitHub Actions **Collection checks** completed successfully for that commit.
+- Latest functional commit before this documentation update: `c5dec6374a8e5d697160786f32c64e218811db98`.
+- GitHub Actions **Collection checks** completed successfully for that exact commit, including the Support packing tests.
 - Separate Vercel staging project: `bakugan-tracker-preview`, https://bakugan-tracker-preview.vercel.app.
-- Last confirmed ready staging deployment: `9505552122f1f2035d4762a2f8a6043561b54eb9`. It predates the backup UI, model integration and test workflow. Deployment of the current branch is still required.
+- Last confirmed ready staging deployment: `c5dec6374a8e5d697160786f32c64e218811db98` (deployment `dpl_EKZWDN9JA82YgUQhNwFMusDiZQnj`). It includes the integrated backup/model work, actual Support inventory and final hybrid Support layout. The owner approved the layout after previewing it. This documentation-only update does not change the deployed application.
 - Browser-level verification has not been completed. A successful build or syntax check is not evidence that interactions or visuals work correctly.
 
 ## Product requirements
@@ -20,6 +20,7 @@ Preserve the existing dashboard's visual language. Avoid unnecessary controls, c
 - Multiple filters within one dimension combine with OR; different dimensions combine with AND. Clicking a selected chip again deselects it. No separate Clear button.
 - Champions adapts its height to the active Bakugan/Support and By attribute/By type/Overall view. Crossfade and resize smoothly without reserving the taller hidden view's height. Keep cards at natural widths and center incomplete rows.
 - Switching Inventory between Tiers and Table must not restart or reconstruct unrelated Champions cards.
+- Preserve the owner-approved hybrid Support Breakdown layout: rectangular category regions with organic, price-scaled icons packed inside them. Do not revert to nested circular clusters or rigid icon rows. Smaller categories share a balanced row and must not leave an unused quadrant. This is specific to Support; the Bakugan layout stays circular.
 - Ball opening panels start simultaneously. Opening should follow plausible seam hinges, with coherent depth and a reversible close. Preserve drag, flick, spin, rapid-click behavior and reduced-motion support.
 - Defer Wishlist, Edit, new Support categories and Titans until their separate implementation is integrated. Do not create parallel implementations or reclassify existing records.
 
@@ -29,7 +30,9 @@ Preserve the existing dashboard's visual language. Avoid unnecessary controls, c
 | --- | --- |
 | `dashboard/core.js` | Multi-select Breakdown filters, combined summaries, chip toggle state, viewport-deferred swarm/tier rendering, layout cache invalidation based on record contents rather than count and sum alone. |
 | `dashboard/champs.js`, `dashboard/style.css` | Active-view height transitions; outgoing panels overlay during crossfade instead of occupying layout space. |
-| `dashboard/support.js` | Support Champions and Overall shelf skip DOM reconstruction when relevant data is unchanged. |
+| `dashboard/support.js` | Support Champions and Overall shelf skip DOM reconstruction when relevant data is unchanged. Support Breakdown consumes rectangular layout coordinates, retains existing icon interactions, and fits zoom to the rectangular region dimensions. |
+| `dashboard/support-layout.js`, `dashboard/index.html`, `dashboard/style.css` | Isolated responsive organic packing helper, script registration and Support-only rectangular region styling. |
+| `tests/support-layout.test.cjs` | Responsive packing, collision/bounds checks, shared price scaling, adaptive category proportions and expensive-piece coverage. |
 | `dashboard/card.js` | Simultaneous panel motion, guarded animation cycles, precomputed seam segmentation, bounded seam cache, seam-based hinge anchors with center-nearest fallback. |
 | `standalone/runtime.js` | Scoped visibility redraws, shared snapshot store integration, backup loading/restoration, calculation dependency traversal fix. |
 | `standalone/model.js` | Shared snapshot schema validation, source status, versioned backup validation, row-level diff and snapshot store. |
@@ -38,6 +41,30 @@ Preserve the existing dashboard's visual language. Avoid unnecessary controls, c
 | `tests/model.test.cjs`, `.github/workflows/checks.yml` | Snapshot, backup roundtrip, invalid backup, diff, store, mold normalization, script syntax and Python validation checks. |
 
 The standalone site loads the dashboard scripts and styles into the root document. Its runtime registers loaders and derived calculations via `dash.loader`, `dash.calc`, `dash.data` and `dash.draw`. The committed source snapshots are `data/priced.json`, `data/b1.json`, `data/bakutech.json`, and `data/support.json`. The existing Google Sheet-backed runtime is a separate environment; static mode does not write to it.
+
+## Support Breakdown layout: approved design
+
+### Design rationale and history
+
+The original Support visualization reused the Bakugan algorithm: circular packing inside each category followed by circular packing of the categories themselves. That produced circles within circles and irregular unused space. The first rectangular implementation (`71340409a623f56cf6386fb984e08043ac5b2f9f`) used shelf packing. It removed the circular category outlines but introduced rigid rows in which a single expensive icon determined the height of the entire row. It also assigned a full-width column region to a single Battle Suit and left an awkward empty quadrant.
+
+The final hybrid layout (`6f423919958298e9d315820d4ea14ee99a9d6b7a`, with regression tests at `c5dec6374a8e5d697160786f32c64e218811db98`) retains rectangular category boundaries and places smaller icons around larger ones without fixed internal rows. The owner explicitly approved this result. Treat it as the design baseline rather than an unfinished layout experiment.
+
+### Algorithm and integration
+
+- `dashboard/support-layout.js` exports a deterministic layout function as `window.bkSupportLayout` in the browser and via CommonJS for tests. Input: category objects with `key`, optional `name` and `rs` records; available width in CSS pixels. Output: `{width, height, tiles}`, with each tile containing `key, x, y, w, h, nodes`. Node coordinates are relative to the tile, with `row` and radius `r`.
+- Radius is proportional to `max(value || 0, 3)^0.425`, with a common scale across all categories. The scale responds to width and is capped to keep exceptionally expensive pieces within the minimum available region. This preserves the distinction between valuable pieces and ordinary ones; do not normalize each category separately.
+- Categories are sorted by piece count, with deterministic key tie-breaking. At widths of at least 570px, the two largest groups share the first row and subsequent groups share rows of up to three. For the current inventory this produces Battle Gear and Traps above BakuNano, Mobile Assaults and Battle Suits. At 360–569px large groups occupy their own row and small groups may share a row; below 360px regions stack. If minimum widths cannot fit, groups fall back to full-width rows.
+- Region widths account for largest icon diameter, label length and aggregate icon footprint. Siblings in a row share a height; smaller arrangements are centered vertically. The outer layout uses 12px gaps and inner placement reserves 12px padding, a 34px header and 7px icon separation.
+- Within each region, icons are sorted largest-first. For each subsequent icon, candidate positions are sampled around the tangent perimeter of already placed icons (48 angles), at horizontal boundaries and center, and along the top or below the current arrangement. Reject out-of-bounds or colliding candidates. Score valid positions by compact vertical extent and distance from the preferred center. Center the final horizontal footprint. This is bounded organic packing, not a force simulation or conventional treemap.
+- `dashboard/support.js` maps tile-relative positions to the existing absolute-positioned Support bubble DOM. It preserves price-scaled icon artwork, category labels and counts, dimming, hover, zoom and card-opening behavior. Group zoom uses actual rectangular width and height instead of a circular enclosing radius.
+- `dashboard/style.css` scopes rectangular category backgrounds and header styling to `.bk-sbox`; do not change the corresponding Bakugan circular styles. `dashboard/index.html` loads the helper before `support.js`.
+
+### Verification and maintenance
+
+The current 80-piece Support inventory contains 32 Battle Gear, 31 Traps, 12 BakuNano, four Mobile Assaults and one Battle Suit. The final layout at 840px is approximately 414px high versus approximately 507px for the rigid shelf version (18% less height). Programmatic geometry checks passed at 280, 400, 570, 840 and 1200px, and the GitHub Actions Collection checks passed for the deployed commit. Tests cover containment, non-overlapping icons and regions, equal radii for equal prices across categories, large-category and small-category row alignment, and very expensive items.
+
+The owner approved the rendered design on staging; independent browser regression coverage remains outstanding. Verify label fit, responsive resizing, hover magnification, dimming, zoom transitions, wheel/back/Escape interactions, and light/reduced-motion behavior. Geometry tests cover the resting positions, not every rendered interaction or animation. Preserve the approved layout if future categories are integrated; do not add Titans or change the inventory schema as part of this layout alone.
 
 ## Backup and data model
 
@@ -61,6 +88,7 @@ Open http://localhost:8000. Check console errors and network failures, including
 
 Specific regression checks:
 
+- Verify the approved hybrid Support Breakdown layout at desktop and mobile widths, including labels, hover, zoom and card opening. Keep the large two-region top row and compact smaller-category row at appropriate widths. Do not revert to rigid internal rows or nested circular category packing.
 - Select Support Champions, switch Inventory Tiers/Table repeatedly, and verify existing Champions DOM nodes retain identity and do not replay entry animation.
 - Switch Champions Bakugan/Support and By attribute/By type/Overall. Confirm container height settles to the active content, no large empty bottom region, no clipped cards, and no stuck height after rapid switching or resizing.
 - Select two or more season chips, toggle one off, then toggle the last off. Verify pressed state, totals, donut slices and bubble highlights agree. Repeat with Price and Season modes and their combinations. Check season subdivision filters and label overflow. The current implementation uses sets; inspect remaining consumers for assumptions of scalar selections.
@@ -71,7 +99,7 @@ Specific regression checks:
 
 ### 2. Expand automated coverage
 
-Existing unit checks passed on the pre-handoff branch head. Re-run after fixes:
+Existing unit checks, including the new Support layout tests, passed on the latest deployed functional commit. Re-run after fixes:
 
 ```sh
 node --test tests/*.test.cjs
@@ -221,6 +249,6 @@ The Support snapshot has been replaced, with all 80 occurrences retained, and th
 - Centralized snapshot model is integrated and data/error handling is consistent.
 - Champions and Inventory are isolated; no excessive empty space or unnecessary UI controls.
 - Latest exact commit is deployed and verified in staging.
-- Deferred features and existing inventory records remain unchanged; main remains untouched until approved.
+- Preserve the approved hybrid Support layout and the reconciled inventory; deferred features remain out of scope and main remains untouched until approved.
 
 Use ordinary descriptive commit messages and the repository owner's authorized commit identity. Keep this handoff updated if the scope or verification results change.
