@@ -15,7 +15,7 @@ const seamCache = new Map();
 const seamPieces = (r, parts) => {
 const art = (() => { const m = /url\("(.*)"\)/.exec(window.bk && window.bk.ballBg ? window.bk.ballBg(r) : ''); return m ? m[1] : null; })();
 if (!art || !parts.lines) return Promise.resolve(null);
-const key = art + '|' + parts.lines.length; if (seamCache.has(key)) return seamCache.get(key);
+const key = art + '|' + parts.lines; if (seamCache.has(key)) { const hit = seamCache.get(key); seamCache.delete(key); seamCache.set(key, hit); return hit; }
 const N = 204, load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const job = Promise.all([load(art), load('data:image/svg+xml,' + encodeURIComponent(parts.lines))]).then(([ai, li]) => {
 const cv = (w) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
@@ -69,7 +69,10 @@ const m = motion(G), src = G.g >= 100000 ? groups.get(G.g - 100000) : G;
 return {url: c.toDataURL(), stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((src.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
 });
 });
-seamCache.set(key, job); return job;
+seamCache.set(key, job);
+while (seamCache.size > 24) seamCache.delete(seamCache.keys().next().value);
+job.catch(() => { if (seamCache.get(key) === job) seamCache.delete(key); });
+return job;
 };
 const spinnable = (orb, r) => {
 const ball = orb.querySelector('.bk-ballc'); if (!ball) return;
