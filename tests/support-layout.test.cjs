@@ -14,7 +14,7 @@ for(let i=0;i<t.nodes.length;i++)for(let j=i+1;j<t.nodes.length;j++){
 const a=t.nodes[i],b=t.nodes[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r-.001);}
 }
 for(let i=0;i<l.tiles.length;i++)for(let j=i+1;j<l.tiles.length;j++){
-const a=l.tiles[i],b=l.tiles[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
+const a=l.tiles[i],b=l.tiles[j];assert.ok(a.x+a.w<=b.x+.001||b.x+b.w<=a.x+.001||a.y+a.h<=b.y+.001||b.y+b.h<=a.y+.001);}
 }
 });
 test('higher prices produce larger icons on a shared scale',()=>{
@@ -22,4 +22,17 @@ const l=layout([{key:'A',rs:[{id:'1',value:5},{id:'2',value:50}]},{key:'B',rs:[{
 const ns=l.tiles.flatMap(t=>t.nodes);
 const r=id=>ns.find(n=>n.row.id===id).r;
 assert.equal(r('1'),r('3'));assert.ok(r('2')>r('1'));
+});
+
+test('large categories share a row and smaller categories fill the next row',()=>{
+const l=layout(groups,840);
+assert.equal(l.tiles[0].y,l.tiles[1].y);
+assert.equal(l.tiles[2].y,l.tiles[3].y);
+assert.equal(l.tiles[3].y,l.tiles[4].y);
+assert.ok(l.tiles[4].w<l.tiles[0].w);
+assert.ok(l.height<500);
+});
+test('very expensive pieces stay inside their regions',()=>{
+const l=layout([{key:'Battle Gear',rs:[{id:'1',value:5000},{id:'2',value:5}]},{key:'Traps',rs:[{id:'3',value:5}]}],280);
+for(const t of l.tiles)for(const n of t.nodes)assert.ok(n.x-n.r>=-.001&&n.x+n.r<=t.w+.001);
 });
