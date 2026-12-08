@@ -436,7 +436,7 @@ const view = () => { box.style.transform = st.zoom ? `translate(${st.cx.toFixed(
 const zoomTo = (key) => {
 const gp = key && st.gpos && st.gpos.get(key);
 st.zoom = gp ? key : null; st.focus = st.zoom;
-const k = gp ? Math.min(6, Math.min(st.W, st.H) / (2 * gp.rr * 1.08)) : 1; st.k = st.k0 = k;
+const k = gp ? Math.min(6, Math.min(st.W / gp.w, st.H / gp.h) / 1.08) : 1; st.k = st.k0 = k;
 st.tx = gp ? st.W / 2 - gp.cx * k : 0; st.ty = gp ? st.H / 2 - gp.cy * k : 0; st.ck = k; st.cx = st.tx; st.cy = st.ty;
 if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; } box.classList.remove('wheeling');
 box.classList.toggle('zoomed', !!gp); view(); if (back) back.hidden = !gp;
@@ -468,101 +468,31 @@ const M = MODES.type; buildChips(rs);
 const groups = M.order.map((k) => ({key: k, name: M.name(k), color: M.color(k), rs: rs.filter((r) => M.key(r) === k)})).filter((x) => x.rs.length);
 groups.forEach((x) => { x.value = sum(x.rs); });
 st.groups = groups;
-// Bubbles laid out exactly like the Bakugan side: each type packs into a round cluster (biggest first), the clusters
-// pack together into one round shape, squashed on wide screens to the panel's height, and the labels sit on each
-// cluster's top edge in the same style.
-const hcs = getComputedStyle(scase), two = hcs.gridTemplateColumns.trim().split(/\s+/).length > 1, panel = scase.querySelector('.bk-sside');
-const avail = Math.max(280, scase.querySelector('.bk-sfig').clientWidth || scase.clientWidth || 600);
-const narrow = avail < 560;
-const wt = (r) => Math.pow(Math.max(r.value || 0, 3), .85);
-groups.forEach((g) => {
-const ns = g.rs.slice().sort((a, b) => wt(b) - wt(a) || a.id.localeCompare(b.id)).map((row) => ({row, r: Math.sqrt(wt(row)) + .45}));
-d3.packSiblings(ns); const enc = d3.packEnclose(ns);
-ns.forEach((n) => { n.x -= enc.x; n.y -= enc.y; n.r -= .45; });
-g.nodes = ns; g.R = enc.r + 1;
-});
-const avgR = d3.mean(groups, (g) => g.R) || 10;
-// Packed as tightly as the Bakugan clusters; if two labels would collide, a little room is added between clusters.
-let W, H, s;
-const tw = (() => { const c = document.createElement('canvas').getContext('2d'), ff = getComputedStyle(box).fontFamily; return (t, f) => { c.font = f + ' ' + ff; return c.measureText(t).width; }; })();
-const labW = (g) => tw(g.name, '700 12px') + tw(money(g.value) + ' · ' + g.rs.length, '400 11px') + 7 + 24 + 6;
-const lay = (pad) => {
-const outer = groups.map((g) => ({g, r: Math.max(g.R, g.rmin || 0) + avgR * pad})).sort((a, b) => b.r - a.r);
-d3.packSiblings(outer);
-const Htgt = two ? Math.round(Math.min(780, Math.max(420, panel ? panel.offsetHeight : 600))) : 0;
-if (false) {
-const A = (avail - 4) / (Htgt - 24), start = outer.map((o) => [o.x, o.y]);
-const shape = (k) => {
-outer.forEach((o, i) => { o.x = start[i][0]; o.y = start[i][1]; o.vx = o.vy = 0; });
-const sim = d3.forceSimulation(outer).alphaDecay(.035).force('x', d3.forceX(0).strength(.04)).force('y', d3.forceY(0).strength(.04 * k)).force('c', d3.forceCollide((o) => o.r).iterations(4)).stop();
-for (let i = 0; i < 170; i++) sim.tick();
-return (d3.max(outer, (o) => o.x + o.r) - d3.min(outer, (o) => o.x - o.r)) / (d3.max(outer, (o) => o.y + o.r) - d3.min(outer, (o) => o.y - o.r));
-};
-let lo = 0, hi = 4, best = null;
-for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2, a = shape(Math.exp(m)); if (!best || Math.abs(a - A) < best.d) best = {d: Math.abs(a - A), pos: outer.map((o) => [o.x, o.y])}; if (a < A) lo = m; else hi = m; }
-outer.forEach((o, i) => { o.x = best.pos[i][0]; o.y = best.pos[i][1]; });
-}
-const bx0 = d3.min(outer, (o) => o.x - o.g.R), bx1 = d3.max(outer, (o) => o.x + o.g.R), by0 = d3.min(outer, (o) => o.y - o.r), by1 = d3.max(outer, (o) => o.y + o.r);
-W = avail; H = two ? Math.max(Htgt, Math.min(680, Math.round(avail * .85))) : narrow ? Math.round(avail * 1.05) : Math.min(1020, Math.max(460, Math.round(avail * .9)));
-s = Math.min((W - (two ? 2 : 24)) / (bx1 - bx0), (H - 24) / (by1 - by0)); const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2;
+// Support uses rectangular shelves rather than nested circular clusters.
+const avail = scase.querySelector('.bk-sfig').clientWidth || scase.clientWidth || 600;
+const layout = window.bkSupportLayout(groups, avail), W = layout.width, H = layout.height, s = 1;
 box.style.width = W + 'px'; box.style.height = H + 'px';
-outer.forEach((o) => { const g = o.g; g.cx = W / 2 + (o.x - mx) * s; g.cy = H / 2 + (o.y - my) * s; g.rr = g.R * s; });
-};
-// Pack tightly like the Bakugan clusters, then settle on screen so no label touches another label or another
-// cluster: each overlap pushes the two apart while a pull to the middle keeps the whole thing round. If it no longer
-// fits, everything shrinks a little and settles again.
-lay(.06);
-const labRect = (n) => ({l: n.x - n.w / 2, r: n.x + n.w / 2, t: n.y - n.r - 14, b: n.y - n.r + 14});
-const settle = (k) => {
-const P = groups.map((g) => ({g, x: W / 2 + (g.cx - W / 2) * k, y: H / 2 + (g.cy - H / 2) * k, r: g.rr * k, w: labW(g)}));
-const push = (a, b, dx, dy) => { a.x -= dx / 2; a.y -= dy / 2; b.x += dx / 2; b.y += dy / 2; };
-const rectVs = (q, c, owner) => { const px = Math.max(q.l, Math.min(c.x, q.r)), py = Math.max(q.t, Math.min(c.y, q.b)); let dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy);
-if (d >= c.r + 4) return;
-// Centre inside the label: move out through the nearest side.
-if (d < .01) { const o = [[-(c.x + c.r + 4 - q.l), 0], [q.r - (c.x - c.r - 4), 0], [0, -(c.y + c.r + 4 - q.t)], [0, q.b - (c.y - c.r - 4)]].sort((u, v) => Math.hypot(...u) - Math.hypot(...v))[0]; push(owner, c, o[0], o[1]); return; }
-const m = (c.r + 4 - d) / d; push(owner, c, dx * m, dy * m); };
-for (let it = 0; it < 300; it++) {
-// The last stretch only separates, so nothing is left overlapping.
-if (it < 240) P.forEach((n) => { n.x += (W / 2 - n.x) * .02; n.y += (H / 2 - n.y) * .02; });
-for (let pass = 0; pass < 3; pass++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-const a = P[i], b = P[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, min = a.r + b.r + 10;
-if (d < min) { const m = (min - d) / d; push(a, b, dx * m, dy * m); }
-const la = labRect(a), lb = labRect(b), ox = Math.min(la.r, lb.r) - Math.max(la.l, lb.l) + 6, oy = Math.min(la.b, lb.b) - Math.max(la.t, lb.t) + 4;
-if (ox > 0 && oy > 0) { if (ox < oy) push(a, b, (b.x >= a.x ? 1 : -1) * ox, 0); else push(a, b, 0, (b.y >= a.y ? 1 : -1) * oy); }
-rectVs(labRect(a), b, a); rectVs(labRect(b), a, b);
-}
-}
-return P;
-};
-let P, k = 1;
-for (let t = 0; t < 8; t++, k *= .9) { P = settle(k);
-const x0 = d3.min(P, (n) => Math.min(n.x - n.r, n.x - n.w / 2)), x1 = d3.max(P, (n) => Math.max(n.x + n.r, n.x + n.w / 2)), y0 = d3.min(P, (n) => n.y - n.r - 16), y1 = d3.max(P, (n) => n.y + n.r);
-if (x1 - x0 <= W - 8 && (narrow || y1 - y0 <= H - 8) || t === 7) {
-// Room to spare: grow the whole arrangement (clusters spread apart in step, so labels only get more room) to fill the space.
-const f = t === 0 && !narrow ? Math.max(1, Math.min(1.5, (W - 8) / (x1 - x0), (H - 8) / (y1 - y0))) : 1, cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2;
-if (narrow) { H = Math.round(y1 - y0 + 24); box.style.height = H + 'px'; }
-P.forEach((n) => { n.g.cx = W / 2 + (n.x - cx0) * f; n.g.cy = H / 2 + (n.y - cy0) * f; n.g.rr = n.r * f; }); s *= k * f; break; } }
-st.W = W; st.H = H; st.gpos = new Map(groups.map((g) => [g.key, {cx: g.cx, cy: g.cy, rr: g.rr}])); st.npos = [];
+const tiles = new Map(layout.tiles.map(t => [t.key, t]));
+groups.forEach(g => {
+const t = tiles.get(g.key);
+g.cx = t.x + t.w / 2; g.cy = t.y + t.h / 2; g.rr = Math.max(t.w,t.h)/2;
+g.w = t.w; g.h = t.h; g.top = t.y;
+g.nodes = t.nodes.map(n => ({...n,x:n.x-t.w/2,y:n.y-t.h/2}));
+});
+st.W = W; st.H = H; st.gpos = new Map(groups.map(g => [g.key,{cx:g.cx,cy:g.cy,rr:g.rr,w:g.w,h:g.h}])); st.npos = [];
 const seen = new Set();
 // Cluster rings and labels, the Bakugan side's own parts.
 const rings = new Map([...box.querySelectorAll('.bk-fg')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-fl')].map((e) => [e.dataset.k, e]));
 groups.forEach((g) => {
 let ring = rings.get(g.key); if (!ring) { ring = document.createElement('div'); ring.className = 'bk-fg'; ring.dataset.k = g.key; ring.append(document.createElement('i')); ring.addEventListener('click', () => pick(g.key)); box.prepend(ring); }
 rings.delete(g.key);
-ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px');
+ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px'); ring.style.setProperty('--rw', g.w + 'px'); ring.style.setProperty('--rh', g.h + 'px');
 let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl'; lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); }
 labs.delete(g.key);
 lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent = money(g.value) + ' · ' + g.rs.length;
-lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.cy - g.rr).toFixed(1) + 'px');
+lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.top + 17).toFixed(1) + 'px');
 });
 rings.forEach((e) => e.remove()); labs.forEach((e) => e.remove());
-// A label that would run into one already placed (biggest clusters first) sits on its cluster's bottom edge instead.
-const placed = [];
-groups.slice().sort((a, b) => b.rr - a.rr).forEach((g) => {
-const lab = box.querySelector(`.bk-fl[data-k="${CSS.escape(g.key)}"]`); if (!lab) return;
-const w = lab.offsetWidth || 120, h = lab.offsetHeight || 24, at = (x, y) => ({l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2, x, y});
-lab.classList.remove('nolab'); lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.cy - g.rr).toFixed(1) + 'px');
-});
 let i = 0;
 groups.forEach((g) => g.nodes.forEach((q) => {
 const r = q.row, key = g.key; seen.add(r.id);
@@ -574,7 +504,7 @@ el.__r = r;
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
 n.key = key; n.r = r;
-const rad = Math.max(3.4, q.r * s), x = g.cx + q.x * s, y = g.cy + q.y * s, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
+const rad = q.r * s, x = g.cx + q.x * s, y = g.cy + q.y * s, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 n.el.style.setProperty('--c', c); n.el.style.setProperty('--x', x.toFixed(1) + 'px'); n.el.style.setProperty('--y', y.toFixed(1) + 'px');
 n.el.style.setProperty('--s', (rad / 50).toFixed(4)); n.el.style.setProperty('--sh', (rad / 50 * Math.min(2.2, 1 + 12 / Math.max(rad, 4))).toFixed(4)); st.npos.push({key, r, x, y, rad});
 n.el.style.setProperty('--dl', st.entering ? (Math.min(i++, 60) * 12) + 'ms' : '0ms');
