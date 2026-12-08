@@ -52,21 +52,33 @@ const big = list.filter((G) => cross.has(G.g)).reduce((a, b) => (!a || b.n > a.n
 list.forEach((G) => { G.cx = G.sx / G.n; G.cy = G.sy / G.n; const mid = cross.has(G.g); G.stay = G === big || (mid && Math.hypot(G.cx - C, G.cy - C) < R * 0.16); });
 const moving = list.filter((G) => !G.stay); if (moving.length < 2 || moving.length > 16) return null;
 const A = cv(N), ag = A.getContext('2d'); ag.drawImage(ai, 0, 0, N, N); const ad = ag.getImageData(0, 0, N, N);
+// Anchor each moving plate along the edge it shares with the stationary core.
+const anchors = new Map();
+for (const G of moving) {
+let xsum = 0, ysum = 0, count = 0;
+for (const i of G.px) {
+const x = i % N, y = (i / N) | 0;
+const adjacent = [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, y > 0 ? i - N : -1, y < N - 1 ? i + N : -1];
+if (adjacent.some((j) => j >= 0 && groups.get(fin[j])?.stay)) { xsum += x; ysum += y; count++; }
+}
+if (count) anchors.set(G.g, {x: xsum / count, y: ysum / count});
+}
 const s = 102 / N;
 const motion = (G) => {
-if (G.stay) return {tx: 0, ty: 0, r: 0, dl: 0.09, hx: G.hx};
+if (G.stay) return {tx: 0, ty: 0, r: 0, dl: 0.09, hx: G.hx, hy: G.hy};
 const src = G.g >= 100000 ? groups.get(G.g - 100000) : G, flip = G.g >= 100000 ? -1 : 1;
 let dx = src.cx - C, dy = src.cy - C; if (cross.has(src.g)) dx = 0;
 const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, push = 6 + 7 * Math.min(1, L / R);
-const rot = cross.has(src.g) ? 0 : -(10 + 8 * Math.abs(uy));
-return {tx: flip * ux * push, ty: uy * push, r: flip * rot, dl: 0.09, hx: flip === 1 ? src.hx : N - 1 - src.hx};
+const anchor = anchors.get(src.g) || {x: src.hx, y: src.hy};
+const rot = cross.has(src.g) ? 0 : -(18 + 17 * Math.abs(uy));
+return {tx: flip * ux * push * .65, ty: uy * push * .65, r: flip * rot, dl: 0.09, hx: flip === 1 ? anchor.x : N - 1 - anchor.x, hy: anchor.y};
 };
 return list.map((G) => {
 const c = cv(N), g = c.getContext('2d'), out = g.createImageData(N, N);
 G.px.forEach((i) => { const k = i * 4; out.data[k] = ad.data[k]; out.data[k + 1] = ad.data[k + 1]; out.data[k + 2] = ad.data[k + 2]; out.data[k + 3] = ad.data[k + 3]; });
 g.putImageData(out, 0, 0);
 const m = motion(G), src = G.g >= 100000 ? groups.get(G.g - 100000) : G;
-return {url: c.toDataURL(), stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((src.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
+return {url: c.toDataURL(), stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((m.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
 });
 });
 seamCache.set(key, job);
