@@ -102,9 +102,9 @@ There are 68 listed non-Nano support entries and 12 BakuNano entries (80 listed 
 
 | # | Owner-provided piece and variant | Estimated value (USD) |
 | ---: | --- | ---: |
-| 1 | Ventus Zeon Hylash - 10 |  |
-| 2 | Pryus Crossbuster (Gold Accents) - 40 |  |
-| 3 | Darkus Doomtronic - 50 |  |
+| 1 | Ventus Zeon Hylash | 10 |
+| 2 | Pryus Crossbuster (Gold Accents) | 40 |
+| 3 | Darkus Doomtronic | 50 |
 | 4 | Darkus Boomix (Copper) |  |
 | 5 | Darkus Falcon Fly |  |
 | 6 | Darkus Falcon Fly (Diecast) |  |
