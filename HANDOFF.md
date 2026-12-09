@@ -12,6 +12,18 @@ As of December 8, 2026:
 - Last confirmed ready staging deployment: `c5dec6374a8e5d697160786f32c64e218811db98` (deployment `dpl_EKZWDN9JA82YgUQhNwFMusDiZQnj`). It includes the integrated backup/model work, actual Support inventory and final hybrid Support layout. The owner approved the layout after previewing it. This documentation-only update does not change the deployed application.
 - Browser-level verification has not been completed. A successful build or syntax check is not evidence that interactions or visuals work correctly.
 
+## Follow-up update (December 8, 2026)
+
+The deferred work below is now implemented. The Wishlist and Edit pages live in the hosted dashboard (the Google Sheet-backed version); this public copy still leaves them out, as before.
+
+- **Wishlist:** Bakugan, Support and Cards subpages behind one switch, with a quick in-place fade. Support photos are grouped by the category set in the Wishlist tab's Tag column (Traps, Battle Gear, Mobile Assaults, BakuNano, Battle Suits, Mechtogans); untagged photos stay under To sort, and editors file them from the photo viewer. Got it adds a Support photo to the Support tab and only marks a card as got.
+- **Edit:** the categories read B2, B1, BakuTech and Support. B2 is a label for the Priced sheet, which keeps its name and IDs. B2 rows noting another size or line (Beambrak, the 36 mm BakuBlaster) are marked for review, not moved.
+- **Mechtogans:** the six support categories are defined once (`BK_SUP` in `dashboard/mold.js`) and every view, filter, editor and validator reads them. Mechtogans have their own artwork and colour. Filters for an empty category stay hidden until a piece is added. The Support layout spreads smaller categories evenly over rows, so six groups never leave a lone tile.
+- **Support zoom:** zooming into a group hides its neighbours instead of leaving their edges in view.
+- **Backup:** version 1 backups keep working; the validators accept Mechtogans. The public copy has no Wishlist or Cards data, so the backup still covers the four collection datasets.
+- **Data:** Commandix Dragonoid (#341, already in the Sheet) is now in the snapshot; Beambrak moves to #342. The Sheet's Support, BakuTech and Priced tabs match the snapshot.
+- **Tests:** `tests/categories.test.cjs` covers the shared categories, Mechtogan validation, legacy backups and six-group layout. `tests/browser.test.cjs` loads the site in Chromium at desktop and phone widths and checks for errors, horizontal scroll, Support zoom, the Champions and Inventory switches, light theme and backup export. CI installs Playwright and the browser tests are required there.
+
 ## Product requirements
 
 Preserve the existing dashboard's visual language. Avoid unnecessary controls, changes to layout density, or unrelated redesigns.
@@ -22,7 +34,7 @@ Preserve the existing dashboard's visual language. Avoid unnecessary controls, c
 - Switching Inventory between Tiers and Table must not restart or reconstruct unrelated Champions cards.
 - Preserve the owner-approved hybrid Support Breakdown layout: rectangular category regions with organic, price-scaled icons packed inside them. Do not revert to nested circular clusters or rigid icon rows. Smaller categories share a balanced row and must not leave an unused quadrant. This is specific to Support; the Bakugan layout stays circular.
 - Ball opening panels start simultaneously. Opening should follow plausible seam hinges, with coherent depth and a reversible close. Preserve drag, flick, spin, rapid-click behavior and reduced-motion support.
-- Defer Wishlist, Edit and the Support category expansion (including Mechtogans) until their separate implementation is integrated. Do not create parallel implementations or reclassify existing records. See Deferred feature specifications below for the full follow-on scope.
+- Wishlist, Edit and the Support category expansion (including Mechtogans) are implemented; see the follow-up update above.
 
 ## Implementation map
 
@@ -241,9 +253,9 @@ The Support snapshot has been replaced, with all 80 occurrences retained, and th
 - Run snapshot checks and regression tests after the inventory update, then verify counts and totals in the staging dashboard.
 
 
-## Deferred feature specifications
+## Feature specifications (implemented December 8, 2026)
 
-These requirements are approved for future implementation, but intentionally excluded from the current dashboard release. The separate Wishlist and Edit implementations are not yet integrated into this branch. Integrate those existing pages and inspect their actual schemas and navigation first; do not build duplicate pages or assume the current static configuration panel is the intended Edit page. Keep this work separate from the approved Support Breakdown layout.
+Kept for reference. The separate Wishlist and Edit implementations are not yet integrated into this branch. Integrate those existing pages and inspect their actual schemas and navigation first; do not build duplicate pages or assume the current static configuration panel is the intended Edit page. Keep this work separate from the approved Support Breakdown layout.
 
 ### 1. Wishlist: three subpages
 
