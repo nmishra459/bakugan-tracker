@@ -243,7 +243,7 @@ warm();
 // Rows aren't rebuilt while a cell is being edited; they catch up when it's left.
 el.addEventListener('focusout', () => setTimeout(() => { if (!el.contains(document.activeElement) && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
 // While this tab is open, pick up edits made in the Sheet every minute (just the tab on show).
-const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
+const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !pg.classList.contains('bk-off') && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
 // The bar and table frame are built once and kept, so search keeps its focus and nothing flickers.
 const bar = mk('div', 'bk-ed-bar');
 const seg = mk('div', 'bk-fmode bk-ed-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sheet tab');
