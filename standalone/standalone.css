@@ -35,3 +35,12 @@ body:has(.bk.light){background:#e7eaef}
 .bk-backup-dialog [data-status]{margin:12px 0 0;font-size:12px;color:var(--mut,currentColor)}
 .bk-backup-footer:has(button:not([hidden])){margin-top:12px}
 .bk-backup-dialog button:disabled{opacity:.45;cursor:wait}
+
+/* The document scrollbar sits outside the dashboard theme root. */
+html{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#454d5a #090c13}
+html:has(.bk.light){color-scheme:light;scrollbar-color:#aab0ba #e7eaef}
+html::-webkit-scrollbar{width:8px;height:8px}
+html::-webkit-scrollbar-track{background:#090c13}
+html::-webkit-scrollbar-thumb{background:#454d5a;border-radius:8px}
+html:has(.bk.light)::-webkit-scrollbar-track{background:#e7eaef}
+html:has(.bk.light)::-webkit-scrollbar-thumb{background:#aab0ba}
