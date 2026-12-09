@@ -24,4 +24,6 @@ for(const p of ['dashboard/index.html','data/priced.json','data/wishlist.json','
  if(!fs.existsSync(path.join(out,p)))throw Error('Missing desktop asset: '+p);
 }
 fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</body>','<link rel="stylesheet" href="standalone/desktop-update.css">\n<script src="standalone/desktop-update.js"></script>\n</body>'));
+// The native collection store's bridge loads before the runtime so storage is routed to SQLite from the start.
+fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('<script src="standalone/runtime.js">','<script src="standalone/native-adapter.js"></script>\n<script src="standalone/runtime.js">'));
 console.log('Desktop assets staged at '+out);
