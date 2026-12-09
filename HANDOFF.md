@@ -22,6 +22,7 @@ The deferred work below is now implemented. The Wishlist and Edit pages live in 
 - **Support zoom:** zooming into a group hides its neighbours instead of leaving their edges in view.
 - **Backup:** version 1 backups keep working; the validators accept Mechtogans. The public copy has no Wishlist or Cards data, so the backup still covers the four collection datasets.
 - **Data:** Commandix Dragonoid (#341, already in the Sheet) is now in the snapshot; Beambrak moves to #342. The Sheet's Support, BakuTech and Priced tabs match the snapshot.
+- **Public copy:** the static site now includes the Wishlist (photos in `data/photos/`) and a look-only Edit page with no add, delete or sync controls.
 - **Tests:** `tests/categories.test.cjs` covers the shared categories, Mechtogan validation, legacy backups and six-group layout. `tests/browser.test.cjs` loads the site in Chromium at desktop and phone widths and checks for errors, horizontal scroll, Support zoom, the Champions and Inventory switches, light theme and backup export. CI installs Playwright and the browser tests are required there.
 
 ## Product requirements

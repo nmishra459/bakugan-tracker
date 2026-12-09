@@ -175,6 +175,8 @@ el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); if (e.
 el.addEventListener('change', () => { if (el.value !== el.dataset.orig) onCommit(el.value, el); });
 }
 el.dataset.orig = val; el.setAttribute('aria-label', col.label);
+// The public copy can only look: nothing here can be changed.
+if (document.querySelector('.bk-static')) { if (el.tagName === 'INPUT') el.readOnly = true; else { el.tabIndex = -1; el.setAttribute('aria-disabled', 'true'); } el.classList.add('ro'); }
 return el;
 };
 

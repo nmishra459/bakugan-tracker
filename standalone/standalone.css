@@ -5,11 +5,9 @@ html,body{margin:0;background:#090c13;color:#e8edf6;font-family:system-ui,sans-s
 body:has(.bk.light){background:#e7eaef}
 #dash-root{min-height:100vh}
 .dash-skeleton{min-height:120px}
-/* No account here: hide editing and uploads. */
-.bk-static [data-tab="config"],.bk-static #config,.bk-static .bk-wadd{display:none!important}
-.bk-static .bk-wsize{display:none!important}
-/* One page only, so the top bar keeps its buttons on the right. */
-.bk-static .bk-top{justify-content:flex-end}
+/* No account here: the Edit page is for looking only, and nothing can be added, removed or uploaded. */
+.bk-static .bk-wadd,.bk-static .bk-ed-add,.bk-static .bk-ed-del,.bk-static .bk-ed-sync,.bk-static .bk-ed-open{display:none!important}
+.bk-static .bk-ed-in.ro{pointer-events:none;cursor:default}
 
 .bk-backup-dialog{width:min(440px,calc(100vw - 48px));box-sizing:border-box;border:1px solid var(--line,#394355);border-radius:16px;padding:22px;background:var(--card,#171d29);color:inherit;font:inherit}
 .bk.light .bk-backup-dialog{background:#f7f8fa;color:#172033}

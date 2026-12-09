@@ -78,6 +78,25 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await ctx.close();
   });
 
+  await t.test('Wishlist shows its photos and switches subpages; Edit is look-only', async () => {
+    const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
+    await page.click('.bk-tab[data-tab=wishlist]');
+    await page.waitForSelector('#wish-gallery .bk-wsv.on .bk-wtile img');
+    await page.waitForFunction(() => [...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile img')].slice(0, 4).every((i) => i.complete && i.naturalWidth > 0));
+    for (const sub of ['support', 'cards', 'bakugan']) {
+      await page.click(`[data-wsub=${sub}]`);
+      await page.waitForFunction((s) => document.querySelector('#wish-gallery .bk-wsv.on').dataset.sub === s, sub);
+    }
+    await page.click('.bk-tab[data-tab=config]');
+    await page.waitForSelector('.bk-ed-t tbody tr');
+    const ed = await page.evaluate(() => ({add: !!(document.querySelector('.bk-ed-add') || {}).offsetParent, del: [...document.querySelectorAll('.bk-ed-del')].some((b) => b.offsetParent), ro: [...document.querySelectorAll('input.bk-ed-in')].every((i) => i.readOnly)}));
+    assert.deepEqual(ed, {add: false, del: false, ro: true});
+    await page.click('.bk-tab[data-tab=collection]');
+    await page.waitForTimeout(400);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+
   await t.test('light theme and backup export', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
     await page.click('#bk-theme');

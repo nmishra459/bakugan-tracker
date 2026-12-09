@@ -16,7 +16,7 @@ python3 -m http.server 8000
 
 Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
 
-The static copy shows the whole Collection tab, the piece cards, search, filters, light mode, CSV export and save-as-image. It leaves out what needs an account: the Edit tab.
+The static copy shows the Collection, Wishlist and Edit pages: the piece cards, search, filters, light mode, CSV export and save-as-image. Edit is look-only here: the tables can be browsed and searched, but nothing can be added, changed or removed, and wishlist photos can't be added or moved.
 
 ### Updating the data
 
@@ -27,6 +27,8 @@ python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
 ```
 
 This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/support.json`. Commit them and the site updates.
+
+The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data/photos/`, one file per photo, named by the dashboard's photo id.
 
 ## What's on the page
 

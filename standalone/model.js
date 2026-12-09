@@ -13,7 +13,15 @@ const seasons = new Set(['Battle Brawlers','New Vestroia','Gundalian Invaders','
 const types = new Set(['Trap','Battle Gear','Mobile Assault','BakuNano','Battle Suit','Mechtogan']);
 const price = /^\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/;
 const clone = (x) => JSON.parse(JSON.stringify(x));
+// The wishlist only needs its header and plain text rows: it is shown, never edited, in this copy.
+const extra = {wishlist: ['ID','Section','Group','Kind','Tag','Photo','Status','Name']};
 function validate(name, snapshot) {
+if (extra[name]) {
+const rows = snapshot && snapshot.values;
+if (!Array.isArray(rows) || !Array.isArray(rows[0]) || JSON.stringify(rows[0].map(x => String(x).trim())) !== JSON.stringify(extra[name])) throw Error(name + ': invalid header');
+if (rows.slice(1).some(r => !Array.isArray(r) || r.length > extra[name].length || r.some(x => typeof x !== 'string'))) throw Error(name + ': invalid row');
+return clone(snapshot);
+}
 const rows = snapshot && snapshot.values, h = headers[name];
 if (!h || !Array.isArray(rows) || !Array.isArray(rows[0]) || JSON.stringify(rows[0].map(x => String(x).trim())) !== JSON.stringify(h)) throw Error(name + ': invalid header');
 const seen = new Set(), support = name === 'support';

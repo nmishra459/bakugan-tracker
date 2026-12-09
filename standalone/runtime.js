@@ -5,6 +5,8 @@
   'use strict';
 
   const DATA = 'data/';
+  // Wishlist photos are shipped in data/photos/, named by the dashboard's own photo ids.
+  window.bkPhotoUrl = (u) => (/^\/_blob\/[0-9a-f]{32}$/.test(u) ? DATA + 'photos/' + u.slice(7) + '.webp' : u);
   const PAGE = 'dashboard/';
   const FONTS = {
     '81910ff01c91b5362bfdbc311ad9c3b9': 'russo-one-latin-400-normal.woff2',
@@ -119,7 +121,9 @@
     for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(k && k.startsWith('bk-') && k!==storageKey) out[k]=localStorage.getItem(k); }
     return out;
   };
-  const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:1,datasets:model.snapshots(),settings:settings()});
+  // The backup covers the collection; the wishlist is a read-only copy of the sheet and isn't restored from here.
+  const collection = () => { const all = model.snapshots(); return Object.fromEntries(window.bkModel.names.map((n) => [n, all[n]])); };
+  const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:1,datasets:collection(),settings:settings()});
   const restore = async (candidate) => {
     const b=window.bkModel.validateBackup(candidate);
     if(Object.hasOwn(b.settings,storageKey)) throw Error('Reserved settings key');
@@ -135,7 +139,7 @@
     }
     apply(prepared);
   };
-  window.bkBackup = {export:backup, preview:(b)=>window.bkModel.diff(model.snapshots(),window.bkModel.validateBackup(b).datasets), restore};
+  window.bkBackup = {export:backup, preview:(b)=>window.bkModel.diff(collection(),window.bkModel.validateBackup(b).datasets), restore};
   const loadData = async () => {
     let saved;
     try { const raw=localStorage.getItem(storageKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
