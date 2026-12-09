@@ -260,26 +260,83 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
-  await t.test('wishlist planning saves locally and search retains tiles',async()=>{
+  await t.test('wishlist planning: priorities, targets, filters, order, picks and persistence',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     await page.click('.bk-tab[data-tab=wishlist]');
-    const tile=page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first();
-    await tile.waitFor();
-    const id=await tile.getAttribute('data-id');
-    await tile.click();
-    await page.getByRole('combobox',{name:'Wishlist priority',exact:true}).selectOption('High');
-    await page.getByRole('spinbutton',{name:'Target price USD'}).fill('42.50');
-    await page.getByRole('button',{name:'Save plan',exact:true}).click();
-    await page.waitForFunction(id=>JSON.parse(localStorage.getItem('bk-wishlist-plan-v1')||'{}')[id]?.target===42.5,id);
+    const tiles=page.locator('#wish-gallery .bk-wsv.on .bk-wtile');
+    await tiles.first().waitFor();
+    const ids=await tiles.evaluateAll(es=>es.map(e=>e.dataset.id));
+    const [a,b,c]=ids;
+    // Count image loads from here on: filtering, sorting and saving plans must not reload photos.
+    await page.evaluate(()=>{window.__imgs=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(e.initiatorType==='img')window.__imgs++;})).observe({type:'resource'});
+      window.__nodes=new Map([...document.querySelectorAll('#wish-gallery .bk-wtile')].map(t=>[t.dataset.id,t]));});
+    const setPlan=async(id,prio,target)=>{
+      await page.locator(`#wish-gallery .bk-wsv.on .bk-wtile[data-id="${id}"]`).click();
+      await page.locator('.bk-wv.open .bk-wplan-edit').getByRole('button',{name:prio+' priority',exact:true}).click();
+      const box=page.locator('.bk-wv.open').getByRole('spinbutton',{name:'Target price in dollars'});
+      await box.fill(target===null?'':String(target)); await box.press('Tab');
+      await page.waitForFunction(([id,prio])=>{const v=JSON.parse(localStorage.getItem('bk-wishlist-plan-v1')||'{}')[id];return prio==='Normal'?!v||v.priority==='Normal':v&&v.priority===prio;},[id,prio]);
+      await page.keyboard.press('Escape');
+    };
+    await setPlan(a,'High',42.5);
+    await setPlan(b,'Low',0);
+    await setPlan(c,'High',null);
+    const plan=await page.evaluate(()=>JSON.parse(localStorage.getItem('bk-wishlist-plan-v1')));
+    assert.deepEqual(plan[a],{priority:'High',target:42.5});
+    assert.deepEqual(plan[b],{priority:'Low',target:0});
+    assert.deepEqual(plan[c],{priority:'High',target:null});
+    // Badges show on the photos without redrawing the gallery.
+    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).textContent(),'▲ $42.5');
+    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${b}"] .bk-wplan-tag`).textContent(),'▼ $0');
+    // Summary: a $0 target counts as priced; a missing one does not.
+    const sum=await page.locator('[data-draw=wPlan]').textContent();
+    assert.ok(sum.includes('$42.5')&&sum.includes('2 of '),sum);
+    // Priority filter, then order by priority: High first, list order restored after.
+    await page.locator('[data-plan-group=priority] [data-v=High]').click();
+    await page.waitForFunction(([a,c])=>{const v=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile:not([hidden])')].map(t=>t.dataset.id);return v.length===2&&v.includes(a)&&v.includes(c);},[a,c]);
+    // Viewer arrows stay inside the filtered photos.
+    await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"]`).click();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(c=>document.querySelector('.bk-wv.open')&&document.querySelector('.bk-wv .bk-wv-img img, .bk-wv img'),c);
     await page.keyboard.press('Escape');
-    await page.waitForFunction(()=>document.querySelector('[data-draw=wPlan]').textContent.includes('$42.5'));
-    await page.evaluate(id=>{window.__wishTile=document.querySelector('#wish-gallery .bk-wtile[data-id="'+id+'"]');},id);
-    await page.getByRole('searchbox',{name:'Search wishlist'}).fill(id);
-    await page.waitForFunction(id=>[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile:not([hidden])')].every(t=>t.dataset.id===id),id);
-    await page.getByRole('button',{name:'Clear',exact:true}).click();
-    assert.ok(await page.evaluate(()=>window.__wishTile.isConnected));
+    await page.locator('[data-plan-group=priority] [data-v=High]').click();
+    await page.locator('[data-plan-group=sort] [data-v=price]').click();
+    await page.waitForFunction(a=>{const v=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wgrid')].map(g=>[...g.querySelectorAll('.bk-wtile:not([hidden])')].map(t=>t.dataset.id));return v.some(r=>r[0]===a);},a);
+    assert.equal(await page.locator('#wish-gallery .bk-wsv.on .bk-wgrid.can').count(),0);
+    await page.locator('[data-plan-group=sort] [data-v=list]').click();
+    await page.waitForFunction(ids=>{const v=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile')].map(t=>t.dataset.id);return ids.every((id,i)=>v[i]===id);},ids);
+    // Empty search.
+    await page.getByRole('searchbox',{name:'Search wishlist'}).fill('no such piece zzz');
+    await page.waitForSelector('#wish-gallery .bk-wsv.on .bk-wplan-none');
+    await page.getByRole('button',{name:'Clear filters',exact:true}).click();
+    await page.waitForFunction(()=>!document.querySelector('#wish-gallery .bk-wplan-none'));
+    // Picking for a budget: a click picks instead of opening; the limit shows what is left.
+    await page.locator('[data-plan-pick]').click();
+    await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"]`).click();
+    await page.locator(`#wish-gallery .bk-wtile[data-id="${c}"]`).click();
+    assert.equal(await page.locator('.bk-wv.open').count(),0);
+    await page.getByRole('spinbutton',{name:'Spending limit in dollars'}).fill('100');
+    await page.getByRole('spinbutton',{name:'Spending limit in dollars'}).press('Tab');
+    await page.waitForFunction(()=>{const t=document.querySelector('[data-draw=wPlan]').textContent;return t.includes('2picked')&&t.includes('$42.5target')&&t.includes('1no target')&&t.includes('$57.5left');});
+    // Nothing reloaded and every photo node survived.
+    assert.equal(await page.evaluate(()=>window.__imgs),0);
+    assert.ok(await page.evaluate(()=>[...window.__nodes.values()].every(t=>t.isConnected)));
+    // Hidden subpages can't take focus.
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#wish-gallery .bk-wsv:not(.on)')].every(v=>v.inert)));
     await page.reload();
-    await page.waitForFunction(()=>document.querySelector('[data-draw=wPlan]')?.textContent.includes('$42.5'));
+    await page.click('.bk-tab[data-tab=wishlist]');
+    await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).waitFor();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('bk-wishlist-budget-v1'))),{limit:100,selected:[a,c]});
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
+  await t.test('wishlist planner fits a phone and the light theme',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
+    await page.click('.bk-tab[data-tab=wishlist]');
+    await page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first().waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.click('#bk-theme');
+    assert.ok(await page.evaluate(()=>document.querySelector('.bk').classList.contains('light')));
     assert.deepEqual(errors,[]);await ctx.close();
   });
 

@@ -415,15 +415,15 @@
 /* All Pieces filters: one tidy toolbar. Search, then two segmented controls (attribute icons, seasons). */
 :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
 :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools input{flex:1 1 260px;width:auto;min-height:42px}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-afs{display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;margin:0;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25);-webkit-mask-image:none;mask-image:none;max-width:100%;overflow-x:auto;scrollbar-width:none}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-afs::-webkit-scrollbar{display:none}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af{flex:none;border:0;border-radius:10px;min-height:34px;padding:0 11px;background:transparent;color:var(--mut);font-size:13px;gap:0}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af[data-attr]:not([data-attr=""]){width:38px;padding:0;justify-content:center}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af .bk-aico{width:22px;height:22px;opacity:.55;transition:opacity .15s,transform .15s}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af:hover{color:#fff;background:rgba(255,255,255,.05)}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af:hover .bk-aico{opacity:.9}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#fff) 70%,transparent)}
-:is(#all-pieces,#tier-list,#attribute-champions) .bk-af[aria-pressed=true] .bk-aico{opacity:1;transform:scale(1.08)}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-afs{display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;margin:0;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25);-webkit-mask-image:none;mask-image:none;max-width:100%;overflow-x:auto;scrollbar-width:none}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-afs::-webkit-scrollbar{display:none}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af{flex:none;border:0;border-radius:10px;min-height:34px;padding:0 11px;background:transparent;color:var(--mut);font-size:13px;gap:0}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af[data-attr]:not([data-attr=""]){width:38px;padding:0;justify-content:center}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af .bk-aico{width:22px;height:22px;opacity:.55;transition:opacity .15s,transform .15s}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af:hover{color:#fff;background:rgba(255,255,255,.05)}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af:hover .bk-aico{opacity:.9}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#fff) 70%,transparent)}
+:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af[aria-pressed=true] .bk-aico{opacity:1;transform:scale(1.08)}
 :is(#all-pieces,#tier-list,#attribute-champions) .bk-tools .bk-afs+.bk-afs{margin-top:0}
 /* size sub-filter: lives at the end of the season bar and slides open only for BB or BT */
 :is(#all-pieces,#tier-list,#attribute-champions) .bk-subslot{display:flex;align-items:center}
@@ -432,7 +432,7 @@
 :is(#all-pieces,#tier-list,#attribute-champions) .bk-sub .bk-af{min-height:28px;font-size:12px;padding:0 9px;border:1px dashed transparent}
 :is(#all-pieces,#tier-list,#attribute-champions) .bk-sub .bk-af[aria-pressed=true]{border-color:rgba(255,255,255,.35)}
 @media (prefers-reduced-motion:reduce){:is(#all-pieces,#tier-list,#attribute-champions) .bk-sub{transition:none}}
-@media (max-width:600px){:is(#all-pieces,#tier-list,#attribute-champions) .bk-tools input{flex-basis:100%}:is(#all-pieces,#tier-list,#attribute-champions) .bk-afs{padding:2px}:is(#all-pieces,#tier-list,#attribute-champions) .bk-af[data-attr]:not([data-attr=""]){width:34px}:is(#all-pieces,#tier-list,#attribute-champions) .bk-af{padding:0 9px}}
+@media (max-width:600px){:is(#all-pieces,#tier-list,#attribute-champions) .bk-tools input{flex-basis:100%}:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-afs{padding:2px}:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af[data-attr]:not([data-attr=""]){width:34px}:is(#all-pieces,#tier-list,#attribute-champions,#bk-wplanner) .bk-af{padding:0 9px}}
 /* Top pieces: every card lines up — name and details get a fixed two-line slot, price sits at the bottom */
 .bk-piece{display:flex;flex-direction:column}
 .bk-piece .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em}
@@ -1407,9 +1407,30 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 @keyframes bkTierLabels{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#tier-list .bk-flip *{animation:none!important}}
 
-.bk-wplanner{margin:12px 0 20px;padding:12px 0;border-bottom:1px solid var(--line)}
-.bk-wplan-controls,.bk-wplan-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bk-wplan-controls input,.bk-wplan-controls select,.bk-wplan-controls button,.bk-wplan-edit input,.bk-wplan-edit select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
-.bk-wplan-controls input{flex:1;min-width:140px}.bk-wplanner p{font-size:13px;margin:10px 0 4px;color:var(--fg)}.bk-wplanner small,.bk-wplan-feedback{color:var(--mut);font-size:12px}
-.bk-wplan-edit{flex:1 0 100%}.bk-wplan-edit input{width:110px}.bk-wplan-tag{position:absolute;right:6px;top:6px;background:#121722e8;color:#fff;padding:3px 6px;border-radius:6px;font-size:11px;z-index:2}
+.bk-wplanner{margin:6px 0 18px}
+.bk-wplan-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bk-wplan-q{flex:1 1 200px;display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03)}
+.bk-wplan-q svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--mut);stroke-width:1.8;stroke-linecap:round}
+.bk-wplan-q input{flex:1;min-width:0;border:0;background:none;color:var(--fg);font:inherit;font-size:13px;outline:none}
+.bk-wplan-pick svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bk-wplan-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:10px;min-height:20px;font-variant-numeric:tabular-nums}
+.bk-wplan-sum .f{display:inline-flex;align-items:baseline;gap:5px}
+.bk-wplan-sum b{font-size:15px;font-weight:600;color:var(--fg)}
+.bk-wplan-sum small{font-size:11px;color:var(--mut)}
+.bk-wplan-sum .warn b{color:#ffc425}.bk-wplan-sum .bad b{color:#ff6b5e}
+.bk-wplan-sum .lim input{width:84px;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--fg);font:inherit;font-size:13px}
+.bk-wplan-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bk-wplan-edit input{width:96px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--fg);font:inherit;font-size:13px}
+.bk-wplan-feedback{color:var(--mut);font-size:12px}
+.bk-wown{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.bk-wplan-tag{position:absolute;right:6px;top:6px;z-index:2;padding:2px 7px;border-radius:999px;background:rgba(10,14,22,.78);color:#fff;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.bk-wplan-tag[data-p=High]{color:#ffc425}
+#wish-gallery.picking .bk-wtile{cursor:copy}
+.bk-wplan-groups{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#bk-wplanner .bk-wplan-pick,#bk-wplanner .bk-wplan-clear{width:38px;height:38px;padding:0;justify-content:center;border:1px solid var(--line);border-radius:12px}
+#wish-gallery .bk-wtile.picked{box-shadow:0 0 0 3px var(--fg)}
+.bk-wpick{position:absolute;left:6px;top:6px;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--fg);color:var(--bg);font-size:12px;font-weight:700}
+@media (max-width:600px){.bk-wplan-q{flex-basis:100%}.bk-wplan-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.bk-wplan-groups::-webkit-scrollbar{display:none}.bk-wplan-groups>*{flex:none}}
+#wish-gallery .bk-wtile[hidden]{display:none}
+.bk-wsec.bk-plan-empty{display:none}
 #wish-gallery .bk-wtile[hidden],#wish-gallery .bk-plan-empty{display:none!important}
