@@ -56,6 +56,10 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 
 Edit the B2, B1, BakuTech and Support tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
 
+### Wishlist planning
+
+Search by known name, section, tag or ID, and filter by status or priority. Open a photo to set its High/Normal/Low priority and optional target price. The summary reports acquired pieces, high-priority wanted pieces, and the sum of known target prices with coverage counts; missing prices are not treated as estimates. Planning metadata is browser-local and included in JSON backups. The hosted sheet and static inventory are not changed by planning controls. Existing hosted acquisition controls remain separate.
+
 ### Also
 
 - Light and dark themes, remembered per browser
