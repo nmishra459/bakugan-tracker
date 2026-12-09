@@ -27,7 +27,7 @@ const copy=s.snapshots();copy.priced.values.pop();assert.deepEqual(s.snapshots()
 s.fail('support',Error('offline'));assert.equal(s.state('support').status,'error');
 });
 test('mold normalization and size classification',()=>{
-const window={};const dash={loader(){},calc(){}};
+const window={bkSchema:require('../dashboard/schema.js')};const dash={loader(){},calc(){}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/mold.js'),'utf8'),{window,dash});
 for(const [name,expected] of [['Blue Neo Dragonoid (Diecast)','Neo Dragonoid'],['Mercury Dragonoid?','Mercury Dragonoid'],['Helios MK2','Helios MK2'],['','']])assert.equal(window.bkMold(name),expected);
 assert.equal(window.bkSub({tab:'B1'}),'B1');assert.equal(window.bkSub({tab:'BakuTech',notes:'32mm'}),'32');assert.equal(window.bkSub({season:'Mechtanium Surge',bakugan:'Mercury Dragonoid'}),'A1');
