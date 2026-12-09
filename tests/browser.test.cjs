@@ -423,4 +423,33 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
+  await t.test('backup operations cannot overlap across tabs',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      const second=await ctx.newPage();
+      await second.goto(url);
+      const ready=p=>p.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+      await Promise.all([ready(page),ready(second)]);
+      const before=await second.evaluate(()=>window.bkBackup.export());
+      // Hold the exact same origin-wide lock while another tab attempts a restore.
+      await page.evaluate(async()=>{
+        if(!navigator.locks)throw Error('Web Locks unavailable in test browser');
+        await new Promise((ok,no)=>{
+          navigator.locks.request('bk-collection-backup',()=>new Promise(release=>{window.__releaseBackupLock=release;ok();})).catch(no);
+        });
+      });
+      try{
+        await assert.rejects(second.evaluate(b=>window.bkBackup.restore(b),before),/already running in another tab/);
+        assert.deepEqual(await second.evaluate(()=>window.bkBackup.export()),before);
+        assert.equal(await second.evaluate(()=>window.bkBackup.isRestored()),false);
+      }finally{await page.evaluate(()=>window.__releaseBackupLock());}
+      await second.waitForFunction(async()=>{const s=await navigator.locks.query();return !s.held.some(l=>l.name==='bk-collection-backup');});
+      await second.evaluate(b=>window.bkBackup.restore(b),before);
+      assert.equal(await second.evaluate(()=>window.bkBackup.isRestored()),true);
+      await second.evaluate(()=>window.bkBackup.reset());
+      assert.equal(await second.evaluate(()=>window.bkBackup.isRestored()),false);
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
 });
