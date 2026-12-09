@@ -20,8 +20,6 @@ const setCompact = (next, animate = false) => {
   const list = tier.querySelector('.bk-tl');
   if (!list) return;
   list.classList.remove('bk-pop');
-  // Hidden extras are excluded from keyboard navigation by display:none.
-  list.querySelectorAll('.bk-chip').forEach(e => { e.tabIndex = 0; });
   // Fade only the visible presentation, with no animated height or icon movement.
   if (animate && !phone.matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof list.animate === 'function') {
     animation = list.animate([{opacity:.65},{opacity:1}],{duration:140,easing:'ease-out'});
