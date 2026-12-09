@@ -109,13 +109,21 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const total = await page.locator(selector).count();
       assert.ok(total >= full.length && full.length > 0);
       await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); window.__tierAnimations=[]; const original=Element.prototype.animate; Element.prototype.animate=function(...args){ if(this.closest('#tier-list')) window.__tierAnimations.push(this.className); return original.apply(this,args); }; });
+      if(motion==='no-preference')await page.waitForTimeout(500);
       await toggle.click();
       await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
       const moving = await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count();
       assert.ok(moving <= 96, 'Animation work must remain bounded');
       if (motion === 'reduce') assert.equal(moving,0);
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(600);
       assert.equal(await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count(),0);
+      assert.equal(await page.locator('.bk-tier-motion-canvas,.bk-motion-hidden').count(),0);
+      if(motion==='no-preference'){
+        const stats=await page.evaluate(()=>window.bkTierMotionStats);
+        assert.ok(stats && stats.tracks>0 && stats.tracks<=240,'Canvas transition must actually run');
+        assert.equal(stats.duration,450);
+        console.log('Compact motion:',JSON.stringify(stats));
+      }
       const compact = await visibleIds();
       assert.equal(compact.length,total);
       assert.equal(new Set(compact).size,total);
@@ -131,12 +139,12 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal(await page.evaluate(()=>window.__opened),compact[0]);
       await page.keyboard.press('Escape');
       await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(600);
       assert.deepEqual(await visibleIds(),full);
       const animations=await page.evaluate(()=>window.__tierAnimations);
       assert.equal(animations.length,0,'Do not allocate independent Web Animations per ball');
       await toggle.click();
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(600);
       await page.locator('#all-pieces .bk-pvsw [data-pv=table]').click();
       assert.equal(await toggle.isVisible(),false);
       await page.locator('#all-pieces .bk-pvsw [data-pv=tiers]').click();
