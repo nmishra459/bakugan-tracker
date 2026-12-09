@@ -19,8 +19,8 @@ const serve = () => new Promise((res) => {
   }).listen(0, '127.0.0.1', () => res(s));
 });
 
-const open = async (browser, url, viewport) => {
-  const ctx = await browser.newContext({viewport, reducedMotion: 'reduce'});
+const open = async (browser, url, viewport, reducedMotion = 'reduce') => {
+  const ctx = await browser.newContext({viewport, reducedMotion});
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -94,6 +94,89 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.click('.bk-tab[data-tab=collection]');
     await page.waitForTimeout(400);
     assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+
+  for (const [width, motion] of [[768, 'reduce'], [1280, 'no-preference']]) {
+    await t.test('compact tier gallery preserves nodes and preferences at '+width, async () => {
+      const {ctx,page,errors} = await open(browser,url,{width,height:900},motion);
+      const selector = '#tier-list .bk-chip';
+      const toggle = page.locator('#bk-tier-compact');
+      await toggle.scrollIntoViewIfNeeded();
+      await page.waitForSelector(selector);
+      const visibleIds = () => page.locator(selector).evaluateAll(es => es.filter(e=>e.getClientRects().length).map(e=>e.dataset.id));
+      const full = await visibleIds();
+      const total = await page.locator(selector).count();
+      assert.ok(total >= full.length && full.length > 0);
+      await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); });
+      await toggle.click();
+      await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
+      await page.waitForTimeout(350);
+      const compact = await visibleIds();
+      assert.equal(compact.length,total);
+      assert.equal(new Set(compact).size,total);
+      assert.ok(full.every(id=>compact.includes(id)));
+      assert.ok(await page.evaluate(()=>window.__tierNode===document.querySelector('#tier-list .bk-chip')));
+      assert.equal(await page.locator('#tier-list .bk-tlbadge:visible,#tier-list .bk-chip > span:visible,#tier-list .bk-chip > b:visible,#tier-list .bk-more:visible').count(),0);
+      assert.ok(await page.locator('#tier-list .bk-compact-head:visible').count() > 0);
+      assert.equal(await page.locator('#tier-list .bk-chip .dot').first().evaluate(e=>getComputedStyle(e).width),'15px');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.evaluate(()=>{window.__opened=null;window.addEventListener('bk:open',e=>window.__opened=e.detail.id,{once:true});});
+      await page.locator(selector).first().focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(()=>window.__opened),compact[0]);
+      await page.keyboard.press('Escape');
+      await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
+      await page.waitForTimeout(350);
+      assert.deepEqual(await visibleIds(),full);
+      await toggle.click();
+      await page.waitForTimeout(350);
+      await page.locator('#all-pieces .bk-pvsw [data-pv=table]').click();
+      assert.equal(await toggle.isVisible(),false);
+      await page.locator('#all-pieces .bk-pvsw [data-pv=tiers]').click();
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      await page.reload();
+      await toggle.scrollIntoViewIfNeeded();
+      await page.waitForSelector(selector);
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      assert.equal((await visibleIds()).length,total);
+      assert.deepEqual(errors,[]);
+      await ctx.close();
+    });
+  }
+
+  await t.test('compact preference is suspended on phones and restored on desktop', async () => {
+    const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
+    await page.evaluate(()=>localStorage.setItem('bk-tier-compact','1'));
+    await page.reload();
+    await page.locator('#tier-list').scrollIntoViewIfNeeded();
+    await page.waitForSelector('#tier-list .bk-chip');
+    assert.equal(await page.locator('#bk-tier-compact').isVisible(),false);
+    assert.equal(await page.locator('#tier-list').evaluate(e=>e.classList.contains('compact')),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('bk-tier-compact')),'1');
+    await page.setViewportSize({width:1280,height:900});
+    await page.waitForFunction(()=>document.querySelector('#tier-list').classList.contains('compact'));
+    assert.equal(await page.locator('#bk-tier-compact').isVisible(),true);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.querySelector('#tier-list').classList.contains('compact'));
+    assert.equal(await page.locator('#bk-tier-compact').isVisible(),false);
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+  });
+
+  await t.test('favicon resolves and dense Support prices use non-overlapping strips', async () => {
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    const icon=await page.locator('link[rel=icon]').getAttribute('href');
+    const response=await page.request.get(new URL(icon,url).href);
+    assert.equal(response.status(),200);
+    assert.match(await response.text(),/<svg/);
+    await page.locator('#all-pieces [data-iside=support]').click();
+    const strips=page.locator('[data-draw=supSwarm] .bk-strips');
+    await strips.waitFor();
+    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[7]).replace(/[$,]/g,''))>0).length;
+    assert.equal(await strips.locator('.bk-sdisc').count(),expected);
+    assert.ok(await strips.evaluate(el=>{const bounds=el.getBoundingClientRect();return [...el.querySelectorAll('.bk-sdisc')].every(e=>{const r=e.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;});}));
+    assert.deepEqual(errors,[]);
     await ctx.close();
   });
 
