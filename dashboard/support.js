@@ -153,7 +153,14 @@ if (!el.clientWidth) return;
 el.classList.remove('dash-skeleton');
 if (!allR.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add prices to the Support tab and they spread out here.')); st.svg = null; return; }
 const rows = shown().filter((r) => r.value != null && r.value > 0), act = rows.length !== allR.length;
-const W = el.clientWidth || 600, narrow = W < 560, sig = rows.map((r) => r.id).join(','), dataKey = W + '|' + allR.map((r) => r.id + ':' + r.value + ':' + r.attribute + ':' + r.accent).join(',');
+const W = el.clientWidth || 600;
+// Identical prices have identical x coordinates on a log plot. A densely repeated price
+// cannot fit in the fixed-height swarm without collisions; use the existing strip view.
+const priceCounts = new Map();
+rows.forEach(r => priceCounts.set(r.value, (priceCounts.get(r.value) || 0) + 1));
+const crowded = Math.max(0, ...priceCounts.values()) >= 24;
+const narrow = W < 560 || crowded;
+const sig = rows.map(r => r.id).join(','), dataKey = W + '|' + narrow + '|' + allR.map(r => JSON.stringify([r.id,r.value,r.attribute,r.accent,r.type,r.name,r.diecast])).join(',');
 if (st.dataKey === dataKey && st.sig === sig && el.childElementCount) return;
 const refilter = st.dataKey === dataKey && st.sig !== sig, fresh = st.dataKey !== dataKey; st.dataKey = dataKey; st.sig = sig;
 const bandOf = (i) => rows.filter((r) => r.value >= SB[i][0] && r.value < SB[i][1]);
@@ -164,7 +171,7 @@ st.svg = null; st.balls = new Map(); st.pos = new Map();
 const wrap = mk('div', 'bk-strips' + (motion && (refilter || !st.p) ? ' bk-refade' : ''));
 SB.map((b, i) => i).reverse().forEach((i) => {
 const rs = bandOf(i).sort(order), band = mk('div', 'bk-band' + (rs.length ? '' : ' empty')), h = mk('div', 'h');
-const n = mk('span', 'n', SK[i] + '  ' + SB[i][2]); if (med != null && med >= SB[i][0] && med < SB[i][1]) n.append(mk('em', null, 'median ' + money(med)));
+const n = mk('span', 'n', SK[i] + '  ' + SB[i][2]); n.style.color = ['#b197fc','#74c0fc','#8ce99a','#ffd43b','#ffa94d'][i]; if (med != null && med >= SB[i][0] && med < SB[i][1]) n.append(mk('em', null, 'median ' + money(med)));
 h.append(n, mk('span', 'k', rs.length + ' pcs' + share(sum(rs))), mk('b', null, rs.length ? money(sum(rs)) : '—'));
 const dots = mk('div', 'dots');
 rs.forEach((r) => { const d = mk('button', 'bk-ballc bk-sdisc'); d.type = 'button'; d.style.background = discBg(r); d.innerHTML = art(r); d.title = r.name + ' · ' + money(r.value); d.setAttribute('aria-label', d.title); d.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev)); dots.append(d); });
