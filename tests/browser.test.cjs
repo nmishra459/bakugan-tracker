@@ -19,8 +19,8 @@ const serve = () => new Promise((res) => {
   }).listen(0, '127.0.0.1', () => res(s));
 });
 
-const open = async (browser, url, viewport) => {
-  const ctx = await browser.newContext({viewport, reducedMotion: 'reduce'});
+const open = async (browser, url, viewport, reducedMotion = 'reduce') => {
+  const ctx = await browser.newContext({viewport, reducedMotion});
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -96,6 +96,52 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors, []);
     await ctx.close();
   });
+
+  for (const [width, motion] of [[390, 'reduce'], [1280, 'no-preference']]) {
+    await t.test('compact tier gallery preserves nodes and preferences at '+width, async () => {
+      const {ctx,page,errors} = await open(browser,url,{width,height:900},motion);
+      const selector = '#tier-list .bk-chip';
+      const toggle = page.locator('#bk-tier-compact');
+      await toggle.scrollIntoViewIfNeeded();
+      await page.waitForSelector(selector);
+      const visibleIds = () => page.$eval(selector, es => es.filter(e=>e.getClientRects().length).map(e=>e.dataset.id));
+      const full = await visibleIds();
+      const total = await page.locator(selector).count();
+      assert.ok(total >= full.length && full.length > 0);
+      await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); });
+      await toggle.click();
+      await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
+      await page.waitForTimeout(350);
+      const compact = await visibleIds();
+      assert.equal(compact.length,total);
+      assert.equal(new Set(compact).size,total);
+      assert.ok(full.every(id=>compact.includes(id)));
+      assert.ok(await page.evaluate(()=>window.__tierNode===document.querySelector('#tier-list .bk-chip')));
+      assert.equal(await page.locator('#tier-list .bk-tlbadge:visible,#tier-list .bk-chip > span:visible,#tier-list .bk-chip > b:visible,#tier-list .bk-more:visible').count(),0);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.evaluate(()=>{window.__opened=null;window.addEventListener('bk:open',e=>window.__opened=e.detail.id,{once:true});});
+      await page.locator(selector).first().focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(()=>window.__opened),compact[0]);
+      await page.keyboard.press('Escape');
+      await toggle.click({force:true});
+      await page.waitForTimeout(350);
+      assert.deepEqual(await visibleIds(),full);
+      await toggle.click();
+      await page.waitForTimeout(350);
+      await page.locator('#all-pieces .bk-pvsw [data-pv=table]').click();
+      assert.equal(await toggle.isVisible(),false);
+      await page.locator('#all-pieces .bk-pvsw [data-pv=tiers]').click();
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      await page.reload();
+      await toggle.scrollIntoViewIfNeeded();
+      await page.waitForSelector(selector);
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      assert.equal((await visibleIds()).length,total);
+      assert.deepEqual(errors,[]);
+      await ctx.close();
+    });
+  }
 
   await t.test('light theme and backup export', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
