@@ -129,7 +129,7 @@
   const legacy = () => localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey);
   // Legacy data is retained until the new envelope is safely committed.
   const removeLegacy = () => { try { localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey); } catch (_) {} };
-  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision,ready:()=>storageReady,edit:(ops,expected)=>editRecords(ops,expected),refresh:()=>refreshCollection(),undo:()=>travel(undoStack,redoStack),redo:()=>travel(redoStack,undoStack),canUndo:()=>undoStack.length>0,canRedo:()=>redoStack.length>0});
+  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision,ready:()=>storageReady,edit:(ops,expected)=>editRecords(ops,expected),refresh:()=>refreshCollection(),undo:()=>travel(undoStack,redoStack),redo:()=>travel(redoStack,undoStack),canUndo:()=>undoStack.length>0,canRedo:()=>redoStack.length>0,syncSnapshot:()=>syncSnapshot(),syncApply:(payload,expected)=>syncApply(payload,expected)});
   // Only the preferences a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
@@ -278,6 +278,36 @@
       } catch (e) { /* listed as missing in the archive */ }
     }
     return new Blob([await window.bkArchive.pack(b, photos)], {type: 'application/zip'});
+  });
+  // Only custom photos travel through sync. Published images are already shipped with the app.
+  const syncSnapshot=()=>exclusive(async()=>{
+    if(!storageReady||!persistence)throw Error('Local collection database unavailable');
+    const b=backup();b.settings={};const photos={};
+    for(const [id,p] of Object.entries(activePhotoMap)){
+      const blob=await photoStore.blob(p.sha256);
+      if(!blob)throw Error('Missing local photo: '+id);
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      photos[id]={...p,data:btoa(binary)};
+    }
+    return {revision,payload:{format:'bakugan-sync',version:1,backup:b,photos}};
+  });
+  const syncApply=(payload,expected)=>exclusive(async()=>{
+    if(!storageReady||!persistence||expected!==revision)throw Error('Local collection changed during sync. Retry.');
+    if(payload?.format!=='bakugan-sync'||payload.version!==1)throw Error('Unsupported sync format');
+    const b=window.bkModel.validateBackup(payload.backup);
+    if(b.version!==2||!payload.photos||typeof payload.photos!=='object'||Array.isArray(payload.photos))throw Error('Invalid sync data');
+    const prepared=await prepare(b.datasets),map={},blobs=new Map(),ids=new Set(b.photos.ids);
+    for(const [id,p] of Object.entries(payload.photos)){
+      if(!ids.has(id)||!/^[0-9a-f]{64}$/.test(p.sha256)||!['image/webp','image/png','image/jpeg'].includes(p.type)||typeof p.data!=='string')throw Error('Invalid sync photo');
+      const bytes=Uint8Array.from(atob(p.data),c=>c.charCodeAt(0));
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+      if(hash!==p.sha256)throw Error('Sync photo integrity check failed');
+      blobs.set(id,{sha256:hash,type:p.type,bytes});map[id]={sha256:hash,type:p.type};
+    }
+    await photoStore.putBlobs(blobs);
+    await commit(window.bkModel.validateBackup({...b,settings:settings()}),map,()=>{});
+    apply(prepared);clearUndo();announce();return revision;
   });
   const readArchive = async (bytes) => window.bkArchive.unpack(bytes);
   window.bkBackup = {export:backup, exportArchive, readArchive,
