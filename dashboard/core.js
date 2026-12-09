@@ -842,7 +842,8 @@ const t = dash.data('tierList'), a = dash.data('all');
 if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier list could not load.'; return; }
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
 const on = st.f.active(), sig = st.f.sig();
-const key = sig + '#' + a.data.filter(st.f.pass).map((p) => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes])).join('|');
+const matching = a.data.filter(st.f.pass);
+const key = sig + '#' + matching.map((p) => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes])).join('|');
 const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } });
 if (st.key === key && el.childElementCount) { applyOpen(); return; }
 const filterChanged = st.p && st.sig != null && st.sig !== sig;
@@ -853,7 +854,14 @@ const pop = !transition && motion && (!st.p || filterChanged);
 if (pop) { el.classList.remove('bk-pop'); void el.offsetWidth; el.classList.add('bk-pop'); } else el.classList.remove('bk-pop');
 st.p = true; st.sig = sig;
 let k = 0;
-const eligible = a.data.filter(p => p.value != null && p.value >= 0 && st.f.pass(p));
+const eligible = matching.filter(p => p.value != null && p.value >= 0);
+// Sort once and partition once; every matching piece still gets its full artwork and animation.
+const buckets = new Map(t.data.map(row => [row.tier, []]));
+const ranges = t.data.map(row => ({tier: row.tier, lo: TL[row.tier][2], hi: TL[row.tier][3]}));
+for (const p of eligible.slice().sort((x,y)=>y.value-x.value||x.bakugan.localeCompare(y.bakugan))) {
+  const range = ranges.find(r=>p.value>=r.lo&&p.value<r.hi);
+  if (range) buckets.get(range.tier).push(p);
+}
 const total = d3.sum(eligible, p => p.value);
 const median = d3.median(eligible, p => p.value);
 el.replaceChildren(...t.data.map((row) => {
@@ -864,7 +872,7 @@ badge.style.boxShadow = 'inset -1px 0 0 rgba(0,0,0,.2)';
 const L = document.createElement('div'); L.className = 'L'; L.textContent = row.tier;
 const r = document.createElement('div'); r.className = 'r'; r.textContent = range;
 const c = document.createElement('div'); c.className = 'c';
-const pcs = a.data.filter((p) => p.value != null && p.value >= lo && p.value < hi && st.f.pass(p)).sort((x, y) => y.value - x.value || x.bakugan.localeCompare(y.bakugan));
+const pcs = buckets.get(row.tier);
 const cp = document.createElement('span'), cv = document.createElement('span');
 if (on) { cp.textContent = pcs.length; cv.textContent = money(d3.sum(pcs, (p) => p.value)); }
 else {
