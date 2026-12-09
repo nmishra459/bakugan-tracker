@@ -203,7 +203,7 @@ document.querySelectorAll('#brawl').forEach((s) => s.scrollIntoView({behavior: m
 
 // A support piece's card: the same card, with the piece's shape in place of the ball and the details support pieces have.
 const SUP_C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a'};
-const SUP_PL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
+const SUP_PL = window.BK_SUP.plural;
 const supCard = (el, st, r) => {
 el.classList.add('open');
 const back = mk('div', 'bk-cv-back'); back.addEventListener('click', st.close);

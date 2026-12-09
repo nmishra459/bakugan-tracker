@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
 ATTRIBUTES = {'Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'}
 SEASONS = {'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech'}
-TYPES = {'Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'}
+TYPES = {'Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit', 'Mechtogan'}
 HEADERS = {
     'priced': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Est. Value (USD)', 'Season'],
     'b1': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Value (USD)'],

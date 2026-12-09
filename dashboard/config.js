@@ -5,19 +5,20 @@
 // so typing and clicking stay instant; saves go out in the background and the page catches up a few seconds later.
 const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', GS = 'Google Sheets';
 const TABS = [
-{id: 'priced', name: 'Priced', label: 'Priced', sheetId: 101, season: true},
+// The Priced sheet holds the standard-size balls, shown here as B2; the sheet keeps its name so nothing that reads it breaks.
+{id: 'priced', name: 'Priced', label: 'B2', sheetId: 101, season: true},
 {id: 'b1', name: 'B1', label: 'B1', sheetId: 103},
 {id: 'bakutech', name: 'BakuTech', label: 'BakuTech', sheetId: 104},
 {id: 'support', name: 'Support', label: 'Support', sheetId: 9100, support: true}];
 const ATTRS = ['', 'Pyrus', 'Darkus', 'Aquos', 'Ventus', 'Subterra', 'Haos'];
 const SEASONS = ['', 'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS'};
-// Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (Priced only).
+// Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (Priced / B2 only).
 const COLS = [{k: 'bakugan', c: 'B', label: 'Bakugan'}, {k: 'attribute', c: 'C', label: 'Attribute', opts: ATTRS},
 {k: 'finish', c: 'D', label: 'Finish / Edition'}, {k: 'notes', c: 'E', label: 'Notes'}, {k: 'value', c: 'F', label: 'Value'},
 {k: 'season', c: 'G', label: 'Season', opts: SEASONS, onlySeason: true}];
 // Support columns: A #, B Name, C Type, D Season, E Attribute, F Accent, G Diecast (checkbox), H Est. Value, I Notes.
-const STYPES = ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'], ACCENTS = ['', 'Gold', 'Silver', 'Copper'];
+const STYPES = window.BK_SUP.types, ACCENTS = ['', 'Gold', 'Silver', 'Copper'];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'diecast', c: 'G', label: 'Diecast', bool: true}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'H', label: 'Value'}, {k: 'notes', c: 'I', label: 'Notes'}];
@@ -83,7 +84,7 @@ const row = [String(next)]; colsOf(t).forEach((c) => { row[c.c.charCodeAt(0) - 6
 for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
 await call('append_values', {spreadsheetId: SHEET, range: `'${t.name}'!A1`, values: [row]});
 tr.remove(); setAdding(false);
-say('Added ' + nm + ' to ' + t.name + '.'); resync([t.id], 600);
+say('Added ' + nm + ' to ' + t.label + '.'); resync([t.id], 600);
 } catch (e) { btn.disabled = false; btn.textContent = 'Save'; say(why(e), true); }
 });
 };
@@ -100,7 +101,7 @@ say('Removed ' + nameOf(r) + '.'); resync([t.id], 300);
 
 const ATTR_C = {Pyrus: '#ff5a3d', Darkus: '#9b6bff', Aquos: '#3b8cff', Ventus: '#2fd07a', Subterra: '#d08a3e', Haos: '#ffc425'};
 const SEAS_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4'};
-const TYPE_C = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+const TYPE_C = window.BK_SUP.color;
 const colorOf = (k, v) => (k === 'type' ? TYPE_C[v] : (window.bk && window.bk.C && window.bk.C[v]) || (k === 'season' ? SEAS_C[v] : ATTR_C[v]) || '#8b96ab');
 // Types and accents show the same symbols as the filters; attributes and seasons a colour dot.
 const swatch = (k, v) => { const i = mk('i');
@@ -175,13 +176,16 @@ if (!ui) return;
 const c = cache[E.tab], q = E.q.trim().toLowerCase(); let n = 0;
 if (c) c.rows.forEach((x) => { const hit = !q || x.text.includes(q); x.tr.hidden = !hit; if (hit) n++; });
 const d = dash.data(E.tab), t = tabOf(E.tab);
-ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.name}` : `${d.data.length} pieces in ${t.name}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
+ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.label}` : `${d.data.length} pieces in ${t.label}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
 };
 const buildBody = (t, d) => {
 const cols = colsOf(t);
 const tb = mk('tbody'), rows = [];
 d.data.forEach((r) => {
 const tr = mk('tr'); tr.append(mk('td', 'n', r.num == null ? '' : String(r.num)));
+// A B2 row noting another size or line (a 36 mm BakuBlaster, say) is marked for a look rather than moved.
+const odd = t.id === 'priced' && /\b\d{2}\s?mm\b|bakublaster|bakutech/i.test([r.finish, r.notes].join(' '));
+if (odd) { tr.classList.add('bk-ed-odd'); tr.title = 'Not a standard B2 size: check where this belongs'; }
 cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
 const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
 if (c.bool) td.className = 'tick';
@@ -217,8 +221,8 @@ const tick = setInterval(() => { const pg = document.getElementById('config'); i
 const bar = mk('div', 'bk-ed-bar');
 const seg = mk('div', 'bk-fmode bk-ed-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sheet tab');
 const tabBtns = TABS.map((x) => { const b = mk('button'); b.type = 'button'; b.append(mk('span', null, x.label), mk('span', 'n'));
-b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.name; dash.draw('editor'); }); seg.append(b); return b; });
-const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).name; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
+b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.label; dash.draw('editor'); }); seg.append(b); return b; });
+const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).label; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
 qi.addEventListener('input', () => { E.q = qi.value; applyFilter(); });
 const add = mk('button', 'bk-ed-add', '+ Add piece'); add.type = 'button';
 const sync = mk('button', 'bk-ed-sync'); sync.type = 'button'; sync.title = 'Pull the latest from Google Sheets';

@@ -1,11 +1,11 @@
 
 {
-// Support pieces (Traps, Battle Gear, Mobile Assaults, BakuNano, Battle Suits) come from the Support tab. They count
+// Support pieces (Traps, Battle Gear, Mobile Assaults, BakuNano, Battle Suits, Mechtogans) come from the Support tab. They count
 // toward the collection's value and get their own section and Inventory side, but stay out of the ball views.
 const INK = '#1b100b';
 const AC = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a'};
 const METAL = {Copper: ['#9c5a2c', '#f0b48a', '#b0703f'], Gold: ['#a8851a', '#ffe28a', '#c9a227'], Silver: ['#8d97a3', '#f4f6f9', '#a9b3bf']};
-const TYPES = ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'];
+const TYPES = window.BK_SUP.types;
 // A row of toggle chips: several at once, All clears them. Returns the live set of picks.
 const multi = (btns, key, onchange) => { const set = new Set();
 btns.forEach((b) => b.addEventListener('click', () => { const v = b.dataset[key]; if (!v) set.clear(); else if (set.has(v)) set.delete(v); else set.add(v);
@@ -25,7 +25,7 @@ document.querySelectorAll('.bk-msw[data-m]').forEach((i) => { i.innerHTML = meta
 const paintIcons = (root) => root && root.querySelectorAll('.bk-af .bk-aico[data-icon]').forEach((di) => { if (di.__p) return; const src = document.querySelector(`#all-pieces .bk-stick .bk-af[data-attr="${di.dataset.icon}"] .bk-aico`);
 if (src && src.getAttribute('style')) { di.setAttribute('style', src.getAttribute('style')); di.__p = true; } else di.style.background = AC[di.dataset.icon]; });
 
-const PLURAL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
+const PLURAL = window.BK_SUP.plural;
 const SEAS = ['New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const money = d3.format('$,.0f'), int = d3.format(',');
 const motion = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -41,6 +41,7 @@ if (r.type === 'Trap') b = `<path d="M50 6 L92 50 L50 94 L8 50Z" fill="${color}"
 else if (r.type === 'Battle Gear') b = `<rect x="16" y="56" width="14" height="28" rx="4" fill="${color}" ${o}/><rect x="70" y="56" width="14" height="28" rx="4" fill="${color}" ${o}/><path d="M6 44 L50 16 L94 44 L94 66 L50 42 L6 66Z" fill="${color}" ${o}/>` + (mt ? `<path d="M18 46 L50 26 L82 46" stroke="${mt}" stroke-width="7" fill="none" stroke-linejoin="round"/>` : `<path d="M18 46 L50 26 L82 46" ${l}/>`);
 else if (r.type === 'Mobile Assault') b = `<path d="M4 66 L16 44 L84 44 L96 66 L84 86 L16 86Z" fill="${color}" ${o}/><path d="M30 44 L38 24 L64 24 L72 44Z" fill="${color}" ${o}/><path d="M16 66 H84M28 44 L22 66M72 44 L78 66M44 24 V44" ${l}/>`;
 else if (r.type === 'BakuNano') b = `<rect x="24" y="8" width="52" height="84" rx="26" fill="${color}" ${o}/><rect x="26" y="43" width="48" height="14" fill="${mt || 'rgba(255,255,255,.12)'}"/><rect x="24" y="8" width="52" height="84" rx="26" fill="none" ${o}/><path d="M50 18V36M50 64V82" ${l}/>`;
+else if (r.type === 'Mechtogan') b = `<path d="M14 34 L24 8 L38 26 L62 26 L76 8 L86 34 L88 66 L70 92 L30 92 L12 66Z" fill="${color}" ${o}/><path d="M26 46 L74 46 L68 60 L32 60Z" fill="${mt || 'rgba(255,255,255,.2)'}" ${l}/><path d="M50 26V40M38 76H62M24 8 L30 30M76 8 L70 30" ${l}/>`;
 else b = `<path d="M50 6 L88 18 L84 58 Q78 82 50 94 Q22 82 16 58 L12 18Z" fill="${color}" ${o}/><path d="M28 30 L50 46 L72 30M50 46V80" ${l}/>`;
 const dc = r.diecast ? `<circle cx="84" cy="84" r="8" fill="#d9dee6" stroke="${INK}" stroke-width="3"/><circle cx="84" cy="84" r="2.5" fill="#8d97a3"/>` : '';
 return `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}${b}${dc}</svg>`;
@@ -52,7 +53,7 @@ window.bkSupportArt = art;
 window.bkCascade = (host) => { if (!host || !motion) return;
 host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-cas'); clearTimeout(host._cas); host._cas = setTimeout(() => host.classList.remove('bk-cas'), 900); };
 // Type filters show each type's shape in its donut colour instead of words.
-const TYPE_SW = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+const TYPE_SW = window.BK_SUP.color;
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
 const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
 i.innerHTML = art({type: t}).split('#8b96ab').join(TYPE_SW[t]).split('#4a505c').join(TYPE_SW[t]);
@@ -70,7 +71,9 @@ const order = (a, b) => (b.value || 0) - (a.value || 0) || a.name.localeCompare(
 const sum = (rs) => d3.sum(rs, (r) => r.value || 0);
 
 // ---- header figure: how many support pieces ----
-dash.draw('kSupport', (el) => { const rs = rowsOf(); el.classList.remove('dash-skeleton'); el.textContent = rs ? int(rs.length) : '—'; });
+dash.draw('kSupport', (el) => { const rs = rowsOf(); el.classList.remove('dash-skeleton'); el.textContent = rs ? int(rs.length) : '—';
+// A category with no pieces yet (Mechtogans, say) keeps its filter hidden until one is added.
+if (rs) document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => { b.hidden = !rs.some((r) => r.type === (b.dataset.stype || b.dataset.ctype)); }); });
 
 // ---- Inventory: a Bakugan / Support switch; the Support side is a searchable table ----
 const inv = document.getElementById('all-pieces');
@@ -295,7 +298,7 @@ el.classList.remove('dash-skeleton'); if (motion) el.classList.add('bk-pop');
 const rs = rs0;
 // Cards cascade in left to right each time this view is shown, like the Bakugan champions.
 el.classList.toggle('bk-pop', motion);
-const TC = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+const TC = window.BK_SUP.color;
 const types = TYPES.filter((t) => rs.some((r) => r.type === t)).sort((a, b) => sum(rs.filter((r) => r.type === b)) - sum(rs.filter((r) => r.type === a)));
 if (!types.length) { el.replaceChildren(mk('p', 'bk-sempty', 'Add pieces to the Support tab of the sheet and they show up here.')); return; }
 el.replaceChildren(...types.map((t) => {
@@ -343,7 +346,7 @@ return card;
 // ---- Breakdown, Support side: the support pieces as bubbles, grouped by type, attribute or accent ----
 {
 const sec = document.getElementById('display-case');
-const TYPE_C = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+const TYPE_C = window.BK_SUP.color;
 const METAL_C = {Copper: '#c98552', Gold: '#e0b83c', Silver: '#c3ccd8', None: '#4a5366'};
 const MODES = {
 type: {label: 'Type', key: (r) => (TYPES.includes(r.type) ? r.type : 'Other'), order: [...TYPES, 'Other'], name: (k) => PLURAL[k] || k, color: (k) => TYPE_C[k] || '#8b96ab'},
@@ -440,6 +443,9 @@ const k = gp ? Math.min(6, Math.min(st.W / gp.w, st.H / gp.h) / 1.08) : 1; st.k 
 st.tx = gp ? st.W / 2 - gp.cx * k : 0; st.ty = gp ? st.H / 2 - gp.cy * k : 0; st.ck = k; st.cx = st.tx; st.cy = st.ty;
 if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; } box.classList.remove('wheeling');
 box.classList.toggle('zoomed', !!gp); view(); if (back) back.hidden = !gp;
+// Only the zoomed group stays in view; its neighbours fade out instead of peeking in at the edges.
+box.querySelectorAll('.bk-fg,.bk-fl').forEach((e) => e.classList.toggle('away', !!gp && e.dataset.k !== key));
+box.querySelectorAll('.bk-fb').forEach((e) => { const n = e.__r && st.nodes.get(e.__r.id); e.classList.toggle('away', !!gp && !!n && n.key !== key); });
 names.replaceChildren(); st.names = [];
 if (gp) (st.npos || []).filter((n) => n.key === key).sort((a, b) => (b.r.value || 0) - (a.r.value || 0)).forEach((n) => {
 const t = mk('span', 'bk-fn', n.r.name); t.style.setProperty('--x', n.x + 'px'); t.style.setProperty('--y', (n.y + n.rad * .55) + 'px'); names.append(t); st.names.push({...n, t, w: 0}); });

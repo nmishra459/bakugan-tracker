@@ -1073,7 +1073,7 @@ row.querySelectorAll('.bk-bar.seg>i').forEach((i) => i.classList.toggle('on', pi
 const n = row.querySelector('.n'); n.firstChild.textContent = money(g.value); n.lastChild.textContent = ' · ' + g.pieces;
 });
 { const sd = dash.data('support'), srs = sd && sd.status === 'ok' && Array.isArray(sd.data) ? sd.data : [];
-const PL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
+const PL = window.BK_SUP.plural;
 st.rows.querySelectorAll('.bk-rsup').forEach((x) => { const rs = srs.filter((r) => r.season === x.dataset.k); x.replaceChildren();
 Object.keys(PL).forEach((t) => { const tr = rs.filter((r) => r.type === t); if (!tr.length) return; const sp = document.createElement('span'), b = document.createElement('b');
 b.textContent = PL[t]; sp.append(b, document.createTextNode(money(d3.sum(tr, (r) => r.value || 0)) + ' · ' + tr.length)); x.append(sp); }); x.hidden = !rs.length; }); }

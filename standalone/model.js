@@ -10,7 +10,7 @@ support: ['#','Name','Type','Season','Attribute','Accent','Diecast','Est. Value 
 };
 const attributes = new Set(['Pyrus','Aquos','Darkus','Haos','Subterra','Ventus']);
 const seasons = new Set(['Battle Brawlers','New Vestroia','Gundalian Invaders','Mechtanium Surge','BakuTech']);
-const types = new Set(['Trap','Battle Gear','Mobile Assault','BakuNano','Battle Suit']);
+const types = new Set(['Trap','Battle Gear','Mobile Assault','BakuNano','Battle Suit','Mechtogan']);
 const price = /^\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 function validate(name, snapshot) {

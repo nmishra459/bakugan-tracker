@@ -40,10 +40,10 @@ const dx=w/2-(left+right)/2;
 items.forEach(n=>n.x+=dx);
 return {key:g.key,w,h:Math.max(88,bottom+pad),nodes:items};
 }
-// Large categories share the first row. Small categories share subsequent rows,
+// Large categories share the first row. Small categories share subsequent rows, spread evenly (four become 2 + 2),
 // with widths proportional to the number and footprint of their pieces.
 const rows=[];
-if(W>=570&&ordered.length>1){rows.push(ordered.slice(0,2));let row=[];for(const g of ordered.slice(2)){row.push(g);if(row.length===3){rows.push(row);row=[];}}if(row.length)rows.push(row);}
+if(W>=570&&ordered.length>1){rows.push(ordered.slice(0,2));const rest=ordered.slice(2),k=Math.ceil(rest.length/3);for(let i=0,at=0;i<k;i++){const c=Math.floor(rest.length/k)+(i<rest.length%k?1:0);rows.push(rest.slice(at,at+c));at+=c;}}
 else if(W>=360){let row=[];for(const g of ordered){if(g.rs.length>=10){if(row.length){rows.push(row);row=[];}rows.push([g]);}else{row.push(g);if(row.length===2){rows.push(row);row=[];}}}if(row.length)rows.push(row);}
 else ordered.forEach(g=>rows.push([g]));
 let y=0;const tiles=[];
