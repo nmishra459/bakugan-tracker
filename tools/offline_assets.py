@@ -13,6 +13,7 @@ paths.update((root / "icons").glob("*.png"))
 ordered = sorted(paths)
 digest = hashlib.sha256()
 for p in [*ordered, root / "sw.js"]:
+    # Include all runtime asset bytes, not timestamps or Git metadata.
     digest.update(p.relative_to(root).as_posix().encode())
     digest.update(b"\0")
     digest.update(p.read_bytes())

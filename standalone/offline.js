@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 if(!('serviceWorker' in navigator))return;
-let reg,installEvent,dialog,notice,busy=false,state={ready:false};
+let reg,installEvent,dialog,notice,busy=false,state={ready:false},failure='';
 const request=(type,onMessage)=>new Promise((resolve,reject)=>{
  const worker=navigator.serviceWorker.controller||reg?.active;
  if(!worker){reject(Error('Offline cache is not ready yet.'));return;}
@@ -14,7 +14,7 @@ const paint=()=>{
  if(!dialog)return;
  const get=s=>dialog.querySelector(s);
  get('[data-connection]').textContent=navigator.onLine?'Online':'Offline';
- get('[data-shell]').textContent=state.ready?'Available offline':'Preparing offline cache…';
+ get('[data-shell]').textContent=state.ready?'Available offline':failure?'Unavailable':'Preparing offline cache…';
  get('[data-photos]').textContent=state.ready?state.saved+' / '+state.total+' · '+(state.bytes/1048576).toFixed(1)+' MB':'Preparing…';
  get('[data-download]').disabled=busy||!state.ready||!navigator.onLine||state.saved===state.total;
  get('[data-clear]').disabled=busy||!state.ready||!state.saved;
@@ -24,7 +24,7 @@ const paint=()=>{
  notice.hidden=navigator.onLine&&!reg?.waiting;
  notice.textContent=!navigator.onLine?'Offline':'Update available';
 };
-const refresh=async()=>{try{state=await request('status');}catch(_){}paint();};
+const refresh=async()=>{try{state=await request('status');failure='';}catch(e){if(reg?.active)failure=e.message;}paint();};
 function setup(){
  const root=document.querySelector('.bk'),config=document.getElementById('config');
  if(!root||!config||dialog)return;
@@ -38,7 +38,7 @@ function setup(){
  const get=s=>dialog.querySelector(s),status=get('[data-status]'),progress=get('progress');
  row.querySelector('button').onclick=()=>{dialog.showModal();refresh();};
  get('[data-close]').onclick=()=>dialog.close();
- get('[data-install]').onclick=async()=>{if(!installEvent)return;const p=installEvent;installEvent=null;await p.prompt();paint();};
+ get('[data-install]').onclick=async()=>{if(!installEvent)return;const p=installEvent;installEvent=null;try{await p.prompt();}catch(e){status.textContent=String(e);}paint();};
  const operate=async type=>{
   if(busy)return;busy=true;status.textContent='';progress.hidden=type!=='download';progress.value=0;paint();
   let warning='';
@@ -53,12 +53,12 @@ function setup(){
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;paint();});
 window.addEventListener('appinstalled',()=>{installEvent=null;paint();});
-window.addEventListener('online',paint);window.addEventListener('offline',paint);
+window.addEventListener('online',()=>{refresh();reg?.update().catch(()=>{});});window.addEventListener('offline',paint);
 navigator.serviceWorker.addEventListener('controllerchange',refresh);
 const observer=new MutationObserver(()=>{if(document.querySelector('.bk')&&document.getElementById('config')){observer.disconnect();setup();}});
 observer.observe(document.getElementById('dash-root'),{childList:true,subtree:true});setup();
 navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(async r=>{
  reg=r;r.addEventListener('updatefound',()=>{const worker=r.installing;worker?.addEventListener('statechange',()=>{paint();if(worker.state==='activated')refresh();});});
  await navigator.serviceWorker.ready;refresh();paint();
-}).catch(e=>{if(dialog)dialog.querySelector('[data-status]').textContent='Offline unavailable: '+e.message;});
+}).catch(e=>{failure=e.message;paint();if(dialog)dialog.querySelector('[data-status]').textContent='Offline unavailable: '+e.message;});
 })();

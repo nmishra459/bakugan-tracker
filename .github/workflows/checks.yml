@@ -15,6 +15,7 @@ jobs:
           python-version: '3.12'
       - run: npm install --no-save --no-package-lock playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0
       - run: npx playwright install --with-deps chromium
+      - run: python3 tools/offline_assets.py
       - run: node --test tests/*.test.cjs
       - run: python3 tools/update_data.py --check
       - name: Measure full-fidelity rendering performance

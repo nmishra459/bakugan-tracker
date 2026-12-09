@@ -278,7 +278,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const candidate=JSON.parse(JSON.stringify(original));
     candidate.datasets.wishlist.values[1][6]='Got';
     candidate.datasets.support.values[1][7]='$123';
-    const dialog=page.locator('.bk-backup-dialog');
+    const dialog=page.locator('.bk-backup-dialog:not(.bk-offline-dialog)');
     const show=()=>page.getByRole('button',{name:'Collection backup'}).click();
     const choose=async b=>dialog.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(b))});
     await show();await choose(candidate);
@@ -355,7 +355,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     for(const bad of [dupe,noid])await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),bad));
     assert.deepEqual(await stamp(),before);
     // The dialog: a malformed file is reported, a good archive previews, and closing it changes nothing.
-    const dialog=page.locator('.bk-backup-dialog');
+    const dialog=page.locator('.bk-backup-dialog:not(.bk-offline-dialog)');
     await page.getByRole('button',{name:'Collection backup'}).click();
     await dialog.locator('input[type=file]').setInputFiles({name:'broken.zip',mimeType:'application/zip',buffer:Buffer.from('PK\x03\x04 this is not really a zip')});
     await page.waitForFunction(()=>/Damaged archive/.test(document.querySelector('.bk-backup-dialog [data-status]').textContent));
@@ -429,7 +429,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const original=await page.evaluate(()=>window.bkBackup.export());
     const old=require('./fixtures/support-legacy.json');
     const historical={...original,datasets:{...original.datasets,support:old}};
-    const dialog=page.locator('.bk-backup-dialog');
+    const dialog=page.locator('.bk-backup-dialog:not(.bk-offline-dialog)');
     await page.getByRole('button',{name:'Collection backup'}).click();
     await dialog.locator('input[type=file]').setInputFiles({name:'historical.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(historical))});
     await dialog.locator('[data-preview] table').waitFor();

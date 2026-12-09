@@ -6,6 +6,9 @@ const assets=new Set(BK_OFFLINE.assets.map(absolute));
 const isPhoto=p=>/^data\/photos\/[0-9a-f]{32}\.webp$/.test(p);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(shell);
+ // A new worker may have identical shell assets. Never delete a live cache on a failed reinstall.
+ const existing=await c.keys();
+ if(existing.length===assets.size)return;
  try{await c.addAll(BK_OFFLINE.assets.map(p=>new Request(absolute(p),{cache:'reload'})));}
  catch(err){await caches.delete(shell);throw err;}
  // Wait for existing clients to close instead of mixing application versions.
@@ -28,7 +31,7 @@ self.addEventListener('fetch',e=>{
  if(isPhoto(p))e.respondWith((async()=>{
   const c=await caches.open(photos),hit=await c.match(key);if(hit)return hit;
   const r=await fetch(e.request);
-  if(r.ok)try{await c.put(key,r.clone());}catch(_){}
+  if(r.ok&&/^image\//i.test(r.headers.get('content-type')||''))try{await c.put(key,r.clone());}catch(_){}
   return r;
  })());
 });
@@ -60,7 +63,7 @@ self.addEventListener('message',e=>{
      await Promise.all(Array.from({length:4},async()=>{
       while(cursor<list.length){
        const p=list[cursor++];
-       try{if(!await c.match(p)){const r=await fetch(p);if(!r.ok)throw Error('Photo unavailable');await c.put(p,r);}}catch(_){failed++;}
+       try{if(!await c.match(p)){const r=await fetch(p);if(!r.ok||!/^image\//i.test(r.headers.get('content-type')||''))throw Error('Photo unavailable');await c.put(p,r);}}catch(_){failed++;}
        port.postMessage({progress:true,completed:++completed,total:list.length,failed});
       }
      }));
