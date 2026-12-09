@@ -1363,5 +1363,6 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-wsv{transition:opacity .3s ease}
 .bk-wchips>.bk-wsv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
 .bk-wsv:not(.on){position:absolute;inset:0 0 auto;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
+.bk-wsv.gone:not(.on){display:none}
 @media (prefers-reduced-motion:reduce){.bk-wsv,.bk-wsv:not(.on){transition:none}}
 @media (max-width:600px){.bk-wsub{width:100%}}
