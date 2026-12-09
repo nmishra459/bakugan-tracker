@@ -58,3 +58,13 @@ test('an empty category is left out of the layout', () => {
   const l = layout([{key: 'Trap', rs: [{id: '1', value: 5}]}, {key: 'Mechtogan', rs: []}], 840);
   assert.deepEqual(l.tiles.map((t) => t.key), ['Trap']);
 });
+
+test('Support classification stays in parity across dashboard, browser model and CSV importer',()=>{
+  const {execFileSync}=require('node:child_process');
+  const window={};const dash={loader(){},calc(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/mold.js'),'utf8'),{window,dash});
+  const types=[...window.BK_SUP.types];
+  assert.deepEqual([...model.supportTypes],types);
+  const py=JSON.parse(execFileSync('python3',['-c','import sys,json;sys.path.insert(0,"tools");import update_data;print(json.dumps(sorted(update_data.TYPES)))'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}));
+  assert.deepEqual(py,types.slice().sort());
+});
