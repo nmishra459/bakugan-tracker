@@ -22,9 +22,9 @@ test('support categories are defined once, with Mechtogans as the sixth', () => 
 
 test('a Mechtogan row validates; an unknown category still does not', () => {
   const s = read('support');
-  const ok = JSON.parse(JSON.stringify(s)); ok.values.push(['999', 'Example', 'Mechtogan', 'Mechtanium Surge', 'Pyrus', '', 'FALSE', '$5', '']);
+  const ok = JSON.parse(JSON.stringify(s)); ok.values.push(['999', 'Example', 'Mechtogan', 'Mechtanium Surge', 'Pyrus', '', '$5', '']);
   assert.doesNotThrow(() => model.validate('support', ok));
-  const bad = JSON.parse(JSON.stringify(s)); bad.values.push(['999', 'Example', 'Titan', 'Mechtanium Surge', 'Pyrus', '', 'FALSE', '$5', '']);
+  const bad = JSON.parse(JSON.stringify(s)); bad.values.push(['999', 'Example', 'Titan', 'Mechtanium Surge', 'Pyrus', '', '$5', '']);
   assert.throws(() => model.validate('support', bad));
 });
 
@@ -36,7 +36,7 @@ test('version 1 backups made before Mechtogans still restore unchanged', () => {
 
 test('six support groups fit without overlap and the smaller ones share rows evenly', () => {
   const rows = read('support').values.slice(1);
-  const groups = Object.entries(rows.reduce((o, r) => { (o[r[2]] ||= []).push({id: r[0], value: Number(r[7].replace(/[$,]/g, ''))}); return o; }, {}))
+  const groups = Object.entries(rows.reduce((o, r) => { (o[r[2]] ||= []).push({id: r[0], value: Number(r[6].replace(/[$,]/g, ''))}); return o; }, {}))
     .map(([key, rs]) => ({key, rs}));
   groups.push({key: 'Mechtogan', rs: [{id: 'm1', value: 30}, {id: 'm2', value: 12}]});
   for (const width of [320, 570, 840, 1200]) {

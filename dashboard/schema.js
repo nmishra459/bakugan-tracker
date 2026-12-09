@@ -15,7 +15,7 @@ const SCHEMA = /*SCHEMA*/{
     "priced": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Est. Value (USD)", "Season"],
     "b1": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)"],
     "bakutech": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)"],
-    "support": ["#", "Name", "Type", "Season", "Attribute", "Accent", "Diecast", "Est. Value (USD)", "Notes"],
+    "support": ["#", "Name", "Type", "Season", "Attribute", "Accent", "Est. Value (USD)", "Notes"],
     "wishlist": ["ID", "Section", "Group", "Kind", "Tag", "Photo", "Status", "Name"]
   },
   "wishlistKinds": ["Figure", "Card"],

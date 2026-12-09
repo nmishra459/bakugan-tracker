@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const layout=require('../dashboard/support-layout.js');
 const data=require('../data/support.json').values.slice(1);
-const groups=Object.entries(data.reduce((o,r)=>{(o[r[2]]||=[]).push({id:r[0],value:Number(r[7].replace(/[$,]/g,''))});return o},{})).map(([key,rs])=>({key,rs}));
+const groups=Object.entries(data.reduce((o,r)=>{(o[r[2]]||=[]).push({id:r[0],value:Number(r[6].replace(/[$,]/g,''))});return o},{})).map(([key,rs])=>({key,rs}));
 test('support regions contain every piece and never overlap',()=>{
 for(const width of [280,400,570,840,1200]){
 const l=layout(groups,width);
@@ -38,7 +38,7 @@ for(const t of l.tiles)for(const n of t.nodes)assert.ok(n.x-n.r>=-.001&&n.x+n.r<
 });
 test('the real Support breakdown stays within 500px tall at 840px wide',()=>{
 const rows=JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../data/support.json'),'utf8')).values.slice(1);
-const groups=Object.entries(rows.reduce((o,r)=>{(o[r[2]]||=[]).push({id:r[0],value:Number(r[7].replace(/[$,]/g,''))||0});return o;},{})).map(([key,rs])=>({key,rs}));
+const groups=Object.entries(rows.reduce((o,r)=>{(o[r[2]]||=[]).push({id:r[0],value:Number(r[6].replace(/[$,]/g,''))||0});return o;},{})).map(([key,rs])=>({key,rs}));
 const l=layout(groups,840);
 assert.ok(l.height<=500,'height '+l.height);
 assert.equal(l.tiles.reduce((n,t)=>n+t.nodes.length,0),rows.length);

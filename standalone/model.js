@@ -40,11 +40,11 @@ if (!r.some(Boolean)) return;
 if (!/^\d+$/.test(r[0]) || !Number.isSafeInteger(Number(r[0])) || Number(r[0])<1 || seen.has(Number(r[0]))) fail('invalid or duplicate ID');
 seen.add(Number(r[0]));
 if (!r[1]) fail('missing name');
-const a=r[support?4:2], p=r[support?7:5];
+const a=r[support?4:2], p=r[support?6:5];
 if(a && a.split('/').some(x=>!attributes.has(x.trim()))) fail('invalid attribute');
 if(p && (!price.test(p) || !Number.isFinite(Number(p.replace(/[$,]/g,''))))) fail('invalid price');
 if(name==='priced' && r[6] && !seasons.has(r[6])) fail('invalid season');
-if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]) || !['','true','false'].includes(r[6].toLowerCase()))) fail('invalid support classification');
+if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]))) fail('invalid support classification');
 });
 return clone(snapshot);
 }
@@ -67,10 +67,7 @@ const planning = {
   if (!plainObject(p) || Object.keys(p).length > MAX_PLAN) return false;
   return Object.entries(p).every(([id,v]) => wishId.test(id) && !reserved.has(id) && plainObject(v) && Object.keys(v).every(k=>k==='priority'||k==='target')
     && schema.priorities.includes(v.priority) && (v.target === null || amount(v.target)));
-},
-'bk-wishlist-budget-v1': b => plainObject(b) && Object.keys(b).every(k=>k==='limit'||k==='selected')
-  && (b.limit === null || amount(b.limit)) && Array.isArray(b.selected) && b.selected.length <= MAX_PLAN
-  && b.selected.every(id => typeof id === 'string' && wishId.test(id)) && new Set(b.selected).size === b.selected.length
+}
 };
 // Returns the settings worth restoring and the keys left out. Anything malformed throws.
 function checkSettings(settings) {

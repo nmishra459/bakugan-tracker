@@ -194,7 +194,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.setViewportSize({width:390,height:844});
     const strips=page.locator('[data-draw=supSwarm] .bk-strips');
     await strips.waitFor();
-    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[7]).replace(/[$,]/g,''))>0).length;
+    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[6]).replace(/[$,]/g,''))>0).length;
     assert.equal(await strips.locator('.bk-sdisc').count(),expected);
     assert.ok(await strips.evaluate(el=>{const bounds=el.getBoundingClientRect();return [...el.querySelectorAll('.bk-sdisc')].every(e=>{const r=e.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;});}));
     assert.deepEqual(errors,[]);
@@ -292,7 +292,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     // Bad planning data, a duplicate ID and a missing ID are refused before anything is touched.
     for(const bad of [
       {...original,settings:{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'Soon',target:1}})}},
-      {...original,settings:{'bk-wishlist-budget-v1':'{"limit":-1,"selected":[]}'}},
+      {...original,settings:{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'High',target:-1}})}},
       {...original,settings:{'bk-collection-restore-v2':'{}'}},
     ])await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),bad));
     const dupe=JSON.parse(JSON.stringify(original));dupe.datasets.priced.values.push(dupe.datasets.priced.values[1]);
@@ -338,7 +338,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
-  await t.test('wishlist planning: priorities, targets, filters, order, picks and persistence',async()=>{
+  await t.test('wishlist priorities and targets: badges, arrows, persistence, no photo reloads',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     await page.click('.bk-tab[data-tab=wishlist]');
     const tiles=page.locator('#wish-gallery .bk-wsv.on .bk-wtile');
@@ -367,36 +367,16 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     // Badges show on the photos without redrawing the gallery.
     assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).textContent(),'▲ $42.5');
     assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${b}"] .bk-wplan-tag`).textContent(),'▼ $0');
-    // Summary: a $0 target counts as priced; a missing one does not.
-    const sum=await page.locator('[data-draw=wPlan]').textContent();
-    assert.ok(sum.includes('$42.5')&&sum.includes('2 of '),sum);
-    // Priority filter, then order by priority: High first, list order restored after.
-    await page.locator('[data-plan-group=priority] [data-v=High]').click();
-    await page.waitForFunction(([a,c])=>{const v=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile:not([hidden])')].map(t=>t.dataset.id);return v.length===2&&v.includes(a)&&v.includes(c);},[a,c]);
-    // Viewer arrows stay inside the filtered photos.
+    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${c}"] .bk-wplan-tag`).textContent(),'▲');
+    // The viewer steps through the whole section in list order; dragging stays available.
     await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"]`).click();
     await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(c=>document.querySelector('.bk-wv.open')&&document.querySelector('.bk-wv .bk-wv-img img, .bk-wv img'),c);
+    await page.waitForFunction(()=>document.querySelector('.bk-wv.open'));
     await page.keyboard.press('Escape');
-    await page.locator('[data-plan-group=priority] [data-v=High]').click();
-    await page.locator('[data-plan-group=sort] [data-v=price]').click();
-    await page.waitForFunction(a=>{const v=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wgrid')].map(g=>[...g.querySelectorAll('.bk-wtile:not([hidden])')].map(t=>t.dataset.id));return v.some(r=>r[0]===a);},a);
-    assert.equal(await page.locator('#wish-gallery .bk-wsv.on .bk-wgrid.can').count(),0);
-    await page.locator('[data-plan-group=sort] [data-v=list]').click();
-    await page.waitForFunction(ids=>{const v=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile')].map(t=>t.dataset.id);return ids.every((id,i)=>v[i]===id);},ids);
-    // Empty search.
-    await page.getByRole('searchbox',{name:'Search wishlist'}).fill('no such piece zzz');
-    await page.waitForSelector('#wish-gallery .bk-wsv.on .bk-wplan-none');
-    await page.getByRole('button',{name:'Clear filters',exact:true}).click();
-    await page.waitForFunction(()=>!document.querySelector('#wish-gallery .bk-wplan-none'));
-    // Picking for a budget: a click picks instead of opening; the limit shows what is left.
-    await page.locator('[data-plan-pick]').click();
-    await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"]`).click();
-    await page.locator(`#wish-gallery .bk-wtile[data-id="${c}"]`).click();
-    assert.equal(await page.locator('.bk-wv.open').count(),0);
-    await page.getByRole('spinbutton',{name:'Spending limit in dollars'}).fill('100');
-    await page.getByRole('spinbutton',{name:'Spending limit in dollars'}).press('Tab');
-    await page.waitForFunction(()=>{const t=document.querySelector('[data-draw=wPlan]').textContent;return t.includes('2picked')&&t.includes('$42.5target')&&t.includes('1no target')&&t.includes('$57.5left');});
+    assert.equal(await page.locator('#bk-wplanner, [data-draw=wPlan], [data-plan-pick]').count(),0);
+    // Back to Normal with no target clears the entry and its badge.
+    await setPlan(b,'Normal',null);
+    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${b}"] .bk-wplan-tag`).count(),0);
     // Nothing reloaded and every photo node survived.
     assert.equal(await page.evaluate(()=>window.__imgs),0);
     assert.ok(await page.evaluate(()=>[...window.__nodes.values()].every(t=>t.isConnected)));
@@ -405,11 +385,11 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.reload();
     await page.click('.bk-tab[data-tab=wishlist]');
     await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).waitFor();
-    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('bk-wishlist-budget-v1'))),{limit:100,selected:[a,c]});
+    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).textContent(),'▲ $42.5');
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
-  await t.test('wishlist planner fits a phone and the light theme',async()=>{
+  await t.test('wishlist fits a phone and the light theme',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     await page.click('.bk-tab[data-tab=wishlist]');
     await page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first().waitFor();

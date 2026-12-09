@@ -19,50 +19,21 @@ const chipOf = (sec) => /Gate Cards$/.test(sec) ? {group: 'Gate', sym: '◆'} : 
 // ---- shared state for editing ----
 const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
 // ---- planning (this browser only) ----
-// Priorities and target prices live in this browser, as does the budget pick list. Neither touches the sheet
-// or the published site, and both go into the browser backup.
-const PLAN_KEY = 'bk-wishlist-plan-v1', BUDGET_KEY = 'bk-wishlist-budget-v1', PRIOS = [...window.bkSchema.priorities];
+// Priorities and target prices live in this browser. They never touch the sheet or the published site, and
+// they go into the browser backup.
+const PLAN_KEY = 'bk-wishlist-plan-v1', PRIOS = [...window.bkSchema.priorities];
 const readJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : fb; } catch (e) { return fb; } };
 let plan = readJSON(PLAN_KEY, {});
 const planOf = (id) => { const p = Object.hasOwn(plan, id) ? plan[id] : null;
 return {priority: PRIOS.includes(p?.priority) ? p.priority : 'Normal', target: typeof p?.target === 'number' && Number.isFinite(p.target) && p.target >= 0 ? p.target : null}; };
-const budgetIn = readJSON(BUDGET_KEY, {});
-const P = {picking: false, picked: new Set(Array.isArray(budgetIn.selected) ? budgetIn.selected.filter((x) => typeof x === 'string') : []),
-limit: typeof budgetIn.limit === 'number' && Number.isFinite(budgetIn.limit) && budgetIn.limit >= 0 ? budgetIn.limit : null};
-const saveBudget = () => { try { localStorage.setItem(BUDGET_KEY, JSON.stringify({limit: P.limit, selected: [...P.picked]})); } catch (e) {} };
 const savePlan = (id, priority, target) => {
 const next = {...plan};
 if (priority === 'Normal' && target === null) delete next[id]; else next[id] = {priority, target};
 localStorage.setItem(PLAN_KEY, JSON.stringify(next)); plan = next;
-planChanged(id);
+decorateAll();
 };
-// What the planner bar asks for: text, status, priority and order. List order is the sheet's order.
-const query = {text: '', status: 'all', priority: 'all', sort: 'list'};
-const matches = (p) => { const m = planOf(p.id), q = query.text.trim().toLowerCase();
-return (!q || [p.name, p.section, p.tag, p.id].some((v) => String(v || '').toLowerCase().includes(q)))
-&& (query.status === 'all' || (query.status === 'Got') === (p.status === 'Got'))
-&& (query.priority === 'all' || m.priority === query.priority); };
-const filtering = () => !!query.text.trim() || query.status !== 'all' || query.priority !== 'all';
-const rank = (p) => { const m = planOf(p.id); return query.sort === 'priority' ? [PRIOS.indexOf(m.priority), m.target === null ? 1 : 0, -(m.target || 0)]
-: query.sort === 'price' ? [m.target === null ? 1 : 0, -(m.target || 0), PRIOS.indexOf(m.priority)] : []; };
-const ordered = (list) => { if (query.sort === 'list') return list; const at = new Map(list.map((p, i) => [p, i]));
-return list.slice().sort((a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return at.get(a) - at.get(b); }); };
-// Photos can be dragged only when the gallery shows the full list in its own order.
-const dragOff = () => !!W.busy || filtering() || query.sort !== 'list' || P.picking;
+const dragOff = () => !!W.busy;
 const syncDrag = () => (window.bkWSorts || []).forEach((x) => x.option('disabled', dragOff()));
-// A wishlist name that matches a mold already in the collection, attribute words aside. Only a hint: the same
-// mold comes in many attributes, finishes and sizes, so nothing is ever marked got from it.
-const ATTRW = /\b(pyrus|aquos|darkus|haos|subterra|ventus)\b/gi;
-const moldKey = (x) => String(x || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(ATTRW, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-const ownedLike = (p) => {
-if (!p.name || p.status === 'Got') return '';
-const k = moldKey(p.name); if (k.length < 3) return '';
-const hits = [], a = dash.data('all'), sp = dash.data('support');
-if (a.status === 'ok') a.data.forEach((r) => { if (moldKey(r.bakugan) === k) hits.push([r.attribute, r.tab === 'Priced' ? 'B2' : r.tab, r.finish]); });
-if (sp.status === 'ok') sp.data.forEach((r) => { if (moldKey(r.name) === k) hits.push([r.attribute, r.type, r.accent]); });
-if (!hits.length) return '';
-return 'Possibly owned: ' + hits.slice(0, 4).map((h) => h.filter(Boolean).join(' ')).join(', ') + (hits.length > 4 ? ' and ' + (hits.length - 4) + ' more' : '');
-};
 const say = (text, bad) => { W.msg = text ? {text, bad: !!bad, at: Date.now()} : null; dash.draw('wToast'); };
 // Photos can't be dragged while a save is running.
 const redrawAll = () => { syncDrag(); dash.draw('wGallery'); dash.draw('wViewer'); };
@@ -157,7 +128,7 @@ const g = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!
 if (g[0] && String(g[0][0]).trim() === 'Got') { dash.refresh('wishlist'); throw {code: 'gone', message: 'This photo is already marked got, so nothing was added'}; }
 const nums = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Support!A:A'})).map((r) => Number(r && r[0])).filter(Number.isFinite);
 const next = (nums.length ? Math.max(...nums) : 0) + 1;
-await call('append_values', {spreadsheetId: SHEET, range: 'Support!A1', values: [[next, f.bakugan, f.type, SUP_SEASON[f.type] || '', f.attr, f.accent, false, '$' + f.price, f.notes]]});
+await call('append_values', {spreadsheetId: SHEET, range: 'Support!A1', values: [[next, f.bakugan, f.type, SUP_SEASON[f.type] || '', f.attr, f.accent, '$' + f.price, f.notes]]});
 setPending(p.id, {tab: 'Support', num: next, name: f.bakugan});
 }
 const added = was || {tab: 'Support', num: null, name: f.bakugan};
@@ -266,7 +237,7 @@ subBtns.forEach((b) => b.addEventListener('click', () => {
 const v = b.dataset.wsub; if (v === W.sub) return;
 W.sub = v; paintSub(); try { localStorage.setItem('bk-wsub', v); } catch (e) {}
 window.dispatchEvent(new CustomEvent('bk:wclose'));
-showSub(); dash.draw('wJump'); dash.draw('wPlan');
+showSub(); dash.draw('wJump');
 }));
 // The three views inside a host, made once.
 const viewsOf = (host) => SUBS.map((sub) => { let v = host.querySelector(':scope>.bk-wsv[data-sub="' + sub + '"]');
@@ -359,7 +330,7 @@ if (got) t.append(mk('span', 'bk-wgot', p.name || 'Got'));
 else if (p.name) t.append(mk('span', 'bk-wcap', p.name));
 else if (p.tag && cat === undefined) t.append(mk('span', 'bk-wtag', p.tag));
 if (p.name) t.setAttribute('aria-label', p.name + (got ? ', got' : ''));
-t.addEventListener('click', (ev) => { if (Date.now() - W.dragEnd < 350) return; if (P.picking) { togglePick(p.id, t); return; } window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, cat, id: p.id, y: ev.clientY}})); });
+t.addEventListener('click', (ev) => { if (Date.now() - W.dragEnd < 350) return; window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, cat, id: p.id, y: ev.clientY}})); });
 grid.append(t);
 });
 sec.append(head, grid.childElementCount || W.canEdit ? grid : mk('p', 'bk-wnone', 'No photos'));
@@ -395,95 +366,21 @@ el.classList.remove('dash-skeleton');
 if (d.status !== 'ok' || ss.status !== 'ok') { el.textContent = d.status === 'error' ? 'The wishlist could not load.' : '—'; return; }
 [...el.children].forEach((c) => { if (!c.classList.contains('bk-wsv')) c.remove(); });
 viewsOf(el).forEach((v) => galleryView(v, v.dataset.sub));
-applyPlanFilters();
+decorateAll();
 }
-// Filtering and sorting keep every photo node: tiles are hidden or moved, never rebuilt, so nothing reloads.
+// Each photo carries a small badge for its priority and target price.
 const PRIO_SYM = {High: '▲', Low: '▼'};
 const money = (n) => '$' + n.toLocaleString('en-US', {maximumFractionDigits: 2});
 const decorate = (t, p) => {
 const m = planOf(p.id), sym = PRIO_SYM[m.priority] || '', txt = [sym, m.target !== null ? money(m.target) : ''].filter(Boolean).join(' ');
 let b = t.querySelector(':scope>.bk-wplan-tag');
 if (!txt) { if (b) b.remove(); } else { if (!b) { b = mk('span', 'bk-wplan-tag'); t.append(b); } if (b.textContent !== txt) b.textContent = txt; b.dataset.p = m.priority; }
-const on = P.picked.has(p.id); t.classList.toggle('picked', on);
-let k = t.querySelector(':scope>.bk-wpick'); if (on && !k) { k = mk('span', 'bk-wpick', '✓'); k.setAttribute('aria-hidden', 'true'); t.append(k); } else if (!on && k) k.remove();
 };
-function applyPlanFilters() {
+function decorateAll() {
 const all = dash.data('wishlist'); if (all.status !== 'ok') return;
 const map = new Map(all.data.map((p) => [p.id, p]));
-document.querySelectorAll('#wish-gallery .bk-wgrid').forEach((g) => {
-const tiles = [...g.children].filter((t) => t.classList.contains('bk-wtile'));
-tiles.forEach((t, i) => { if (t.dataset.ord === undefined) t.dataset.ord = i; const p = map.get(t.dataset.id); if (!p) return;
-decorate(t, p); const hide = !matches(p); if (t.hidden !== hide) { t.hidden = hide; g._dirty = true; } });
-// Order: the sheet's own order unless a sort is picked; moving a node keeps its loaded image.
-const want = query.sort === 'list' ? tiles.slice().sort((a, b) => a.dataset.ord - b.dataset.ord)
-: ordered(tiles.map((t) => map.get(t.dataset.id)).filter(Boolean)).map((p) => tiles.find((t) => t.dataset.id === p.id));
-if (want.some((t, i) => t !== tiles[i])) { want.forEach((t) => g.append(t)); g._dirty = true; }
-});
-document.querySelectorAll('#wish-gallery .bk-wsec').forEach((sec) => {
-const tiles = [...sec.querySelectorAll('.bk-wtile')];
-sec.classList.toggle('bk-plan-empty', tiles.length > 0 && tiles.every((t) => t.hidden));
-});
-document.querySelectorAll('#wish-gallery .bk-wsv').forEach((v) => {
-const any = [...v.querySelectorAll('.bk-wtile')].some((t) => !t.hidden);
-let none = v.querySelector(':scope>.bk-wplan-none');
-if (!any && filtering()) { if (!none) { none = mk('p', 'bk-wnone bk-wplan-none', 'Nothing matches'); v.append(none); } } else if (none) none.remove();
-});
+document.querySelectorAll('#wish-gallery .bk-wtile').forEach((t) => { const p = map.get(t.dataset.id); if (p) decorate(t, p); });
 syncDrag();
-const host = document.getElementById('wish-gallery'); if (host) wLayout(host);
-}
-// A plan saved from the viewer updates only that photo's badge (and the order, when sorting by it).
-const planChanged = (id) => { dash.draw('wPlan'); applyPlanFilters(); };
-const togglePick = (id, t) => { if (P.picked.has(id)) P.picked.delete(id); else P.picked.add(id); const d = dash.data('wishlist'); const p = d.status === 'ok' && d.data.find((x) => x.id === id); if (p) decorate(t, p); saveBudget(); dash.draw('wPlan'); };
-dash.draw('wPlan', (el) => {
-const d = dash.data('wishlist'); if (d.status !== 'ok') return;
-const all = d.data.filter((p) => subOf(p) === W.sub), wanted = all.filter((p) => p.status !== 'Got');
-const fig = (v, label, cls) => { const s = mk('span', 'f' + (cls ? ' ' + cls : '')); s.append(mk('b', null, v), mk('small', null, label)); return s; };
-const out = [];
-if (P.picking) {
-const picked = wanted.filter((p) => P.picked.has(p.id)), priced = picked.filter((p) => planOf(p.id).target !== null);
-const cost = priced.reduce((n, p) => n + planOf(p.id).target, 0);
-out.push(fig(int(picked.length), 'picked'), fig(money(cost), 'target'));
-if (picked.length > priced.length) out.push(fig(int(picked.length - priced.length), 'no target', 'warn'));
-const lim = mk('label', 'f lim'); const inp = Object.assign(mk('input'), {type: 'number', min: '0', step: '1', inputMode: 'decimal', placeholder: 'Limit', value: P.limit === null ? '' : String(P.limit)});
-inp.setAttribute('aria-label', 'Spending limit in dollars');
-inp.addEventListener('change', () => { const v = inp.value === '' ? null : Number(inp.value); P.limit = v !== null && Number.isFinite(v) && v >= 0 ? v : null; saveBudget(); dash.draw('wPlan'); });
-lim.append(mk('small', null, '$'), inp); out.push(lim);
-if (P.limit !== null) { const left = P.limit - cost; out.push(fig((left < 0 ? '−' : '') + money(Math.abs(left)), left < 0 ? 'over' : 'left', left < 0 ? 'bad' : '')); }
-} else {
-const priced = wanted.filter((p) => planOf(p.id).target !== null), high = wanted.filter((p) => planOf(p.id).priority === 'High').length;
-out.push(fig(int(all.length - wanted.length) + '/' + int(all.length), 'got'));
-if (high) out.push(fig(int(high), '▲ high'));
-if (priced.length) out.push(fig(money(priced.reduce((n, p) => n + planOf(p.id).target, 0)), int(priced.length) + ' of ' + int(wanted.length) + ' with a target'));
-if (filtering()) out.push(fig(int(all.filter(matches).length), 'shown'));
-}
-// Keep a limit field being typed in.
-const keep = el.querySelector('input:focus'); if (keep && P.picking) return;
-el.replaceChildren(...out);
-});
-const planner = document.getElementById('bk-wplanner');
-if (planner) {
-const refresh = () => {
-applyPlanFilters(); dash.draw('wPlan');
-const clr = planner.querySelector('[data-plan-clear]'); if (clr) clr.hidden = !filtering() && query.sort === 'list';
-// An open photo that the filters now hide closes rather than showing something stale.
-window.dispatchEvent(new CustomEvent('bk:wrefilter'));
-};
-const q = planner.querySelector('[data-plan="text"]');
-let qt = 0; q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { query.text = q.value; refresh(); }, 120); });
-planner.querySelectorAll('[data-plan-group]').forEach((g) => {
-const key = g.dataset.planGroup, bs = [...g.querySelectorAll('button')];
-const paint = () => bs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === query[key])));
-bs.forEach((b) => b.addEventListener('click', () => { query[key] = query[key] === b.dataset.v && key !== 'sort' ? 'all' : b.dataset.v; paint(); refresh(); }));
-paint();
-});
-const pick = planner.querySelector('[data-plan-pick]');
-pick.addEventListener('click', () => { P.picking = !P.picking; pick.setAttribute('aria-pressed', String(P.picking)); document.getElementById('wish-gallery').classList.toggle('picking', P.picking);
-window.dispatchEvent(new CustomEvent('bk:wclose')); syncDrag(); dash.draw('wPlan'); });
-planner.querySelector('[data-plan-clear]').addEventListener('click', () => {
-query.text = ''; q.value = ''; query.status = query.priority = 'all'; query.sort = 'list';
-planner.querySelectorAll('[data-plan-group] button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === query[b.parentElement.dataset.planGroup])));
-refresh();
-});
 }
 dash.draw('wGallery', galleryDraw);
 // ---- dragging photos ----
@@ -570,9 +467,6 @@ st.close = () => { st.sec = null; st.id = null; st.mode = 'view'; go(); };
 st.step = (k) => { if (st.mode === 'got') return; st.move = k; st.mode = 'view'; go(); };
 window.addEventListener('bk:wopen', (ev) => { Object.assign(st, {cat: undefined}, ev.detail, {fresh: true, mode: 'view', move: 0}); go(); }, {signal: st.ac.signal});
 window.addEventListener('bk:wclose', st.close, {signal: st.ac.signal});
-// When the planner's filters change, a photo that no longer shows closes; otherwise arrows follow the new order.
-window.addEventListener('bk:wrefilter', () => { if (!st.sec) return; const d = dash.data('wishlist'); const p = d.status === 'ok' && d.data.find((x) => x.id === st.id);
-if (!p || !matches(p)) st.close(); else dash.draw('wViewer'); }, {signal: st.ac.signal});
 window.addEventListener('keydown', (ev) => {
 if (!st.sec || st.mode === 'got') return;
 if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select')) { if (ev.key === 'Escape') ev.target.blur(); return; }
@@ -582,7 +476,7 @@ return st;
 },
 update: (el, st) => {
 const d = dash.data('wishlist'), ss = dash.data('wishSections');
-const items = st.sec && d.status === 'ok' ? ordered(d.data.filter((p) => p.section_id === st.sec && safeImg(p.image) && (st.cat == null || catOf(p) === st.cat) && matches(p))) : [];
+const items = st.sec && d.status === 'ok' ? d.data.filter((p) => p.section_id === st.sec && safeImg(p.image) && (st.cat == null || catOf(p) === st.cat)) : [];
 let i = items.findIndex((p) => p.id === st.id);
 if (i < 0 && items.length && st.id) i = 0;
 el.classList.toggle('open', items.length > 0 && i >= 0);
@@ -680,9 +574,6 @@ b.setAttribute('aria-pressed', String(meta.priority === v)); b.addEventListener(
 tgt.addEventListener('change', () => commit((prio.querySelector('[aria-pressed=true]') || {}).title?.split(' ')[0] || 'Normal'));
 planRow.append(prio, tgt, fb);
 acts.append(planRow);
-// A named photo that looks like a piece already in the collection gets a quiet hint. Only exact mold names
-// count, attribute words aside; nothing is ever marked got from this.
-const hint = ownedLike(p); if (hint) acts.append(mk('p', 'bk-wown', hint));
 
 if (W.canEdit && SUPSEC.test(p.section) && p.status !== 'Got') {
 const cats = mk('div', 'bk-wv-cats'); cats.setAttribute('role', 'group'); cats.setAttribute('aria-label', 'Category');

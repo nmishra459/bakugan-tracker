@@ -65,11 +65,9 @@ Edit the B2, B1, BakuTech and Support tabs straight from the page: change any ce
 
 ### Wishlist planning
 
-The planner bar searches by name, section, tag or ID and narrows by status (○ wanted, ✓ got) and priority (▲ high, ● normal, ▼ low). The order buttons sort by list order, priority or target price; sorting only changes what you see, never the stored order, and dragging is off while a sort or filter is active. Open a photo to set its priority and an optional target price. The viewer also says **Possibly owned** when a piece of exactly the same mold is already in the collection; it is only a hint and never marks anything as got.
+Open a photo to give it a priority (▲ high, ● normal, ▼ low) and an optional target price. Each photo shows its priority and target as a small badge. These live in this browser (`bk-wishlist-plan-v1`), go into both backup formats, and never touch the sheet or the published site.
 
-**Pick** turns clicks into a budget selection: the summary shows how many are picked, the total of their target prices, how many have no target, and how much is left or over an optional spending limit.
-
-Planning lives in this browser (`bk-wishlist-plan-v1`, `bk-wishlist-budget-v1`), goes into both backup formats, and never touches the sheet or the published site. On the hosted dashboard, **Got it** marks the Wishlist row and adds the piece to the B2, B1, BakuTech or Support tab you choose. It checks the row first and remembers an unfinished add, so a retry after a failure never adds the piece twice.
+On the hosted dashboard, **Got it** marks the Wishlist row and adds the piece to the B2, B1, BakuTech or Support tab you choose. It checks the row first and remembers an unfinished add, so a retry after a failure never adds the piece twice.
 
 ### Also
 

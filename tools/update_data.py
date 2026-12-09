@@ -62,7 +62,7 @@ def validate(name, rows):
         attr = row[4 if support else 2]
         if attr and any(a.strip() not in ATTRIBUTES for a in attr.split('/')):
             error(f'unknown attribute {attr!r}')
-        price = row[7 if support else 5]
+        price = row[6 if support else 5]
         if price and not PRICE.fullmatch(price):
             error(f'invalid price {price!r}')
         if name == 'priced' and row[6] and row[6] not in SEASONS:
@@ -74,8 +74,6 @@ def validate(name, rows):
                 error(f'unknown season {row[3]!r}')
             if row[5] not in ACCENTS:
                 error(f'unknown accent {row[5]!r}')
-            if row[6].lower() not in {'', 'true', 'false'}:
-                error(f'invalid diecast flag {row[6]!r}')
     return errors
 
 def check_snapshots():

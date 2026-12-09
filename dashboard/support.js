@@ -275,8 +275,8 @@ if (exp) exp.addEventListener('click', async (ev) => {
 if (side !== 'support') return;
 ev.stopImmediatePropagation();
 const rs = shown();
-const head = ['#', 'Name', 'Type', 'Season', 'Attribute', 'Accent', 'Diecast', 'Notes', 'Value (USD)'];
-const body = rs.map((r) => [r.num, r.name, r.type, r.season, r.attribute, r.accent, r.diecast ? 'Yes' : '', r.notes, r.value].map(cell).join(','));
+const head = ['#', 'Name', 'Type', 'Season', 'Attribute', 'Accent', 'Notes', 'Value (USD)'];
+const body = rs.map((r) => [r.num, r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.value].map(cell).join(','));
 const csv = '﻿' + [head.join(','), ...body, ['', 'Total', '', '', '', '', '', '', sum(rs)].join(',')].join('\r\n');
 const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const name = 'bakugan-support-' + stamp + '.csv', blob = new Blob([csv], {type: 'text/csv'});

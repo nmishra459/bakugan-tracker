@@ -7,7 +7,6 @@
       "Season",
       "Attribute",
       "Accent",
-      "Diecast",
       "Est. Value (USD)",
       "Notes"
     ],
@@ -18,7 +17,6 @@
       "Gundalian Invaders",
       "Ventus",
       "",
-      "FALSE",
       "$10",
       "Grouped with Traps by owner inventory; released in Gundalian Invaders as a non-spherical Bakugan"
     ],
@@ -29,7 +27,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Gold",
-      "FALSE",
       "$40",
       "Original listing: Pryus Crossbuster (Gold Accents)"
     ],
@@ -40,7 +37,6 @@
       "Mechtanium Surge",
       "Darkus",
       "",
-      "FALSE",
       "$50",
       ""
     ],
@@ -51,7 +47,6 @@
       "Gundalian Invaders",
       "Darkus",
       "Copper",
-      "FALSE",
       "$7",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -62,7 +57,6 @@
       "New Vestroia",
       "Darkus",
       "",
-      "FALSE",
       "$40",
       "Provisional estimate; current exact-color asking reference, not confirmed sale"
     ],
@@ -73,9 +67,8 @@
       "New Vestroia",
       "Darkus",
       "",
-      "TRUE",
       "$20",
-      "Owner valuation"
+      "Diecast; Owner valuation"
     ],
     [
       "7",
@@ -84,7 +77,6 @@
       "New Vestroia",
       "Pyrus",
       "",
-      "FALSE",
       "$10",
       "Rounded matching completed-listing reference; Original listing: Pyrus Hyalsh"
     ],
@@ -95,7 +87,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "",
-      "FALSE",
       "$25",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -106,7 +97,6 @@
       "Gundalian Invaders",
       "Darkus",
       "",
-      "FALSE",
       "$25",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -117,7 +107,6 @@
       "Gundalian Invaders",
       "Darkus",
       "Silver",
-      "FALSE",
       "$7",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -128,7 +117,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Copper",
-      "FALSE",
       "$14",
       "JP Version; Provisional estimate; other-accent Vicer completed-listing reference; JP premium unverified"
     ],
@@ -139,7 +127,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Gold",
-      "FALSE",
       "$14",
       "Black Version, US; Matching black Gold Vicer completed-listing reference"
     ],
@@ -150,7 +137,6 @@
       "New Vestroia",
       "Ventus",
       "",
-      "FALSE",
       "$10",
       "Provisional estimate; comparable Hylash completed listing"
     ],
@@ -161,7 +147,6 @@
       "Gundalian Invaders",
       "Subterra",
       "Silver",
-      "FALSE",
       "$5",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -172,7 +157,6 @@
       "Gundalian Invaders",
       "Aquos",
       "Silver",
-      "FALSE",
       "$18",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -183,7 +167,6 @@
       "New Vestroia",
       "Ventus",
       "",
-      "FALSE",
       "$10",
       "Provisional estimate; other-attribute Carlsnaut completed listing"
     ],
@@ -194,7 +177,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "",
-      "FALSE",
       "$45",
       "Market estimate (comparable variant; provisional); Original listing: Pyrus Raethus"
     ],
@@ -205,7 +187,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "",
-      "FALSE",
       "$20",
       "Provisional estimate; other-attribute Rapilator completed listing; Original listing: Pyrus Raptilor"
     ],
@@ -216,7 +197,6 @@
       "New Vestroia",
       "Aquos",
       "",
-      "FALSE",
       "$3",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -227,7 +207,6 @@
       "New Vestroia",
       "Pyrus",
       "",
-      "FALSE",
       "$12",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -238,7 +217,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$12",
       "Provisional estimate; same-mold collection valuation"
     ],
@@ -249,7 +227,6 @@
       "New Vestroia",
       "Darkus",
       "",
-      "FALSE",
       "$12",
       "Provisional estimate; same-mold collection valuation"
     ],
@@ -260,7 +237,6 @@
       "New Vestroia",
       "Subterra",
       "",
-      "FALSE",
       "$3",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -271,7 +247,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$10",
       "Market estimate (comparable variant; provisional); Original listing: Haos Dyanmo"
     ],
@@ -282,7 +257,6 @@
       "New Vestroia",
       "Subterra",
       "",
-      "FALSE",
       "$10",
       "Provisional estimate; other-attribute Hexados completed listing; Original listing: Subterra Hexador"
     ],
@@ -293,7 +267,6 @@
       "New Vestroia",
       "Pyrus",
       "",
-      "FALSE",
       "$10",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -304,7 +277,6 @@
       "New Vestroia",
       "Aquos",
       "",
-      "FALSE",
       "$4",
       "Market estimate (comparable variant; provisional); Original listing: Aquos Tripod Epsillon"
     ],
@@ -315,7 +287,6 @@
       "New Vestroia",
       "Aquos",
       "",
-      "FALSE",
       "$7",
       "Market estimate (comparable variant; provisional); Original listing: Aqupo Tripod Theta"
     ],
@@ -326,7 +297,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$13",
       "Provisional estimate; other-attribute Legionoid completed listing"
     ],
@@ -337,7 +307,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$10",
       "Matching completed-listing range, rounded"
     ],
@@ -348,7 +317,6 @@
       "New Vestroia",
       "Darkus",
       "",
-      "FALSE",
       "$3",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -359,7 +327,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$6",
       "Rounded matching completed-sale price"
     ],
@@ -370,7 +337,6 @@
       "New Vestroia",
       "Darkus",
       "",
-      "FALSE",
       "$13",
       "Provisional estimate; other-attribute Legionoid completed listing"
     ],
@@ -381,7 +347,6 @@
       "New Vestroia",
       "Subterra",
       "",
-      "FALSE",
       "$3",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -392,7 +357,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$15",
       "Owner valuation"
     ],
@@ -403,7 +367,6 @@
       "Gundalian Invaders",
       "Darkus",
       "Gold",
-      "FALSE",
       "$8",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -414,7 +377,6 @@
       "New Vestroia",
       "Subterra",
       "",
-      "FALSE",
       "$5",
       "Market estimate (comparable variant; provisional)"
     ],
@@ -425,7 +387,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Gold",
-      "FALSE",
       "$5",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -436,7 +397,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Silver",
-      "FALSE",
       "$8",
       "Market estimate (comparable mold; accent not independently verified); Original listing: Pyrus Jetkor (Silver Accents)"
     ],
@@ -447,7 +407,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Copper",
-      "FALSE",
       "$8",
       "Market estimate (comparable mold; accent not independently verified); Original listing: Pyrus Jetkor (Copper Accents)"
     ],
@@ -458,7 +417,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Copper",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -469,7 +427,6 @@
       "Gundalian Invaders",
       "Aquos",
       "Gold",
-      "FALSE",
       "$15",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -480,7 +437,6 @@
       "Gundalian Invaders",
       "Aquos",
       "Copper",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -491,7 +447,6 @@
       "New Vestroia",
       "Ventus",
       "",
-      "FALSE",
       "$6",
       "Provisional estimate; other-attribute Zoack completed sale"
     ],
@@ -502,7 +457,6 @@
       "Gundalian Invaders",
       "Haos",
       "Gold",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -513,7 +467,6 @@
       "Gundalian Invaders",
       "Haos",
       "Silver",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -524,7 +477,6 @@
       "Gundalian Invaders",
       "Ventus",
       "Copper",
-      "FALSE",
       "$9",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -535,7 +487,6 @@
       "Gundalian Invaders",
       "Ventus",
       "Silver",
-      "FALSE",
       "$8",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -546,7 +497,6 @@
       "Gundalian Invaders",
       "Subterra",
       "Copper",
-      "FALSE",
       "$4",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -557,7 +507,6 @@
       "Gundalian Invaders",
       "Ventus",
       "Gold",
-      "FALSE",
       "$25",
       "Provisional estimate; matching Gold Gear asking reference discounted; no completed sale verified"
     ],
@@ -568,7 +517,6 @@
       "Gundalian Invaders",
       "Haos",
       "Gold",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified); Original listing: Haos Spatarblaster (Gold)"
     ],
@@ -579,7 +527,6 @@
       "Gundalian Invaders",
       "Haos",
       "Copper",
-      "FALSE",
       "$4",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -590,7 +537,6 @@
       "Gundalian Invaders",
       "Darkus",
       "Gold",
-      "FALSE",
       "$9",
       "Market estimate (comparable mold; accent not independently verified); Original listing: Darkus Airkor (Gold Accents)"
     ],
@@ -601,7 +547,6 @@
       "Gundalian Invaders",
       "Darkus",
       "Copper",
-      "FALSE",
       "$9",
       "Market estimate (comparable mold; accent not independently verified); Original listing: Darkus Airkor (Copper Accents)"
     ],
@@ -612,7 +557,6 @@
       "Gundalian Invaders",
       "Subterra",
       "Gold",
-      "FALSE",
       "$5",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -623,7 +567,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Silver",
-      "FALSE",
       "$6",
       "Provisional component allocation from complete Colossus set sales; not individual sale"
     ],
@@ -634,7 +577,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Silver",
-      "FALSE",
       "$6",
       "Provisional component allocation from complete Colossus set sales; not individual sale"
     ],
@@ -645,7 +587,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Silver",
-      "FALSE",
       "$6",
       "Provisional component allocation from complete Colossus set sales; not individual sale"
     ],
@@ -656,7 +597,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Silver",
-      "FALSE",
       "$6",
       "Provisional component allocation from complete Colossus set sales; not individual sale"
     ],
@@ -667,7 +607,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Gold",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified); Original listing: Pyrus Twin Destuctor (Gold Accents)"
     ],
@@ -678,7 +617,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Copper",
-      "FALSE",
       "$6",
       "Market estimate (comparable mold; accent not independently verified)"
     ],
@@ -689,7 +627,6 @@
       "Gundalian Invaders",
       "Pyrus",
       "Gold",
-      "FALSE",
       "$25",
       "Provisional estimate; matching Gold 90G Gear asking reference discounted; no completed sale verified; Original listing: Pyrus Destrakon (Gold Accents)"
     ],
@@ -700,7 +637,6 @@
       "New Vestroia",
       "Darkus",
       "",
-      "FALSE",
       "$10",
       "Maxus Coloring; Market estimate (comparable variant; provisional); Original listing: Dakus Dark Hound (Maxus Coloring)"
     ],
@@ -711,7 +647,6 @@
       "New Vestroia",
       "Subterra",
       "",
-      "FALSE",
       "$12",
       "Maxus Coloring; Market estimate (comparable variant; provisional)"
     ],
@@ -722,7 +657,6 @@
       "New Vestroia",
       "Aquos",
       "",
-      "FALSE",
       "$7",
       "Maxus Coloring; Market estimate (comparable variant; provisional); Original listing: Aqous Brachium (Maxus Coloring)"
     ],
@@ -733,7 +667,6 @@
       "New Vestroia",
       "Haos",
       "",
-      "FALSE",
       "$12",
       "Maxus Coloring; Owner-directed estimate; comparable Maxus components"
     ],
@@ -744,7 +677,6 @@
       "New Vestroia",
       "Pyrus",
       "",
-      "FALSE",
       "$12",
       "Maxus Coloring; Market estimate (comparable variant; provisional); Original listing: Pyrus Spiderfencer (Maxus Coloring)"
     ],
@@ -755,7 +687,6 @@
       "New Vestroia",
       "Ventus",
       "",
-      "FALSE",
       "$12",
       "Maxus Coloring; Market estimate (comparable variant; provisional)"
     ],
@@ -766,7 +697,6 @@
       "Mechtanium Surge",
       "",
       "Silver",
-      "FALSE",
       "$30",
       "Owner valuation"
     ],
@@ -777,7 +707,6 @@
       "Mechtanium Surge",
       "",
       "Copper",
-      "FALSE",
       "$30",
       "Owner valuation"
     ],
@@ -788,7 +717,6 @@
       "Mechtanium Surge",
       "",
       "Gold",
-      "FALSE",
       "$30",
       "Owner valuation"
     ],
@@ -799,7 +727,6 @@
       "Mechtanium Surge",
       "",
       "Silver",
-      "FALSE",
       "$15",
       "Provisional estimate; sealed two-piece pack asking reference discounted for loose condition"
     ],
@@ -810,7 +737,6 @@
       "Mechtanium Surge",
       "",
       "Gold",
-      "FALSE",
       "$12",
       "Provisional estimate; other-accent loose Crosstriker asking reference; Original listing: Crossstriker (Gold Accents)"
     ],
@@ -821,7 +747,6 @@
       "Mechtanium Surge",
       "",
       "Silver",
-      "FALSE",
       "$12",
       "Provisional estimate; other-accent loose Crosstriker asking reference; Original listing: Crossstriker (Silver Accents)"
     ],
@@ -832,7 +757,6 @@
       "Mechtanium Surge",
       "",
       "Silver",
-      "FALSE",
       "$15",
       "Provisional estimate; other-accent Bombaplode completed sale; Original listing: Bombablode (Silver Accents)"
     ],
@@ -843,7 +767,6 @@
       "Mechtanium Surge",
       "",
       "Gold",
-      "FALSE",
       "$15",
       "Matching completed-sale price"
     ],
@@ -854,7 +777,6 @@
       "Mechtanium Surge",
       "",
       "Copper",
-      "FALSE",
       "$15",
       "Provisional estimate; matching Copper Slingpike asking reference, not confirmed sale"
     ],
@@ -865,7 +787,6 @@
       "Mechtanium Surge",
       "",
       "Gold",
-      "FALSE",
       "$35",
       "Market estimate (comparable variant; provisional); Original listing: Hammeramor (Gold)"
     ],
@@ -876,7 +797,6 @@
       "Mechtanium Surge",
       "",
       "Copper",
-      "FALSE",
       "$28",
       "Provisional estimate; other-accent Hammermor asking references; copper premium unverified; Original listing: Hammeramor (Copper)"
     ],
@@ -887,7 +807,6 @@
       "Mechtanium Surge",
       "",
       "Gold",
-      "FALSE",
       "$50",
       "Recast; Owner valuation"
     ]
