@@ -245,17 +245,24 @@
     html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, f) => { scripts.push(f); return ''; });
     // Uploaded files aren't part of this copy.
     html = html.replace(/\s(src|href)="\/_blob\/([0-9a-f]+)"/g, '');
-    for (const f of styles) {
+    // Fetch independently, then install in declaration order to preserve cascade and script dependencies.
+    const started = performance.now();
+    const [styleSources, scriptSources] = await Promise.all([
+      Promise.all(styles.map(f => text(PAGE + f))),
+      Promise.all(scripts.map(f => text(PAGE + f)))
+    ]);
+    const assetsMs = performance.now() - started;
+    for (const source of styleSources) {
       const s = document.createElement('style');
-      s.textContent = fixFonts(await text(PAGE + f));
+      s.textContent = fixFonts(source);
       document.head.append(s);
     }
     root.innerHTML = html;
     const bk = root.querySelector('.bk');
     if (bk) bk.classList.add('bk-static');
     // Each page script runs in its own scope, as it does in the dashboard runtime.
-    for (const f of scripts) {
-      const src = await text(PAGE + f);
+    for (const [i, f] of scripts.entries()) {
+      const src = scriptSources[i];
       const s = document.createElement('script');
       s.textContent = '(function(){\n' + src + '\n}).call(window);\n//# sourceURL=' + PAGE + f;
       document.body.append(s);
@@ -275,7 +282,9 @@
     let rz = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => schedule()); });
     schedule();
+    const dataStarted = performance.now();
     await loadData();
+    window.bkStartupStats = Object.freeze({assetRequests: styles.length + scripts.length, assetsMs, dataMs: performance.now() - dataStarted, startupMs: performance.now() - started});
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start().catch(fail));
