@@ -68,3 +68,34 @@ for(const bad of [{'bk-theme':'purple'},{'bk-tier-compact':'yes'},{'bk-wsub':'no
 assert.throws(()=>model.checkSettings(bad),undefined,JSON.stringify(bad));
 const proto=JSON.parse('{"__proto__":"x"}');assert.throws(()=>model.checkSettings(proto));
 });
+
+test('historical Support snapshots migrate in both backup versions without losing values',()=>{
+const old=require('./fixtures/support-legacy.json');
+const source=JSON.parse(JSON.stringify(old));
+const b=backup();b.datasets.support=source;
+const checked=model.validateBackup(b);
+assert.deepEqual(source,old,'input must not mutate');
+assert.deepEqual(checked.datasets.support.values[0],require('../dashboard/schema.js').headers.support);
+for(let i=1;i<old.values.length;i++){
+const r=old.values[i],n=checked.datasets.support.values[i];
+assert.deepEqual(n.slice(0,6),r.slice(0,6));assert.equal(n[6],r[7]);
+assert.equal(n[7],r[6]==='TRUE'?'Diecast; '+r[8]:r[8]);
+}
+const current={...datasets,wishlist};
+const migrated=model.migrate(b,current);
+assert.deepEqual(migrated.datasets.wishlist,wishlist);
+assert.deepEqual(migrated.datasets.support,checked.datasets.support);
+assert.deepEqual(model.validateBackup({...b,version:2,datasets:{...b.datasets,wishlist}}).datasets.support,checked.datasets.support);
+assert.deepEqual(model.validateBackup(migrated),migrated);
+});
+test('legacy Support migration rejects malformed rows and preserves notes',()=>{
+const legacy=require('./fixtures/support-legacy.json');
+const b=backup();b.datasets.support=JSON.parse(JSON.stringify(legacy));
+b.datasets.support.values[1][6]='TRUE';b.datasets.support.values[1][8]='Already Diecast; keep this';
+assert.equal(model.validateBackup(b).datasets.support.values[1][7],'Already Diecast; keep this');
+b.datasets.support.values[1][8]='';assert.equal(model.validateBackup(b).datasets.support.values[1][7],'Diecast');
+for(const change of [r=>r[6]='maybe',r=>r[7]='-5',r=>r.push('extra'),r=>r[6]=true,r=>r[0]='']){
+const bad=JSON.parse(JSON.stringify(b));change(bad.datasets.support.values[1]);assert.throws(()=>model.validateBackup(bad));
+}
+assert.throws(()=>model.validate('support',legacy),'published snapshots still require current schema');
+});
