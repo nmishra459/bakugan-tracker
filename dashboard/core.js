@@ -544,14 +544,14 @@ const gl = document.createElement('div'); gl.className = 'bk-fgs';
 const bl = document.createElement('div'); bl.className = 'bk-fbs';
 const nl = document.createElement('div'); nl.className = 'bk-fns';
 const ll = document.createElement('div'); ll.className = 'bk-fls';
-stage.append(gl, bl, ll, nl); st.lEls = new Map(); st.tip = tipFor(el); st.balls = new Map(); st.gEls = new Map(); st.k = 1; st.zoom = null;
+stage.append(gl, bl, ll); box.append(nl); st.lEls = new Map(); st.tip = tipFor(el); st.balls = new Map(); st.gEls = new Map(); st.k = 1; st.zoom = null;
 if (motion && !st.p) stage.classList.add('bk-fadein');
 stage.addEventListener('click', (e) => { if (e.target === stage || e.target.classList.contains('bk-fgs') || e.target.classList.contains('bk-fbs')) { if (st.zoom) st.zoomTo(null); } });
 }
 stage.style.width = W + 'px'; stage.style.height = H + 'px';
 const box = el.querySelector('.bk-fbox');
 box.style.width = W + 'px'; box.style.height = H + 'px'; el.classList.toggle('has-side', side);
-const gl = stage.querySelector('.bk-fgs'), bl = stage.querySelector('.bk-fbs'), nl = stage.querySelector('.bk-fns'), tip = st.tip;
+const gl = stage.querySelector('.bk-fgs'), bl = stage.querySelector('.bk-fbs'), nl = box.querySelector('.bk-fns'), tip = st.tip;
 const moving = st.regroup && motion && st.p; st.regroup = false;
 stage.classList.toggle('moving', moving);
 if (moving) { clearTimeout(st.mt); st.mt = setTimeout(() => stage.classList.remove('moving'), 1200); }
@@ -618,6 +618,7 @@ st.tx = g ? W / 2 - g.cx * k : 0; st.ty = g ? H / 2 - g.cy * k : 0;
 if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; } st.ck = k; st.cx = st.tx; st.cy = st.ty;
 stage.classList.remove('wheeling');
 stage.style.transform = g ? `translate(${st.tx.toFixed(1)}px,${st.ty.toFixed(1)}px) scale(${k.toFixed(4)})` : '';
+if (motion) { nl.classList.add('wait'); clearTimeout(st.nlT); st.nlT = setTimeout(() => nl.classList.remove('wait'), 600); }
 stage.classList.toggle('zoomed', !!g); el.classList.toggle('zoomed', !!g);
 if (st.back) st.back.hidden = !g;
 // One name per ball in the cluster; which ones show is worked out by placeNames.
@@ -633,16 +634,19 @@ st.paint();
 // Names show only where they fit on screen: the most valuable pieces are placed first, a name is skipped if it
 // would run into one already placed or is much wider than its ball, and names fade in as you zoom in and make room.
 const FS = 11, measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (t) => { c.font = `600 ${FS}px ${getComputedStyle(el).fontFamily}`; return c.measureText(t).width + 8; }; })();
+// Names sit in their own unscaled layer over the zoomed balls, placed in screen pixels at a fixed size, so the text
+// is always drawn sharp instead of being a tiny label blown up with the zoom.
 const placeNames = () => {
 if (!st.names || !st.names.length) return;
-const k = st.ck || st.k, boxes = [];
-nl.style.setProperty('--fs', (FS / k).toFixed(3) + 'px');
+const k = st.ck || st.k, ox = st.zoom ? st.cx : 0, oy = st.zoom ? st.cy : 0, boxes = [];
 st.names.forEach((o) => {
 if (!o.w) o.w = measure(o.t.textContent);
-const d = 2 * o.n.rad * k, cx = o.n.x * k, cy = (o.n.y + o.n.rad * .55) * k, h = FS + 5;
+const d = 2 * o.n.rad * k, cx = o.n.x * k + ox, cy = (o.n.y + o.n.rad * .55) * k + oy, h = FS + 5;
 const r = {l: cx - o.w / 2, r: cx + o.w / 2, t: cy, b: cy + h};
-const ok = d >= 22 && o.w <= d * 1.5 && !boxes.some((q) => r.l < q.r && r.r > q.l && r.t < q.b && r.b > q.t);
+const inside = r.l >= 0 && r.r <= W && r.t >= 0 && r.b <= H;
+const ok = inside && d >= 22 && o.w <= d * 1.5 && !boxes.some((q) => r.l < q.r && r.r > q.l && r.t < q.b && r.b > q.t);
 if (ok) boxes.push(r);
+o.t.style.setProperty('--x', cx.toFixed(1) + 'px'); o.t.style.setProperty('--y', cy.toFixed(1) + 'px');
 o.t.classList.toggle('on', ok);
 });
 };
@@ -875,9 +879,8 @@ const subOf = (code) => ({label: window.bkSubName[code], code, test: (r) => wind
 const SUBS = {'Battle Brawlers': [subOf('B1'), subOf('B2')], 'Mechtanium Surge': [subOf('A1'), subOf('A2')], BakuTech: [subOf('32'), subOf('36')]};
 const SEASON_AB = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS', BakuTech: 'BT', '': 'Other'};
 const SEASON_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4', BakuTech: '#38c6d9', '': '#4a5366'};
-// MS is drawn in brushed steel; the other seasons are flat colours.
-const STEEL = 'linear-gradient(180deg,#f1f4f8 0%,#aab5c5 38%,#e3e8ef 55%,#6f7d92 82%,#b9c2cf 100%)';
-const SEASON_BG = (s) => (s === 'Mechtanium Surge' ? STEEL : SEASON_C[s]);
+// Every season is a flat colour.
+const SEASON_BG = (s) => SEASON_C[s];
 const togglePick = (set, value) => set.has(value) ? set.delete(value) : set.add(value);
 const seasonSel = {s: new Set()};
 const pickSeason = (s) => { togglePick(seasonSel.s, s); window.dispatchEvent(new Event('bk:soft')); dash.draw('seasonChips'); dash.draw('donut'); dash.draw('attrs'); };
@@ -1101,7 +1104,7 @@ labs.each(function (a) { this._cur = {startAngle: a.startAngle, endAngle: a.endA
 st.p = true;
 }
 });
-richSide('sideSeason', () => SEAS.map((s) => ({key: s || 'other', label: s || 'Other', short: SEASON_AB[s] === 'Other' ? '' : SEASON_AB[s], color: SEASON_C[s] || '#8b96ab', steel: s === 'Mechtanium Surge',
+richSide('sideSeason', () => SEAS.map((s) => ({key: s || 'other', label: s || 'Other', short: SEASON_AB[s] === 'Other' ? '' : SEASON_AB[s], color: SEASON_C[s] || '#8b96ab', steel: false,
 test: (r) => seasonOfP(r) === s, subs: SUBS[s], icon: (g) => { const i = document.createElement('i'); i.className = 'bk-sico'; i.style.setProperty('--c', g.color); i.style.background = SEASON_BG(s); return i; }})), 'value');
 const tierOfP = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F');
 richSide('sidePrice', () => ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: TL[t][1], short: t, color: TL[t][0],
