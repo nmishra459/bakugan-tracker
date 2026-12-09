@@ -158,7 +158,7 @@
     let before = null;
     if (nextMap) { before = await photoStore.getMap(); await photoStore.setMap(nextMap); }
     try { transaction(write); }
-    catch (e) { if (before) await photoStore.setMap(before).catch(() => {}); throw e; }
+    catch (e) { if (before) { try { await photoStore.setMap(before); } catch (_) { throw Error('Restore failed and the photo map could not be rolled back. Reload and check your backup.', {cause:e}); } } throw e; }
     if (nextMap) { await photoStore.show(nextMap); photoStore.collect(nextMap); }
   };
   const restore = (candidate, photos) => exclusive(async()=>{
@@ -173,7 +173,7 @@
       for (const [id, p] of photos) if (ids.has(id)) nextMap[id] = {sha256: p.sha256, type: p.type};
     } else if (photoStore.available()) {
       // A JSON backup carries no photos: keep local copies only for photos it still uses.
-      const current = await photoStore.getMap().catch(() => ({}));
+      const current = await photoStore.getMap();
       nextMap = Object.fromEntries(Object.entries(current).filter(([id]) => ids.has(id)));
     }
     await commit(() => {
