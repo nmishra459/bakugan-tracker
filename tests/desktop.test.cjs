@@ -63,9 +63,18 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     }}};
   });
   const page = await ctx.newPage(), errors = [];
+  // waitForFunction evaluates a string inside the page, which the app's policy rightly refuses, so poll from outside.
+  const until = async (fn, arg, timeout = 30000) => {
+    const end = Date.now() + timeout;
+    for (;;) {
+      try { if (await page.evaluate(fn, arg)) return; } catch (e) { if (!/context was destroyed|navigation/i.test(String(e))) throw e; }
+      if (Date.now() > end) throw Error('Timed out waiting for ' + String(fn).slice(0, 80));
+      await page.waitForTimeout(100);
+    }
+  };
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  const ready = () => page.waitForFunction(() => window.bkBackup && ['priced', 'b1', 'bakutech', 'support', 'wishlist'].every((n) => window.dash.data(n).status === 'ok'), null, {timeout: 30000});
+  const ready = () => until(() => window.bkBackup && window.dash && ['priced', 'b1', 'bakutech', 'support', 'wishlist'].every((n) => window.dash.data(n).status === 'ok'));
   await page.goto(origin + '/');
   await ready();
 
@@ -75,7 +84,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     assert.deepEqual(outside, []);
     // Photos and procedural art draw from local files only.
     await page.click('.bk-tab[data-tab=wishlist]');
-    await page.waitForFunction(() => [...document.querySelectorAll('#wish-gallery img')].some((i) => i.complete && i.naturalWidth > 0));
+    await until(() => [...document.querySelectorAll('#wish-gallery img')].some((i) => i.complete && i.naturalWidth > 0));
     await page.click('.bk-tab[data-tab=collection]');
   });
 
@@ -83,7 +92,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     await page.click('.bk-tab[data-tab=config]');
     const btn = page.locator('.bk-desktop-settings button');
     await btn.click();
-    await page.waitForFunction(() => /^Saved: /.test(document.querySelector('[data-desktop-status]').textContent));
+    await until(() => /^Saved: /.test(document.querySelector('[data-desktop-status]').textContent));
     const s = await page.evaluate(() => window.__snapshots[0]);
     assert.deepEqual(Object.keys(s.datasets).sort(), ['b1', 'bakutech', 'priced', 'support', 'wishlist']);
     await page.click('.bk-tab[data-tab=collection]');
