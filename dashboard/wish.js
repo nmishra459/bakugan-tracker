@@ -18,6 +18,22 @@ const chipOf = (sec) => /Gate Cards$/.test(sec) ? {group: 'Gate', sym: '◆'} : 
 
 // ---- shared state for editing ----
 const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
+// Local planning metadata is included in the browser backup.
+const planKey='bk-wishlist-plan-v1';
+let plan={};
+try{const p=JSON.parse(localStorage.getItem(planKey)||'{}');if(p&&typeof p==='object'&&!Array.isArray(p))plan=p;}catch(e){}
+const planOf=id=>{const p=Object.hasOwn(plan,id)?plan[id]:null;return {priority:['High','Normal','Low'].includes(p?.priority)?p.priority:'Normal',target:typeof p?.target==='number'&&Number.isFinite(p.target)&&p.target>=0?p.target:null};};
+const savePlan=(id,priority,target)=>{
+ const next={...plan,[id]:{priority,target}};
+ localStorage.setItem(planKey,JSON.stringify(next));plan=next;
+ dash.draw('wPlan');dash.draw('wGallery');
+};
+const query={text:'',status:'all',priority:'all'};
+const matches=p=>{
+ const m=planOf(p.id),q=query.text.trim().toLowerCase();
+ return (!q||[p.name,p.section,p.tag,p.id].some(v=>String(v||'').toLowerCase().includes(q))) &&
+ (query.status==='all'||p.status===query.status)&&(query.priority==='all'||m.priority===query.priority);
+};
 const say = (text, bad) => { W.msg = text ? {text, bad: !!bad, at: Date.now()} : null; dash.draw('wToast'); };
 // Photos can't be dragged while a save is running.
 const redrawAll = () => { (window.bkWSorts || []).forEach((x) => x.option('disabled', !!W.busy)); dash.draw('wGallery'); dash.draw('wViewer'); };
@@ -187,17 +203,17 @@ const showSub = () => { clearTimeout(goneT);
 const vs = [...document.querySelectorAll('.bk-wsv')];
 vs.forEach((v) => { if (v.dataset.sub === W.sub) v.classList.remove('gone'); });
 requestAnimationFrame(() => { const g = document.getElementById('wish-gallery'); if (g) wLayout(g); });
-vs.forEach((v) => { const on = v.dataset.sub === W.sub; v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); });
+vs.forEach((v) => { const on = v.dataset.sub === W.sub; v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); v.inert=!on; });
 goneT = setTimeout(() => vs.forEach((v) => v.classList.toggle('gone', v.dataset.sub !== W.sub)), 320); };
 subBtns.forEach((b) => b.addEventListener('click', () => {
 const v = b.dataset.wsub; if (v === W.sub) return;
 W.sub = v; paintSub(); try { localStorage.setItem('bk-wsub', v); } catch (e) {}
 window.dispatchEvent(new CustomEvent('bk:wclose'));
-showSub(); dash.draw('wJump');
+showSub(); dash.draw('wJump'); dash.draw('wPlan');
 }));
 // The three views inside a host, made once.
 const viewsOf = (host) => SUBS.map((sub) => { let v = host.querySelector(':scope>.bk-wsv[data-sub="' + sub + '"]');
-if (!v) { v = mk('div', 'bk-wsv' + (sub === W.sub ? '' : ' gone')); v.dataset.sub = sub; host.append(v); } v.classList.toggle('on', sub === W.sub); v.setAttribute('aria-hidden', String(sub !== W.sub)); return v; });
+if (!v) { v = mk('div', 'bk-wsv' + (sub === W.sub ? '' : ' gone')); v.dataset.sub = sub; host.append(v); } v.classList.toggle('on', sub === W.sub); v.setAttribute('aria-hidden', String(sub !== W.sub)); v.inert=sub!==W.sub; return v; });
 
 function chipsView(el, SUB) {
 const d = dash.data('wishSections'), wl = dash.data('wishlist');
@@ -255,7 +271,7 @@ const sigOf = () => { const blocks = [], look = [];
 secs.forEach((s) => { const items = d.data.filter((p) => p.section_id === s.section_id);
 if (SUB === 'support') [...S.types, ''].forEach((c) => { const its = items.filter((p) => catOf(p) === c); if (its.length || W.canEdit) blocks.push('w-sup-' + catSlug(c) + ':' + its.map((p) => p.id).join(',')); });
 else blocks.push('w-' + s.section_id + ':' + items.map((p) => p.id).join(','));
-items.forEach((p) => look.push([p.id, p.status, p.name, p.image, SUB === 'support' ? '' : p.tag].join('|'))); });
+items.forEach((p) => look.push([p.id, p.status, p.name, p.image, SUB === 'support' ? '' : p.tag,JSON.stringify(planOf(p.id))].join('|'))); });
 return SUB + '#' + W.canEdit + '#' + blocks.sort().join(';') + '#' + look.sort().join(';'); };
 const sig = sigOf();
 if (el._sig === sig && el.childElementCount) { W.moving = false; return; }
@@ -286,6 +302,7 @@ if (got) t.append(mk('span', 'bk-wgot', p.name || 'Got'));
 else if (p.name) t.append(mk('span', 'bk-wcap', p.name));
 else if (p.tag && cat === undefined) t.append(mk('span', 'bk-wtag', p.tag));
 if (p.name) t.setAttribute('aria-label', p.name + (got ? ', got' : ''));
+const planned=planOf(p.id);if(planned.priority==='High'||planned.target!==null)t.append(mk('span','bk-wplan-tag',[planned.priority==='High'?'High':null,planned.target!==null?'$'+planned.target.toLocaleString('en-US'):null].filter(Boolean).join(' · ')));
 t.addEventListener('click', (ev) => Date.now() - W.dragEnd < 350 || window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, cat, id: p.id, y: ev.clientY}})));
 grid.append(t);
 });
@@ -322,6 +339,33 @@ el.classList.remove('dash-skeleton');
 if (d.status !== 'ok' || ss.status !== 'ok') { el.textContent = d.status === 'error' ? 'The wishlist could not load.' : '—'; return; }
 [...el.children].forEach((c) => { if (!c.classList.contains('bk-wsv')) c.remove(); });
 viewsOf(el).forEach((v) => galleryView(v, v.dataset.sub));
+applyPlanFilters();
+}
+// Retain image nodes when filtering.
+function applyPlanFilters(){
+const all=dash.data('wishlist');if(all.status!=='ok')return;
+const map=new Map(all.data.map(p=>[p.id,p]));
+document.querySelectorAll('#wish-gallery .bk-wtile').forEach(t=>{const p=map.get(t.dataset.id);t.hidden=!!p&&!matches(p);});
+document.querySelectorAll('#wish-gallery .bk-wsec').forEach(sec=>{
+ const tiles=[...sec.querySelectorAll('.bk-wtile')];
+ sec.classList.toggle('bk-plan-empty',tiles.length>0&&tiles.every(t=>t.hidden)&&!W.canEdit);
+});
+const host=document.getElementById('wish-gallery');if(host)wLayout(host);
+}
+dash.draw('wPlan',el=>{
+ const d=dash.data('wishlist');if(d.status!=='ok')return;
+ const all=d.data.filter(p=>subOf(p)===W.sub),wanted=all.filter(p=>p.status!=='Got'),priced=wanted.filter(p=>planOf(p.id).target!==null);
+ const budget=priced.reduce((sum,p)=>sum+planOf(p.id).target,0);
+ el.textContent=(all.length-wanted.length)+' / '+all.length+' acquired · '+wanted.filter(p=>planOf(p.id).priority==='High').length+' high priority · $'+budget.toLocaleString('en-US',{maximumFractionDigits:2})+' target budget ('+priced.length+'/'+wanted.length+' priced) · '+all.filter(matches).length+' shown';
+});
+const planner=document.getElementById('bk-wplanner');
+if(planner){
+ const refresh=()=>{applyPlanFilters();dash.draw('wPlan');};
+ for(const key of ['text','status','priority']){
+ const input=planner.querySelector('[data-plan="'+key+'"]');
+ input.addEventListener(key==='text'?'input':'change',()=>{query[key]=input.value;refresh();});
+ }
+ planner.querySelector('[data-plan-clear]').onclick=()=>{query.text='';query.status=query.priority='all';for(const key of ['text','status','priority'])planner.querySelector('[data-plan="'+key+'"]').value=query[key];refresh();};
 }
 dash.draw('wGallery', galleryDraw);
 // ---- dragging photos ----
@@ -498,6 +542,14 @@ nmIn.addEventListener('change', save); nmIn.addEventListener('keydown', (e) => {
 status.append(nmIn);
 } else status.append(p.name ? mk('b', null, p.name) : 'Wanted');
 acts.append(status);
+const meta=planOf(p.id),planForm=mk('form','bk-wplan-edit');
+const priority=mk('select');priority.setAttribute('aria-label','Wishlist priority');['High','Normal','Low'].forEach(v=>priority.append(new Option(v,v)));priority.value=meta.priority;
+const target=Object.assign(mk('input'),{type:'number',min:'0',max:'1000000',step:'.01',placeholder:'Target USD',value:meta.target===null?'':String(meta.target)});target.setAttribute('aria-label','Target price USD');
+const save=mk('button','bk-btn ghost','Save plan');save.type='submit';
+const feedback=mk('span','bk-wplan-feedback');feedback.setAttribute('role','status');
+planForm.append(priority,target,save,feedback);
+planForm.onsubmit=e=>{e.preventDefault();const value=target.value===''?null:Number(target.value);if(value!==null&&(!Number.isFinite(value)||value<0||value>1000000))return;try{savePlan(p.id,priority.value,value);feedback.textContent='Saved in this browser';}catch(e){feedback.textContent='Could not save local plan';}};
+acts.append(planForm);
 if (W.canEdit && SUPSEC.test(p.section) && p.status !== 'Got') {
 const cats = mk('div', 'bk-wv-cats'); cats.setAttribute('role', 'group'); cats.setAttribute('aria-label', 'Category');
 S.types.forEach((t) => { const b = mk('button', 'bk-af'); b.type = 'button'; b.title = S.plural[t]; b.setAttribute('aria-label', S.plural[t]); b.setAttribute('aria-pressed', String(catOf(p) === t)); b.disabled = W.busy;
