@@ -123,8 +123,8 @@
 .bk-band .dots .bk-ballc{width:15px;height:15px;padding:0;border:0;box-shadow:none;cursor:pointer;flex:none}
 .bk-swarm:has(.bk-strips){min-height:0}
 /* Loading placeholders */
-@keyframes bkshim{from{background-position:100% 0}to{background-position:0 0}}
-.bk-loading{--sk:linear-gradient(100deg,rgba(150,170,210,.06) 30%,rgba(150,170,210,.14) 50%,rgba(150,170,210,.06) 70%)}
+@keyframes bkshim{0%,100%{opacity:1}50%{opacity:.55}}
+.bk-loading{--sk:rgba(150,170,210,.1)}
 .bk-loading :is([data-draw=field],[data-draw=champs],[data-draw=swarm],[data-draw=donut],[data-draw=attrs],[data-draw=molds],[data-draw=tierlist],[data-draw=shelf]){position:relative;color:transparent!important}
 .bk-loading :is([data-draw=field],[data-draw=champs],[data-draw=swarm],[data-draw=donut],[data-draw=attrs],[data-draw=molds],[data-draw=tierlist],[data-draw=shelf])::before{content:'';position:absolute;inset:0;background:var(--sk);background-size:300% 100%;animation:bkshim 1.5s linear infinite;pointer-events:none}
 .bk-loading [data-draw=field]::before{-webkit-mask:radial-gradient(circle at 44% 34%,#000 0 70px,transparent 71px),radial-gradient(circle at 57% 52%,#000 0 96px,transparent 97px),radial-gradient(circle at 37% 68%,#000 0 62px,transparent 63px),radial-gradient(circle at 63% 26%,#000 0 46px,transparent 47px),radial-gradient(circle at 50% 84%,#000 0 44px,transparent 45px);mask:radial-gradient(circle at 44% 34%,#000 0 70px,transparent 71px),radial-gradient(circle at 57% 52%,#000 0 96px,transparent 97px),radial-gradient(circle at 37% 68%,#000 0 62px,transparent 63px),radial-gradient(circle at 63% 26%,#000 0 46px,transparent 47px),radial-gradient(circle at 50% 84%,#000 0 44px,transparent 45px)}
@@ -150,7 +150,7 @@
 
 /* Wishlist, calmer: open sections instead of tinted boxes, square photo tiles on a dark ground */
 .bk-wlede b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
-.bk-wbar{margin-top:clamp(18px,2.6vw,28px);padding:12px 0 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--bg) 82%,color-mix(in srgb,var(--bg) 0%,transparent))}
+.bk-wbar{margin-top:clamp(18px,2.6vw,28px);padding:12px 0 14px;border-bottom:1px solid var(--line);background:var(--bg)}
 .bk-wchip{min-height:34px;padding:6px 12px;background:none;border-color:transparent;color:var(--mut)}
 .bk-wchip i{display:none}
 .bk-wchip b{font-weight:500;opacity:.7}

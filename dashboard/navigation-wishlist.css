@@ -5,9 +5,8 @@
 .bk-tab[aria-selected=true]{color:#fff;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .bk-tab[data-tab=wishlist][aria-selected=true]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(255,138,31,.7)}
 /* wishlist */
-.bk-title.wish{background:linear-gradient(100deg,#fff 25%,#ffd23f 60%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.bk-wbar{position:sticky;top:0;z-index:6;display:flex;gap:10px;align-items:center;margin:clamp(20px,3vw,32px) 0 0;padding:10px 0;background:linear-gradient(180deg,var(--bg) 70%,transparent)}
-.bk-wchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;mask-image:linear-gradient(90deg,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.bk-wbar{position:sticky;top:0;z-index:6;display:flex;gap:10px;align-items:center;margin:clamp(20px,3vw,32px) 0 0;padding:10px 0;background:var(--bg)}
+.bk-wchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
 .bk-wchips::-webkit-scrollbar{display:none}
 .bk-wchip{flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 13px;min-height:38px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;transition:border-color .2s,background .2s}
 .bk-wchip:hover,.bk-wchip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
@@ -17,7 +16,7 @@
 .bk-wsize button{font:inherit;font-family:'BK Russo',system-ui, sans-serif;width:38px;height:38px;border:0;background:none;color:var(--mut);cursor:pointer}
 .bk-wsize button[aria-pressed=true]{background:rgba(255,255,255,.12);color:#fff}
 .bk-wgroup{font-family:'BK Russo',system-ui, sans-serif;font-size:clamp(20px,2.6vw,28px);letter-spacing:.02em;color:var(--mut);margin:clamp(28px,4vw,44px) 0 0}
-.bk-wsec{scroll-margin-top:70px;border-color:color-mix(in srgb,var(--c) 30%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,var(--panel2)),var(--panel) 160px)}
+.bk-wsec{scroll-margin-top:70px;border-color:color-mix(in srgb,var(--c) 30%,var(--line));background:var(--panel)}
 .bk-wsec::before{content:"";position:absolute;left:22px;right:22px;top:-1px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--c) 70%,transparent)}
 .bk-wsec .bk-wh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .bk-wsec h2{margin:0}
@@ -124,7 +123,7 @@
   .bk-table tr.bk-tdet td{display:block}
   .bk-table tr.bk-tdet,.bk-table tr.bk-more{display:block}
   .bk-table tr.bk-tdet td{padding:4px 14px 12px}
-  .bk-afs{min-width:0;max-width:100%;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+  .bk-afs{min-width:0;max-width:100%;padding-right:24px}
   .bk-tlrow{grid-template-columns:78px minmax(0,1fr)!important}
   .bk-tlbadge{padding:10px 4px}
   .bk-tlbadge .r{font-size:11px}
@@ -143,7 +142,7 @@
 #attributes .bk-row>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #attributes .bk-row .bk-bar{grid-column:2/-1;grid-row:2;height:8px}
 #attributes .bk-row .bk-aico{grid-row:1}
-.bk-b1.bt{color:#0d1320;background:linear-gradient(135deg,#9aa6b8,#e6ebf2 50%,#7d889b)}
+.bk-b1.bt{color:#0d1320;background:#c4ccd8}
 .bk-b1{display:inline-block;margin-left:7px;padding:1px 6px;border-radius:5px;font-family:'BK Russo',system-ui, sans-serif;font-size:10px;letter-spacing:.06em;color:#e9c48d;background:#3a2414;vertical-align:middle;line-height:1.5}
 /* Most-Collected Molds stretches its rows to fill the card when it sits beside Value by Attribute */
 #molds{display:flex;flex-direction:column}

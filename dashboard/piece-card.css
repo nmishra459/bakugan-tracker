@@ -29,7 +29,7 @@
 /* brawl */
 .bk-arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:260px;padding:8px 0 16px;position:relative}
 .bk-vs{font-family:'BK Russo',system-ui, sans-serif;font-style:italic;font-size:clamp(30px,5vw,54px);color:#ffc425;text-shadow:0 0 24px rgba(255,196,37,.6),3px 3px 0 #9a2b12;transition:opacity .3s,transform .3s}
-.bk-fighter{text-align:center;padding:12px 8px;border-radius:18px;position:relative;transition:transform .4s var(--ease),filter .4s,opacity .4s;background:radial-gradient(80% 60% at 50% 30%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%)}
+.bk-fighter{text-align:center;padding:12px 8px;border-radius:18px;position:relative;transition:transform .4s var(--ease),filter .4s,opacity .4s}
 .bk-fball{margin:0 auto 10px;cursor:pointer}
 .bk-fname{font-family:'BK Russo',system-ui, sans-serif;font-size:clamp(16px,2.4vw,22px);line-height:1.15;color:#fff;overflow-wrap:anywhere}
 .bk-fsub{font-size:12px;color:var(--mut);margin-top:3px;min-height:1.3em}

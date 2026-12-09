@@ -142,7 +142,7 @@
 /* tabs */
 .bk-tab[aria-selected=true]{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 /* piece card: quieter frame */
-.bk-tc{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#11161f),#0d1118 45%);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 30px 60px rgba(0,0,0,.55)}
+.bk-tc{background:var(--panel);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 30px 60px rgba(0,0,0,.55)}
 .bk-pvhead{display:flex;justify-content:flex-start;margin:0 0 16px}
 .bk-pv:not([hidden]){animation:bkpvin .35s ease both}
 @keyframes bkpvin{from{opacity:0;transform:translateY(6px)}}

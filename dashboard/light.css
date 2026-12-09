@@ -32,10 +32,10 @@
 .bk.light .bk-tdet button{background:rgba(24,32,48,0.095);color:#171717}
 .bk.light .bk-tip{background:rgba(255,255,255,.94);border:1px solid rgba(24,32,48,0.266);box-shadow:0 12px 30px rgba(20,28,44,0.175);color:#171717}
 .bk.light .bk-fig text{stroke:#eaecf2}
-.bk.light .bk-btn{background:linear-gradient(180deg,color-mix(in srgb,var(--c,#ffc425) 30%,#e4e8ef),color-mix(in srgb,var(--c,#ffc425) 12%,#eaecf2));color:#171717}
+.bk.light .bk-btn{background:color-mix(in srgb,var(--c,#ffc425) 22%,#e6eaf0);color:#171717}
 .bk.light .bk-btn.ghost{background:rgba(24,32,48,0.095)}
 .bk.light .bk-tc-tier{background:#171717;color:#eaecf2}
-.bk.light .bk-spot{border:1px solid color-mix(in srgb,var(--c,#1a222c) 45%,transparent);background:radial-gradient(120% 140% at 0% 50%,color-mix(in srgb,var(--c,#1a222c) 22%,transparent),transparent 65%),rgba(255,255,255,.25)}
+.bk.light .bk-spot{border:1px solid color-mix(in srgb,var(--c,#1a222c) 45%,transparent);background:rgba(255,255,255,.25)}
 .bk.light .bk-spot-name{color:#171717}
 .bk.light .bk-spot-val b{color:#171717}
 .bk.light .bk-tc{color:#171717}
@@ -47,7 +47,7 @@
 .bk.light .bk-fval{color:#171717}
 .bk.light .bk-tabs{background:rgba(255,255,255,.28)}
 .bk.light .bk-tab:hover{color:#171717}
-.bk.light .bk-tab[aria-selected=true]{color:#171717;background:linear-gradient(180deg,rgba(24,32,48,0.228),rgba(24,32,48,0.076));box-shadow:inset 0 0 0 1px rgba(24,32,48,0.266),0 6px 20px -8px rgba(59,140,255,.6)}
+.bk.light .bk-tab[aria-selected=true]{color:#171717;background:rgba(24,32,48,0.15);box-shadow:inset 0 0 0 1px rgba(24,32,48,0.266),0 6px 20px -8px rgba(59,140,255,.6)}
 .bk.light .bk-tab[data-tab=wishlist][aria-selected=true]{box-shadow:inset 0 0 0 1px rgba(24,32,48,0.266),0 6px 20px -8px rgba(255,138,31,.7)}
 .bk.light .bk-wchip{background:rgba(24,32,48,0.076)}
 .bk.light .bk-wsize{background:rgba(24,32,48,0.076)}
@@ -64,7 +64,7 @@
 .bk.light .bk-wtoast>div.bad{background:#241815;color:#efe6e5}
 .bk.light .bk-zl b{color:#171717}
 @media (hover:none){.bk.light .bk-af[aria-pressed=true]:hover{color:#171717;border-color:var(--c,#171717)}}
-.bk.light .bk-b1.bt{color:#eaecf2;background:linear-gradient(135deg,#9aa6b8,#151b23 50%,#7d889b)}
+.bk.light .bk-b1.bt{color:#eaecf2;background:#3a4352}
 .bk.light .bk-b1{background:#efe9e4}
 .bk.light :is(#all-pieces,#tier-list,#attribute-champions) .bk-afs{background:rgba(255,255,255,.25)}
 .bk.light :is(#all-pieces,#tier-list,#attribute-champions) .bk-af:hover{color:#171717;background:rgba(24,32,48,0.095)}
