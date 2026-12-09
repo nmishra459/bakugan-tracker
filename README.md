@@ -140,3 +140,5 @@ The sheet also has a **Seasons** tab mapping each mold to the season it debuted 
 ### Stylesheet structure
 
 Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
+
+Universal search (`/` or Ctrl/Cmd+K) indexes owned Bakugan, Support and Wishlist entries including cards. Search names, attributes, finishes, seasons, notes, IDs and Wishlist categories; results open the existing piece or photo viewer. Unnamed photos are indexed by their recorded category and ID, not inferred from their image.

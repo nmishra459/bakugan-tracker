@@ -1,0 +1,20 @@
+/* Search palette extensions, shared with both themes. */
+.bk-find-box{background:var(--panel);border-color:var(--line);box-shadow:none}
+.bk-find-in input{color:var(--fg)}
+.bk-find-close{display:grid;place-items:center;width:30px;height:30px;background:none;border:0;color:var(--mut);border-radius:7px;cursor:pointer}
+.bk-find-close:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.bk-find-scopes{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);overflow:auto}
+.bk-find-scopes button{flex:1 0 auto;min-height:34px;padding:4px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer}
+.bk-find-scopes button[aria-pressed=true]{border-color:var(--line);background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+.bk-find-status{padding:8px 14px 0;color:var(--mut);font-size:11px}
+.bk-find-it{grid-template-columns:38px minmax(0,1fr) auto;gap:10px}
+.bk-find-thumb{width:38px!important;height:38px!important;display:grid;place-items:center;overflow:hidden;border-radius:8px;box-shadow:none!important;color:var(--mut)}
+.bk-find-thumb.bk-ballc{border-radius:50%}
+.bk-find-thumb img{width:100%;height:100%;object-fit:contain}
+.bk-find-thumb svg{width:32px;height:32px}
+.bk-find-meta{display:grid;justify-items:end;gap:3px}
+.bk-find-meta .p{font-size:13px}
+.bk-find-more{display:block;margin:8px auto;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--fg);font:inherit;font-size:12px;cursor:pointer}
+.bk-find :is(button):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.bk-find-list{max-height:min(430px,calc(100dvh - 220px))}
+@media(max-width:600px){.bk-find{padding:16px 8px}.bk-find-scopes{gap:2px;padding:6px}.bk-find-scopes button{padding:4px 7px}.bk-find-it{gap:8px;padding:8px 6px}.bk-find-list{max-height:min(55vh,calc(100dvh - 180px))}}
