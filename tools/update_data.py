@@ -2,9 +2,9 @@
 
 In Google Sheets, open each tab and use File > Download > Comma-separated values, then run:
 
-    python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
+    python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 
-Each CSV is matched to a dataset by its file name (b2, b1, bakutech or support, any case; the B2 tab was
+Each CSV is matched to a dataset by its file name (b2, b1, bakutech, support or wishlist, any case; the B2 tab was
 called Priced, and that name still works).
 """
 import csv
@@ -14,7 +14,7 @@ import re
 import sys
 import tempfile
 
-NAMES = ('priced', 'b1', 'bakutech', 'support')
+NAMES = ('priced', 'b1', 'bakutech', 'support', 'wishlist')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
 # The canonical schema is a JSON object between markers in the shared JavaScript module; no JavaScript runs.
@@ -51,6 +51,15 @@ def validate(name, rows):
         def error(message):
             errors.append(f'row {line}: {message}')
         ident = row[0]
+        if name == 'wishlist':
+            if not ident or not row[1] or ident in seen:
+                error('missing or duplicate ID/section')
+            seen.add(ident)
+            if row[3] not in SCHEMA['wishlistKinds'] or row[6] not in SCHEMA['wishlistStatuses']:
+                error('invalid kind or status')
+            if row[5] and not re.fullmatch(r'/_blob/[0-9a-f]{32}', row[5]):
+                error('unsupported photo reference')
+            continue
         if not ident or not ident.isdecimal() or int(ident) < 1:
             error('missing or invalid ID')
         elif int(ident) in seen:
@@ -76,12 +85,18 @@ def validate(name, rows):
                 error(f'unknown accent {row[5]!r}')
     return errors
 
+def serialize(rows):
+    return json.dumps({'values': rows}, ensure_ascii=False, separators=(',', ':')) + '\n'
+
 def check_snapshots():
     errors = []
     for name in NAMES:
         try:
             with open(os.path.join(OUT, name + '.json'), encoding='utf-8') as f:
-                rows = json.load(f)['values']
+                raw = f.read()
+                rows = json.loads(raw)['values']
+                if raw != serialize(rows):
+                    errors.append(f'{name}: snapshot is not in importer format')
             errors.extend(f'{name}: {e}' for e in validate(name, rows))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             errors.append(f'{name}: {e}')
@@ -127,8 +142,7 @@ def main(paths):
         for name, rows in pending.items():
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=OUT, delete=False, suffix='.new') as f:
                 staged[name] = f.name
-                json.dump({'values': rows}, f, ensure_ascii=False, separators=(',', ':'))
-                f.write('\n')
+                f.write(serialize(rows))
         for name in staged:
             target = os.path.join(OUT, name + '.json')
             if os.path.exists(target):

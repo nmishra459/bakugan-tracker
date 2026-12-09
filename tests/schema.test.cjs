@@ -28,11 +28,11 @@ test('the schema agrees with itself and with the standalone model', () => {
     assert.ok(schema.seasons.includes(schema.supportSeasons[type]), type + ' has a known season');
   }
   assert.deepEqual(Object.keys(schema.supportSeasons).sort(), schema.support.map((r) => r[0]).sort());
-  for (const name of ['priced', 'b1', 'bakutech', 'support']) {
+  for (const name of ['priced', 'b1', 'bakutech', 'support', 'wishlist']) {
     const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', name + '.json'), 'utf8')).values;
     assert.deepEqual(rows[0], [...schema.headers[name]], name + ' snapshot header');
   }
-  assert.deepEqual(JSON.parse(py(IMPORT + 'import json; print(json.dumps(u.HEADERS))')), Object.fromEntries(['priced', 'b1', 'bakutech', 'support'].map((n) => [n, [...schema.headers[n]]])));
+  assert.deepEqual(JSON.parse(py(IMPORT + 'import json; print(json.dumps(u.HEADERS))')), Object.fromEntries(['priced', 'b1', 'bakutech', 'support', 'wishlist'].map((n) => [n, [...schema.headers[n]]])));
   assert.ok(model);
 });
 
@@ -55,7 +55,7 @@ const sandbox = () => {
   for (const d of ['tools', 'dashboard', 'data']) fs.mkdirSync(path.join(dir, d));
   fs.copyFileSync(path.join(ROOT, 'tools/update_data.py'), path.join(dir, 'tools/update_data.py'));
   fs.copyFileSync(path.join(ROOT, 'dashboard/schema.js'), path.join(dir, 'dashboard/schema.js'));
-  for (const n of ['priced', 'b1', 'bakutech', 'support']) fs.copyFileSync(path.join(ROOT, 'data', n + '.json'), path.join(dir, 'data', n + '.json'));
+  for (const n of ['priced', 'b1', 'bakutech', 'support', 'wishlist']) fs.copyFileSync(path.join(ROOT, 'data', n + '.json'), path.join(dir, 'data', n + '.json'));
   return dir;
 };
 const csv = (rows) => rows.map((r) => r.map((c) => /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n') + '\n';
@@ -101,6 +101,28 @@ test('a clean batch writes every file and validates', () => {
   const r = spawnSync('python3', ['-I', 'tools/update_data.py', 'support.csv'], {cwd: dir, encoding: 'utf8'});
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'data/support.json'), 'utf8')).values, sup);
-  assert.deepEqual(fs.readdirSync(path.join(dir, 'data')).sort(), ['b1.json', 'bakutech.json', 'priced.json', 'support.json']);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'data')).sort(), ['b1.json', 'bakutech.json', 'priced.json', 'support.json', 'wishlist.json']);
   assert.equal(spawnSync('python3', ['-I', 'tools/update_data.py', '--check'], {cwd: dir}).status, 0);
+});
+
+test('every JSON snapshot has the exact importer format', () => {
+  const code = IMPORT + "import pathlib, json\nfor p in pathlib.Path('data').glob('*.json'):\n    raw = p.read_bytes()\n    assert raw == u.serialize(json.loads(raw)['values']).encode('utf-8'), str(p)\n";
+  py(code);
+});
+
+test('Wishlist CSV round-trips without changing rows or their order', () => {
+  const dir = sandbox();
+  try {
+    const before = snapshot(dir);
+    const rows = JSON.parse(before['wishlist.json']).values;
+    fs.writeFileSync(path.join(dir, 'Wishlist.csv'), csv(rows));
+    const r = spawnSync('python3', ['-I', 'tools/update_data.py', 'Wishlist.csv'], {cwd: dir, encoding: 'utf8'});
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(snapshot(dir), before);
+    const p = path.join(dir, 'data/wishlist.json');
+    fs.writeFileSync(p, JSON.stringify({values: rows}, null, 2));
+    const bad = spawnSync('python3', ['-I', 'tools/update_data.py', '--check'], {cwd: dir, encoding: 'utf8'});
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /wishlist: snapshot is not in importer format/);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
