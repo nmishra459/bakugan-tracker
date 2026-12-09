@@ -50,14 +50,54 @@ return clone(snapshot);
 }
 // A v1 backup intentionally omits Wishlist. Never interpret that as deletion.
 const reserved = new Set(['bk-collection-restore-v1','bk-collection-restore-v2','__proto__','constructor','prototype']);
+// Dashboard preferences a backup may carry, each with the only values the dashboard writes.
+const prefs = {
+'bk-theme':['light','dark'], 'bk-pview':['tiers','table'], 'bk-spview':['tiers','table'], 'bk-iside':['bakugan','support'],
+'bk-cview':['champs','shelf'], 'bk-ckind':['bakugan','support'], 'bk-bkind':['bakugan','support'],
+'bk-wsub':['bakugan','support','cards'], 'bk-wsize':['s','m','l'], 'bk-tier-compact':['0','1']
+};
+// Caches and in-flight state that only mean something in the browser that wrote them.
+const local = new Set(['bk-swarm','bk-wish-got-pending']);
+const MAX_PLAN = 5000, MAX_PRICE = 1e7;
+const wishId = /^[A-Za-z0-9_-]{1,64}$/;
+const plainObject = x => !!x && typeof x === 'object' && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype;
+const amount = x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= MAX_PRICE;
+const planning = {
+'bk-wishlist-plan-v1': p => {
+  if (!plainObject(p) || Object.keys(p).length > MAX_PLAN) return false;
+  return Object.entries(p).every(([id,v]) => wishId.test(id) && !reserved.has(id) && plainObject(v) && Object.keys(v).every(k=>k==='priority'||k==='target')
+    && schema.priorities.includes(v.priority) && (v.target === null || amount(v.target)));
+},
+'bk-wishlist-budget-v1': b => plainObject(b) && Object.keys(b).every(k=>k==='limit'||k==='selected')
+  && (b.limit === null || amount(b.limit)) && Array.isArray(b.selected) && b.selected.length <= MAX_PLAN
+  && b.selected.every(id => typeof id === 'string' && wishId.test(id)) && new Set(b.selected).size === b.selected.length
+};
+// Returns the settings worth restoring and the keys left out. Anything malformed throws.
+function checkSettings(settings) {
+if (settings === undefined) settings = {};
+if (!plainObject(settings)) throw Error('Invalid dashboard settings');
+const kept = {}, ignored = [];
+for (const [k,v] of Object.entries(settings)) {
+  if (reserved.has(k) || !k.startsWith('bk-') || typeof v !== 'string' || v.length > 1e6) throw Error('Invalid dashboard setting: ' + k.slice(0,40));
+  if (local.has(k)) { ignored.push(k); continue; }
+  if (prefs[k]) { if (!prefs[k].includes(v)) throw Error('Invalid value for ' + k); kept[k] = v; continue; }
+  if (planning[k]) {
+    let parsed; try { parsed = JSON.parse(v); } catch (e) { throw Error('Invalid planning data in ' + k); }
+    if (!planning[k](parsed)) throw Error('Invalid planning data in ' + k);
+    kept[k] = v; continue;
+  }
+  ignored.push(k);
+}
+return {settings: kept, ignored};
+}
+const settingKeys = [...Object.keys(prefs), ...Object.keys(planning)];
 function validateBackup(b) {
 if (!b || b.format !== 'bakugan-tracker' || ![1,2].includes(b.version) || !b.datasets || typeof b.datasets !== 'object' || Array.isArray(b.datasets)) throw Error('Unsupported backup format or version');
 const expected=b.version===1?names:allNames;
 if(Object.keys(b.datasets).sort().join('|')!==expected.slice().sort().join('|')) throw Error('Backup has missing or unexpected datasets');
 const datasets = Object.fromEntries(expected.map(n=>[n,validate(n,b.datasets[n])]));
-const settings = b.settings === undefined ? {} : b.settings;
-if(!settings || typeof settings !== 'object' || Array.isArray(settings) || Object.entries(settings).some(([k,v])=>!k.startsWith('bk-') || reserved.has(k) || typeof v !== 'string')) throw Error('Invalid dashboard settings');
-const out={format:'bakugan-tracker',version:b.version,datasets,settings:clone(settings)};
+const {settings} = checkSettings(b.settings);
+const out={format:'bakugan-tracker',version:b.version,datasets,settings};
 if(b.version===2) out.photos={mode:'published-references',ids:photoIds(datasets.wishlist)};
 return out;
 }
@@ -83,6 +123,6 @@ const set=(id,snapshot,data)=>{snapshots[id]=validate(id,snapshot);Object.assign
 const fail=(id,error)=>Object.assign(state(id),{status:'error',data:null,error:String(error)});
 return {state,set,fail,snapshots:()=>clone(snapshots),get:(id)=>state(id)};
 }
-const api={names,allNames,supportTypes:Object.freeze([...types]),validate,validateBackup,migrate,photoIds,diff,createStore};
+const api={names,allNames,supportTypes:Object.freeze([...types]),settingKeys:Object.freeze(settingKeys),validate,validateBackup,checkSettings,migrate,photoIds,diff,createStore};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.bkModel=api;
 })(typeof window==='object'?window:globalThis);

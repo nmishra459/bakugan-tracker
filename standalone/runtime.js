@@ -5,8 +5,48 @@
   'use strict';
 
   const DATA = 'data/';
-  // Wishlist photos are shipped in data/photos/, named by the dashboard's own photo ids.
-  window.bkPhotoUrl = (u) => (/^\/_blob\/[0-9a-f]{32}$/.test(u) ? DATA + 'photos/' + u.slice(7) + '.webp' : u);
+  // Wishlist photos are shipped in data/photos/, named by the dashboard's own photo ids. A restored archive can
+  // bring its own copies, which live in IndexedDB and take precedence for the ids it carried.
+  const localPhotos = new Map();
+  window.bkPhotoUrl = (u) => (/^\/_blob\/[0-9a-f]{32}$/.test(u) ? localPhotos.get(u.slice(7)) || DATA + 'photos/' + u.slice(7) + '.webp' : u);
+  const photoStore = (() => {
+    let opened = null;
+    const db = () => opened || (opened = new Promise((ok, no) => {
+      if (!window.indexedDB) return no(Error('This browser cannot store photos'));
+      const r = indexedDB.open('bk-photos', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('blobs'); r.result.createObjectStore('meta'); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error || Error('Photo storage is unavailable'));
+      r.onblocked = () => no(Error('Photo storage is busy in another tab'));
+    }).catch((e) => { opened = null; throw e; }));
+    const tx = async (stores, mode, fn) => {
+      const d = await db();
+      return new Promise((ok, no) => {
+        const t = d.transaction(stores, mode); let out;
+        Promise.resolve(fn(t)).then((v) => { out = v; }, (e) => { try { t.abort(); } catch (_) {} no(e); });
+        t.oncomplete = () => ok(out);
+        t.onerror = t.onabort = () => no(t.error || Error('Photo storage failed'));
+      });
+    };
+    const req = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    const getMap = () => tx(['meta'], 'readonly', (t) => req(t.objectStore('meta').get('map'))).then((m) => (m && typeof m === 'object' ? m : {}));
+    // Blobs are keyed by their SHA-256, so writing one twice is harmless.
+    const putBlobs = (photos) => tx(['blobs'], 'readwrite', (t) => { const s = t.objectStore('blobs'); for (const p of photos.values()) s.put(new Blob([p.bytes], {type: p.type}), p.sha256); });
+    const setMap = (map) => tx(['meta'], 'readwrite', (t) => { t.objectStore('meta').put(map, 'map'); });
+    const blob = (sha) => tx(['blobs'], 'readonly', (t) => req(t.objectStore('blobs').get(sha)));
+    // Drop blobs nothing points at any more. Best effort: a leftover blob costs space, not correctness.
+    const collect = (map) => tx(['blobs'], 'readwrite', async (t) => {
+      const keep = new Set(Object.values(map).map((x) => x.sha256)), s = t.objectStore('blobs');
+      for (const k of await req(s.getAllKeys())) if (!keep.has(k)) s.delete(k);
+    }).catch(() => {});
+    const show = async (map) => {
+      const urls = new Map();
+      for (const [id, x] of Object.entries(map)) { const b = await blob(x.sha256).catch(() => null); if (b) urls.set(id, URL.createObjectURL(b)); }
+      for (const u of localPhotos.values()) URL.revokeObjectURL(u);
+      localPhotos.clear(); urls.forEach((u, id) => localPhotos.set(id, u));
+    };
+    return {getMap, putBlobs, setMap, blob, collect, show, available: () => !!window.indexedDB};
+  })();
   const PAGE = 'dashboard/';
   const FONTS = {
     '81910ff01c91b5362bfdbc311ad9c3b9': 'russo-one-latin-400-normal.woff2',
@@ -118,9 +158,10 @@
   const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
   const legacyKey = storageKey, restoreKey = 'bk-collection-restore-v2';
   const reserved = new Set([legacyKey,restoreKey]);
+  // Only the preferences and planning data a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
-    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(k && k.startsWith('bk-') && !reserved.has(k)) out[k]=localStorage.getItem(k); }
+    for (const k of window.bkModel.settingKeys) { const v = localStorage.getItem(k); if (v !== null) out[k] = v; }
     return out;
   };
   const collection = () => model.snapshots();
@@ -148,25 +189,63 @@
       throw e;
     }
   };
-  const restore = candidate => exclusive(async()=>{
+  // The photo map is switched before local storage and switched back if storage fails, so a failed restore
+  // leaves both as they were. photos is a Map from an archive, or undefined for a JSON backup.
+  const commit = async (write, nextMap) => {
+    let before = null;
+    if (nextMap) { before = await photoStore.getMap(); await photoStore.setMap(nextMap); }
+    try { transaction(write); }
+    catch (e) { if (before) await photoStore.setMap(before).catch(() => {}); throw e; }
+    if (nextMap) { await photoStore.show(nextMap); photoStore.collect(nextMap); }
+  };
+  const restore = (candidate, photos) => exclusive(async()=>{
     const b=window.bkModel.migrate(candidate,collection());
     const prepared=await prepare(b.datasets);
-    transaction(()=>{
+    let nextMap = null;
+    const ids = new Set(b.photos.ids);
+    if (photos && photos.size) {
+      if (!photoStore.available()) throw Error('This browser cannot store photos; restore the JSON backup instead.');
+      await photoStore.putBlobs(photos);
+      nextMap = {};
+      for (const [id, p] of photos) if (ids.has(id)) nextMap[id] = {sha256: p.sha256, type: p.type};
+    } else if (photoStore.available()) {
+      // A JSON backup carries no photos: keep local copies only for photos it still uses.
+      const current = await photoStore.getMap().catch(() => ({}));
+      nextMap = Object.fromEntries(Object.entries(current).filter(([id]) => ids.has(id)));
+    }
+    await commit(() => {
       localStorage.setItem(restoreKey,JSON.stringify(b));
       localStorage.removeItem(legacyKey);
       Object.keys(settings()).forEach(k=>localStorage.removeItem(k));
       Object.entries(b.settings).forEach(([k,v])=>localStorage.setItem(k,v));
-    });
+    }, nextMap);
     apply(prepared);
   });
+  // Back to the published collection and photos. Preferences and planning data are left alone.
   const reset = () => exclusive(async()=>{
     const prepared=await Promise.all(window.bkModel.allNames.map(published));
-    transaction(()=>{localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey);});
+    await commit(()=>{localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey);}, photoStore.available() ? {} : null);
     apply(prepared);
   });
-  window.bkBackup = {export:backup, preview:b=>window.bkModel.diff(collection(),window.bkModel.migrate(b,collection()).datasets),restore,reset,
+  // The portable archive: the same backup, plus every photo it references that this browser can read.
+  const exportArchive = () => exclusive(async()=>{
+    const b = backup(), map = photoStore.available() ? await photoStore.getMap().catch(() => ({})) : {}, photos = [];
+    for (const id of b.photos.ids) {
+      try {
+        let blob = map[id] ? await photoStore.blob(map[id].sha256) : null;
+        if (!blob) { const r = await fetch(DATA + 'photos/' + id + '.webp'); if (!r.ok) continue; blob = await r.blob(); }
+        photos.push({id, bytes: new Uint8Array(await blob.arrayBuffer())});
+      } catch (e) { /* listed as missing in the archive */ }
+    }
+    return new Blob([await window.bkArchive.pack(b, photos)], {type: 'application/zip'});
+  });
+  const readArchive = async (bytes) => window.bkArchive.unpack(bytes);
+  window.bkBackup = {export:backup, exportArchive, readArchive,
+    preview:b=>window.bkModel.diff(collection(),window.bkModel.migrate(b,collection()).datasets),restore,reset,
+    ignoredSettings:b=>window.bkModel.checkSettings(b && b.settings).ignored,
     isRestored:()=>!!(localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey))};
   const loadData = async () => {
+    if (photoStore.available()) { try { await photoStore.show(await photoStore.getMap()); } catch (e) { console.error('Local photos could not load', e); } }
     let saved;
     try { const raw=localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
     catch(e) { console.error('Saved collection could not load',e); }
