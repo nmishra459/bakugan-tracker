@@ -70,7 +70,8 @@ const setCompact = (next, animate = false) => {
   const start=performance.now();
   const tick=now=>{
     if(animation!==state)return;
-    const p=Math.min(1,Math.max(0,(now-start)/280)), q=Math.pow(1-p,3);
+    // A gentle ease-in/out avoids the sharp initial acceleration of cubic ease-out.
+    const p=Math.min(1,Math.max(0,(now-start)/320)), q=1-p*p*(3-2*p);
     for(const t of tracks){
       t.dot.style.transform='translate3d('+(t.dx*q)+'px,'+(t.dy*q)+'px,0) scale('+(1+(t.scale-1)*q)+')';
       if(t.fade)t.dot.style.opacity=String(1-q);
