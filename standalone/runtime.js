@@ -137,7 +137,15 @@
   let busy=false;
   const exclusive = async fn => {
     if(busy)throw Error('A backup operation is already running');
-    busy=true;try{return await fn();}finally{busy=false;}
+    busy=true;
+    try {
+      // Serialize operations between tabs when the browser supports Web Locks.
+      if (navigator.locks) return await navigator.locks.request('bk-collection-backup', {ifAvailable:true}, lock=>{
+        if (!lock) throw Error('A backup operation is already running in another tab');
+        return fn();
+      });
+      return await fn();
+    } finally {busy=false;}
   };
   // Storage is changed only after all dataset loaders succeed. Roll back on quota errors.
   const transaction = fn => {
@@ -159,7 +167,7 @@
     if (nextMap) { before = await photoStore.getMap(); await photoStore.setMap(nextMap); }
     try { transaction(write); }
     catch (e) { if (before) { try { await photoStore.setMap(before); } catch (_) { throw Error('Restore failed and the photo map could not be rolled back. Reload and check your backup.', {cause:e}); } } throw e; }
-    if (nextMap) { await photoStore.show(nextMap); photoStore.collect(nextMap); }
+    if (nextMap) { await photoStore.show(nextMap); if (navigator.locks) await photoStore.collect(nextMap); }
   };
   const restore = (candidate, photos) => exclusive(async()=>{
     const b=window.bkModel.migrate(candidate,collection());
