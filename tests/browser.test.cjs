@@ -155,7 +155,10 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.locator('#all-pieces .bk-pvsw [data-pv=tiers]').click();
       assert.equal(await toggle.getAttribute('aria-pressed'),'true');
       await page.reload();
-      await toggle.scrollIntoViewIfNeeded();
+      // Wait for the data before scrolling: the page grows as it loads, and the tier list draws only once it is near
+      // the viewport, so a scroll made too early can leave it below the fold and never drawn.
+      await page.waitForFunction(()=>window.dash&&['priced','b1','bakutech'].every(n=>window.dash.data(n).status==='ok'));
+      await page.locator('#tier-list').scrollIntoViewIfNeeded();
       await page.waitForSelector(selector);
       assert.equal(await toggle.getAttribute('aria-pressed'),'true');
       assert.equal((await visibleIds()).length,total);
