@@ -1400,3 +1400,10 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 @keyframes bkTierLabels{from{opacity:0}to{opacity:1}}
 #tier-list .bk-motion-active .bk-compact-head,#tier-list .bk-motion-active .bk-tlbadge,#tier-list .bk-motion-active .bk-chip>span,#tier-list .bk-motion-active .bk-chip>b,#tier-list .bk-motion-active .bk-more{animation:bkTierLabels .45s ease both}
 @media(prefers-reduced-motion:reduce){#tier-list .bk-motion-active *{animation:none!important}}
+
+.bk-wplanner{margin:12px 0 20px;padding:12px 0;border-bottom:1px solid var(--line)}
+.bk-wplan-controls,.bk-wplan-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bk-wplan-controls input,.bk-wplan-controls select,.bk-wplan-controls button,.bk-wplan-edit input,.bk-wplan-edit select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.bk-wplan-controls input{flex:1;min-width:140px}.bk-wplanner p{font-size:13px;margin:10px 0 4px;color:var(--fg)}.bk-wplanner small,.bk-wplan-feedback{color:var(--mut);font-size:12px}
+.bk-wplan-edit{flex:1 0 100%}.bk-wplan-edit input{width:110px}.bk-wplan-tag{position:absolute;right:6px;top:6px;background:#121722e8;color:#fff;padding:3px 6px;border-radius:6px;font-size:11px;z-index:2}
+#wish-gallery .bk-wtile[hidden],#wish-gallery .bk-plan-empty{display:none!important}
