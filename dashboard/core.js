@@ -1148,8 +1148,9 @@ const t = dash.data('tierList'), a = dash.data('all');
 if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier list could not load.'; return; }
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
 const on = st.f.active(), sig = st.f.sig();
-const key = sig + '#' + JSON.stringify(st.open) + '#' + a.data.filter(st.f.pass).map((p) => p.id + ':' + p.value + ':' + p.finish).join('|');
-if (st.key === key && el.childElementCount) return;
+const key = sig + '#' + a.data.filter(st.f.pass).map((p) => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes])).join('|');
+const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } w.querySelectorAll('.bk-chip').forEach(chip => { chip.tabIndex = el.closest('#tier-list').classList.contains('compact') || expanded || !chip.classList.contains('bk-tier-extra') ? 0 : -1; }); });
+if (st.key === key && el.childElementCount) { applyOpen(); return; }
 st.key = key;
 // Chips pop in on first load and again when the filters change; a data refresh redraws quietly.
 const pop = motion && (!st.p || (st.sig != null && st.sig !== sig));
@@ -1158,7 +1159,7 @@ st.p = true; st.sig = sig;
 let k = 0;
 el.replaceChildren(...t.data.map((row) => {
 const [col, range, lo, hi] = TL[row.tier];
-const wrap = document.createElement('div'); wrap.className = 'bk-tlrow';
+const wrap = document.createElement('div'); wrap.className = 'bk-tlrow'; wrap.dataset.tier = row.tier;
 const badge = document.createElement('div'); badge.className = 'bk-tlbadge'; badge.style.background = col;
 badge.style.boxShadow = 'inset -1px 0 0 rgba(0,0,0,.2)';
 const L = document.createElement('div'); L.className = 'L'; L.textContent = row.tier;
@@ -1173,24 +1174,26 @@ cv.dataset.source = 'tierList'; cv.dataset.field = 'value'; cv.dataset.where = '
 }
 c.append(cp, ' pcs · ', cv); badge.append(L, r, c);
 const chips = document.createElement('div'); chips.className = 'bk-chips';
-const showAll = st.open[row.tier] || pcs.length <= LIMIT + 5;
-(showAll ? pcs : pcs.slice(0, LIMIT)).forEach((p) => {
-const chip = document.createElement('span'); chip.className = 'bk-chip'; chip.style.setProperty('--d', Math.min(k++ * 12, 1400) + 'ms');
+wrap.dataset.count = pcs.length;
+wrap.classList.toggle('bk-tier-empty', !pcs.length);
+pcs.forEach((p, index) => {
+const chip = document.createElement('span'); chip.className = 'bk-chip'; chip.dataset.id = p.id; chip.setAttribute('role','button'); chip.setAttribute('aria-label', [p.attribute,p.finish,p.bakugan,money(p.value)].filter(Boolean).join(' ')); chip.tabIndex = 0; if (pcs.length > LIMIT + 5 && index >= LIMIT) chip.classList.add('bk-tier-extra'); chip.style.setProperty('--d', Math.min(k++ * 12, 1400) + 'ms');
 chip.title = [p.attribute, p.finish, p.notes].filter(Boolean).join(' · ');
 const b = cssBall(p); const dot = document.createElement('i'); dot.className = ('dot ' + b.cls).trim(); dot.style.setProperty('--c', b.c); dot.style.background = ballBg(p);
 const nm = document.createElement('span'); nm.textContent = (p.finish ? p.finish + ' ' : '') + p.bakugan;
 const pr = document.createElement('b'); pr.textContent = money(p.value);
-chip.append(dot, nm, pr); chip.addEventListener('click', (ev) => openCard(p, ev)); chips.append(chip);
+chip.append(dot, nm, pr); chip.addEventListener('click', (ev) => openCard(p, ev)); chip.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCard(p, ev); } }); chips.append(chip);
 });
 
 if (pcs.length > LIMIT + 5) {
 const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bk-more';
 btn.textContent = st.open[row.tier] ? 'Show fewer' : 'Show all ' + pcs.length;
-btn.addEventListener('click', () => { st.open[row.tier] = !st.open[row.tier]; dash.draw('tierlist'); });
+btn.addEventListener('click', () => { st.open[row.tier] = !st.open[row.tier]; applyOpen(); });
 chips.append(btn);
 }
 wrap.append(badge, chips); return wrap;
 }));
+applyOpen();
 }
 });
 
