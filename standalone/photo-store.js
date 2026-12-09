@@ -25,6 +25,15 @@
     // Blobs are keyed by their SHA-256, so writing one twice is harmless.
     const putBlobs = (photos) => tx(['blobs'], 'readwrite', (t) => { const s = t.objectStore('blobs'); for (const p of photos.values()) s.put(new Blob([p.bytes], {type: p.type}), p.sha256); });
     const setMap = (map) => tx(['meta'], 'readwrite', (t) => { t.objectStore('meta').put(map, 'map'); });
+    // The collection envelope and its photo map are committed in one IndexedDB transaction.
+    const collectionAdapter = {
+      read: () => tx(['meta'], 'readonly', t => req(t.objectStore('meta').get('collection'))),
+      compareAndSwap: (expected,next) => tx(['meta'], 'readwrite', async t => {
+        const s=t.objectStore('meta'), current=await req(s.get('collection'));
+        if((current?.revision||0)!==expected)return false;
+        s.put(next,'collection');s.put(next.photoMap,'map');return true;
+      })
+    };
     const blob = (sha) => tx(['blobs'], 'readonly', (t) => req(t.objectStore('blobs').get(sha)));
     // Drop blobs nothing points at any more. Best effort: a leftover blob costs space, not correctness.
     const collect = (map) => tx(['blobs'], 'readwrite', async (t) => {
@@ -37,7 +46,7 @@
       for (const u of localPhotos.values()) URL.revokeObjectURL(u);
       localPhotos.clear(); urls.forEach((u, id) => localPhotos.set(id, u));
     };
-    return {getMap, putBlobs, setMap, blob, collect, show, available: () => !!root.indexedDB};
+    return {collectionAdapter, getMap, putBlobs, setMap, blob, collect, show, available: () => !!root.indexedDB};
   }
   if(typeof module==='object'&&module.exports)module.exports=createPhotoStore;else root.bkCreatePhotoStore=createPhotoStore;
 })(typeof window==='object'?window:globalThis);

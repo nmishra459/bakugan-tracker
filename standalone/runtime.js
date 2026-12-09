@@ -120,7 +120,12 @@
   const prepare = (datasets) => Promise.all(window.bkModel.allNames.map(id => parseDataset(id, datasets[id])));
   const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
   const legacyKey = storageKey, restoreKey = 'bk-collection-restore-v2';
-  const reserved = new Set([legacyKey,restoreKey]);
+  const persistence = photoStore.available() ? window.bkCollectionStore.create(photoStore.collectionAdapter) : null;
+  let revision=0, restored=false, storageReady=false;
+  const legacy = () => localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey);
+  // Legacy data is retained until the new envelope is safely committed.
+  const removeLegacy = () => { try { localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey); } catch (_) {} };
+  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision});
   // Only the preferences a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
@@ -163,14 +168,32 @@
       throw e;
     }
   };
-  // The photo map is switched before local storage and switched back if storage fails, so a failed restore
-  // leaves both as they were. photos is a Map from an archive, or undefined for a JSON backup.
-  const commit = async (write, nextMap) => {
-    let before = null;
-    if (nextMap) { before = await photoStore.getMap(); await photoStore.setMap(nextMap); }
-    try { transaction(write); }
-    catch (e) { if (before) { try { await photoStore.setMap(before); } catch (_) { throw Error('Restore failed and the photo map could not be rolled back. Reload and check your backup.', {cause:e}); } } throw e; }
-    if (nextMap) { await photoStore.show(nextMap); if (navigator.locks) await photoStore.collect(nextMap); }
+  // Preferences remain browser-local. Apply them first and roll back if the atomic collection write fails.
+  const commit = async (candidate, nextMap, writePrefs) => {
+    if(!storageReady)throw Error('Collection storage is not ready.');
+    const previous=settings();
+    const restorePrefs=()=>transaction(()=>{
+      Object.keys(settings()).forEach(k=>localStorage.removeItem(k));
+      Object.entries(previous).forEach(([k,v])=>localStorage.setItem(k,v));
+    });
+    transaction(writePrefs);
+    try{
+      if(persistence){
+        const next=await persistence.write(revision,candidate,nextMap||{});
+        revision=next.revision;restored=!!next.backup;removeLegacy();
+      }else{
+        transaction(()=>{
+          if(candidate)localStorage.setItem(restoreKey,JSON.stringify(candidate));
+          else localStorage.removeItem(restoreKey);
+          localStorage.removeItem(legacyKey);
+        });
+        restored=!!candidate;
+      }
+    }catch(e){restorePrefs();throw e;}
+    if(nextMap){
+      await photoStore.show(nextMap);
+      // Do not garbage collect here: another window may hold an older revision.
+    }
   };
   const restore = (candidate, photos) => exclusive(async()=>{
     const b=window.bkModel.migrate(candidate,collection());
@@ -187,18 +210,16 @@
       const current = await photoStore.getMap();
       nextMap = Object.fromEntries(Object.entries(current).filter(([id]) => ids.has(id)));
     }
-    await commit(() => {
-      localStorage.setItem(restoreKey,JSON.stringify(b));
-      localStorage.removeItem(legacyKey);
+    await commit(b,nextMap,() => {
       Object.keys(settings()).forEach(k=>localStorage.removeItem(k));
       Object.entries(b.settings).forEach(([k,v])=>localStorage.setItem(k,v));
-    }, nextMap);
+    });
     apply(prepared);
   });
   // Back to the published collection and photos. Preferences are left alone.
   const reset = () => exclusive(async()=>{
     const prepared=await Promise.all(window.bkModel.allNames.map(published));
-    await commit(()=>{localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey);}, photoStore.available() ? {} : null);
+    await commit(null,photoStore.available() ? {} : null,()=>{});
     apply(prepared);
   });
   // The portable archive: the same backup, plus every photo it references that this browser can read.
@@ -217,25 +238,41 @@
   window.bkBackup = {export:backup, exportArchive, readArchive,
     preview:b=>window.bkModel.diff(collection(),window.bkModel.migrate(b,collection()).datasets),restore,reset,
     ignoredSettings:b=>window.bkModel.checkSettings(b && b.settings).ignored,
-    isRestored:()=>!!(localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey))};
+    isRestored:()=>restored};
   const loadData = async () => {
-    // Give restored photos a short head start, but never let stalled storage block inventory.
-    if (photoStore.available()) {
-      let timer;
-      const photos = Promise.resolve().then(async () => {
-        await photoStore.show(await photoStore.getMap()); dataChanged();
-      }).catch(e => console.warn('Local photos could not load', e));
-      await Promise.race([photos, new Promise(resolve => { timer = setTimeout(resolve, 750); })]);
-      clearTimeout(timer);
-    }
+    // Stalled storage must never hold up the inventory: a slow read falls back to the published collection
+    // (with writes refused), and restored photos get only a short head start.
+    const within = (job, ms, what) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(Error(what + ' timed out')), ms); })]).finally(() => clearTimeout(timer)); };
+    const showPhotos = async () => {
+      const photos = Promise.resolve().then(async () => { await photoStore.show(await photoStore.getMap()); dataChanged(); }).catch(e => console.warn('Local photos could not load', e));
+      await within(photos, 750, 'Photos').catch(() => {});
+    };
     let saved;
-    try { const raw=localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
-    catch(e) { console.error('Saved collection could not load',e); }
-    if(saved) {
-      try {
+    try {
+      if(persistence){
+        const stored=await within(persistence.read(),5000,'Collection storage');
+        revision=stored.revision;
+        saved=stored.backup;
+        if(stored.revision===0&&legacy()){
+          saved=window.bkModel.validateBackup(JSON.parse(legacy()));
+          if(saved.version===1){const wish=await published('wishlist');saved=window.bkModel.migrate(saved,{wishlist:wish.answer});}
+          const ids=new Set(saved.photos.ids);
+          const map=Object.fromEntries(Object.entries(await photoStore.getMap()).filter(([id])=>ids.has(id)));
+          // Validate all loaders before migrating; do not erase old storage on failure.
+          await prepare(saved.datasets);
+          try{const next=await persistence.write(0,saved,map);revision=next.revision;removeLegacy();}
+          catch(err){if(err.name!=='CollectionConflict')throw err;const next=await persistence.read();revision=next.revision;saved=next.backup;}
+        }
+        await showPhotos();
+      }else if(legacy()){
+        saved=window.bkModel.validateBackup(JSON.parse(legacy()));
         if(saved.version===1){const wish=await published('wishlist');saved=window.bkModel.migrate(saved,{wishlist:wish.answer});}
-        apply(await prepare(saved.datasets));return;
-      }catch(e){console.error('Saved collection could not load',e);}
+      }
+      storageReady=true;restored=!!saved;
+      if(saved){apply(await prepare(saved.datasets));return;}
+    }catch(err){
+      // Keep corrupt or inaccessible local data intact and refuse further writes.
+      storageReady=false;console.error('Saved collection could not load',err);
     }
     await Promise.all(window.bkModel.allNames.map(async id=>{
       try {const p=await published(id);model.set(id,p.answer,p.data);}

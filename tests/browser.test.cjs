@@ -442,7 +442,14 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.equal(await page.evaluate(()=>window.dash.data('support').data.some(r=>r.name==='Falcon Fly'&&r.diecast&&r.value===20)),true);
     await page.evaluate(()=>window.bkBackup.reset());
     // Also exercise a historical backup already persisted by an earlier release.
-    await page.evaluate(b=>localStorage.setItem('bk-collection-restore-v2',JSON.stringify(b)),historical);
+    await page.evaluate(async b=>{
+      await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('bk-photos',1);
+        req.onerror=()=>reject(req.error);
+        req.onsuccess=()=>{const db=req.result,t=db.transaction('meta','readwrite');t.objectStore('meta').delete('collection');t.oncomplete=()=>{db.close();resolve();};t.onerror=()=>{db.close();reject(t.error);};};
+      });
+      localStorage.setItem('bk-collection-restore-v2',JSON.stringify(b));
+    },historical);
     await page.reload();await ready();
     assert.deepEqual((await page.evaluate(()=>window.bkBackup.export())).datasets.support,exported.datasets.support);
     assert.deepEqual(errors,[]);await ctx.close();
