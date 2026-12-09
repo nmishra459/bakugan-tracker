@@ -4,3 +4,6 @@ __pycache__/
 desktop-dist/
 performance-results/
 visual-results/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
