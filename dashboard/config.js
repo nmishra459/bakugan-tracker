@@ -189,6 +189,22 @@ if (c) c.rows.forEach((x) => { const hit = !q || x.text.includes(q); x.tr.hidden
 const d = dash.data(E.tab), t = tabOf(E.tab);
 ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.label}` : `${d.data.length} pieces in ${t.label}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
 };
+// Switching tabs cross-fades the table in place: a still copy of the old table is pinned exactly over it and fades
+// out while the new one fades in underneath.
+const fadeSwap = () => {
+if (!ui || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+const wrap = ui.tbl.parentElement; if (!wrap || !wrap.offsetParent) return;
+document.querySelectorAll('.bk-ed-ghost').forEach((g) => g.remove());
+const r = wrap.getBoundingClientRect(), g = wrap.cloneNode(true);
+g.classList.add('bk-ed-ghost'); g.setAttribute('aria-hidden', 'true'); g.querySelectorAll('input,select,button').forEach((x) => { x.tabIndex = -1; });
+Object.assign(g.style, {position: 'fixed', left: '0px', top: '0px', width: r.width + 'px', height: r.height + 'px', margin: '0', pointerEvents: 'none', overflow: 'hidden'});
+wrap.parentElement.append(g);
+const n = g.getBoundingClientRect(); g.style.left = (r.left - n.left) + 'px'; g.style.top = (r.top - n.top) + 'px';
+g.scrollTop = wrap.scrollTop; g.scrollLeft = wrap.scrollLeft;
+wrap.classList.add('bk-ed-in0'); void wrap.offsetWidth;
+requestAnimationFrame(() => { wrap.classList.remove('bk-ed-in0'); g.classList.add('bye'); });
+setTimeout(() => g.remove(), 320);
+};
 const buildBody = (t, d) => {
 const cols = colsOf(t);
 const tb = mk('tbody'), rows = [];
@@ -282,11 +298,12 @@ const c = cache[t.id];
 if (ui.tab !== t.id || ui.tbl.querySelector('tbody') !== c.tbody) {
 const keepNew = ui.tab === t.id ? ui.tbl.querySelector('.bk-ed-new') : null;
 closeMenu();
+if (ui.tab && ui.tab !== t.id) fadeSwap();
 ui.tbl.replaceChildren(headOf(t), c.tbody); ui.tbl.classList.toggle('sup', !!t.support);
 if (keepNew) c.tbody.prepend(keepNew);
 ui.tab = t.id;
 }
-} else if (ui.tab !== t.id) { ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tbl.classList.toggle('sup', !!t.support); ui.tab = t.id; }
+} else if (ui.tab !== t.id) { if (ui.tab) fadeSwap(); ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tbl.classList.toggle('sup', !!t.support); ui.tab = t.id; }
 applyFilter();
 },
 unmount: (el, st) => { clearInterval(st && st.tick); ui = null; }
