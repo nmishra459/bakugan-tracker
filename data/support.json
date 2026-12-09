@@ -74,8 +74,8 @@
       "Darkus",
       "",
       "TRUE",
-      "$5",
-      "Placeholder price"
+      "$20",
+      "Owner valuation"
     ],
     [
       "7",
@@ -393,8 +393,8 @@
       "Haos",
       "",
       "FALSE",
-      "$5",
-      "Placeholder price"
+      "$15",
+      "Owner valuation"
     ],
     [
       "36",
@@ -734,8 +734,8 @@
       "Haos",
       "",
       "FALSE",
-      "$5",
-      "Maxus Coloring; Placeholder price"
+      "$12",
+      "Maxus Coloring; Owner-directed estimate; comparable Maxus components"
     ],
     [
       "67",
@@ -888,8 +888,8 @@
       "",
       "Gold",
       "FALSE",
-      "$5",
-      "Recast; Placeholder price"
+      "$50",
+      "Recast; Owner valuation"
     ]
   ]
 }
