@@ -223,13 +223,25 @@ return !(xs.length && Math.max(...xs) - Math.min(...xs) <= 10 && Math.max(...ys)
 };
 const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><clipPath id="${p}top"><rect x="0" y="0" width="100" height="50"/></clipPath><clipPath id="${p}bot"><rect x="0" y="50" width="100" height="50"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
 const uriCache = new Map();
+// Shared geometry and definitions are identical for every URI; construct them lazily once.
+let uriDefs;
+const rowCache = new WeakMap();
+const artStats = {calls:0,rowHits:0,sharedHits:0,generated:0};
+const artInputs = r => JSON.stringify([r.bakugan,r.mold,r.variant,r.group,r.attribute,r.finish,r.notes,r.tab,r.season]);
 const ballBg = (r) => {
+artStats.calls++;
+const input = artInputs(r), cached = rowCache.get(r);
+if (cached && cached.input === input) { artStats.rowHits++; return cached.uri; }
 const v = ALLV.indexOf(variantOf(r)), sp = splitOf(r), cl = clear(r), key = [v, kind(r), r.group, pearl(r), sp ? sp.join('/') : '', halfClear(r) || '', cl ? 'c' : '', isB1(r) ? 'b1' : isBT(r) ? 'bt' : '', eraOf(r), kind(r) === 'rainbow' ? 'o' + rbOrder(r) : ''].join('|');
 if (!uriCache.has(key)) {
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>${armorDefs('u')}${rbDefs('urb')}</defs><g>${armorBody(r, {clip: 'uclip', shade: 'ushade', rb: 'urb'})}</g></svg>`;
+artStats.generated++;
+uriDefs ??= armorDefs('u') + rbDefs('urb');
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>${uriDefs}</defs><g>${armorBody(r, {clip: 'uclip', shade: 'ushade', rb: 'urb'})}</g></svg>`;
 uriCache.set(key, `center / 100% 100% no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-}
-return uriCache.get(key);
+} else artStats.sharedHits++;
+const uri = uriCache.get(key);
+rowCache.set(r, {input, uri});
+return uri;
 };
 const defs = (p) => {
 const rg = (id, a, b, c) => `<radialGradient id="${p}${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
@@ -251,5 +263,6 @@ const attrIcon = (g, size) => { const i = document.createElement('i'); i.classNa
 window.bkAttrIcon = attrIcon;
 const attrUri = (g) => { const m = ballBg(attrBall(g)).match(/url\("(.*)"\)$/); return m ? m[1] : ''; };
 const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') || !['gold', 'metalgold', 'bronze', 'steel', 'bluecast', 'rainbow'].includes(k) ? (k.startsWith('a-') ? '' : 'tr') : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: k === 'bluecast' ? '#3b8cff' : k === 'metalgold' ? '#e8b93a' : C[r.group] || C.Other}; };
+window.bkBallArtStats = () => ({...artStats, unique:uriCache.size});
 window.bkBallArt = Object.freeze({C, BASE7, kind, clear, ballBg, defs, ball, attrBall, attrIcon, attrUri, cssBall});
 }
