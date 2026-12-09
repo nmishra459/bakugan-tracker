@@ -6,8 +6,9 @@
 
 <div class="bk bk-loading">
   <div class="bk-top">
+    <nav class="bk-tabs" role="tablist" aria-label="Pages"><button type="button" class="bk-tab" role="tab" data-tab="collection" aria-selected="true" aria-controls="collection">Collection</button><button type="button" class="bk-tab" role="tab" data-tab="wishlist" aria-selected="false" aria-controls="wishlist">Wishlist</button><button type="button" class="bk-tab" role="tab" data-tab="config" aria-selected="false" aria-controls="config">Edit</button></nav>
     <div class="bk-topr">
-    <label class="bk-jumpbtn" title="Jump to section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><select id="bk-jump" aria-label="Jump to section"><option value="">Jump to…</option><option value="overview">Top</option><option value="display-case">Breakdown</option><option value="attribute-champions">Champions</option><option value="all-pieces">Inventory</option></select></label>
+    <label class="bk-jumpbtn" title="Jump to section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><select id="bk-jump" aria-label="Jump to section"><option value="">Jump to…</option><option value="overview">Top</option><option value="display-case">Breakdown</option><option value="attribute-champions">Champions</option><option value="all-pieces">Inventory</option></select><select id="bk-wjump" data-draw="wJump" data-source="wishSections" aria-label="Jump to wishlist section"></select></label>
     <button type="button" class="bk-findbtn" id="bk-findbtn" aria-label="Find a piece" aria-keyshortcuts="/" title="Find a piece ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span>Find</span><kbd>/</kbd></button>
     <button type="button" class="bk-themebtn" id="bk-theme" aria-label="Light mode" aria-pressed="false" title="Light / dark"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     </div>
@@ -65,7 +66,7 @@
       <div class="bk-tpv" data-cv="supshelf" aria-hidden="true">
     <div class="bk-cfw" aria-hidden="true"><div class="bk-cfwi"><div class="bk-tools bk-ctools">
       <input id="bk-csq" type="search" autocomplete="off" placeholder="Search support pieces" aria-label="Search support pieces">
-      <div class="bk-afs" role="group" aria-label="Type"><button type="button" class="bk-af" data-ctype="" aria-pressed="true">All</button><button type="button" class="bk-af" data-ctype="Trap" aria-pressed="false" title="Trap" aria-label="Trap">Traps</button><button type="button" class="bk-af" data-ctype="Battle Gear" aria-pressed="false" title="Battle Gear" aria-label="Battle Gear">Battle Gear</button><button type="button" class="bk-af" data-ctype="Mobile Assault" aria-pressed="false" title="Mobile Assault" aria-label="Mobile Assault">Mobile Assaults</button><button type="button" class="bk-af" data-ctype="BakuNano" aria-pressed="false" title="BakuNano" aria-label="BakuNano">BakuNano</button><button type="button" class="bk-af" data-ctype="Battle Suit" aria-pressed="false" title="Battle Suit" aria-label="Battle Suit">Battle Suits</button></div>
+      <div class="bk-afs" role="group" aria-label="Type"><button type="button" class="bk-af" data-ctype="" aria-pressed="true">All</button><button type="button" class="bk-af" data-ctype="Trap" aria-pressed="false" title="Trap" aria-label="Trap">Traps</button><button type="button" class="bk-af" data-ctype="Battle Gear" aria-pressed="false" title="Battle Gear" aria-label="Battle Gear">Battle Gear</button><button type="button" class="bk-af" data-ctype="Mobile Assault" aria-pressed="false" title="Mobile Assault" aria-label="Mobile Assault">Mobile Assaults</button><button type="button" class="bk-af" data-ctype="BakuNano" aria-pressed="false" title="BakuNano" aria-label="BakuNano">BakuNano</button><button type="button" class="bk-af" data-ctype="Battle Suit" aria-pressed="false" title="Battle Suit" aria-label="Battle Suit">Battle Suits</button><button type="button" class="bk-af" data-ctype="Mechtogan" aria-pressed="false" title="Mechtogan" aria-label="Mechtogan" hidden>Mechtogans</button></div>
       <div class="bk-afs" role="group" aria-label="Attribute"><button type="button" class="bk-af" data-cattr="" aria-pressed="true">All</button><button type="button" class="bk-af" data-cattr="Pyrus" aria-pressed="false" title="Pyrus" aria-label="Pyrus"><i class="bk-aico" data-icon="Pyrus"></i></button><button type="button" class="bk-af" data-cattr="Aquos" aria-pressed="false" title="Aquos" aria-label="Aquos"><i class="bk-aico" data-icon="Aquos"></i></button><button type="button" class="bk-af" data-cattr="Darkus" aria-pressed="false" title="Darkus" aria-label="Darkus"><i class="bk-aico" data-icon="Darkus"></i></button><button type="button" class="bk-af" data-cattr="Haos" aria-pressed="false" title="Haos" aria-label="Haos"><i class="bk-aico" data-icon="Haos"></i></button><button type="button" class="bk-af" data-cattr="Subterra" aria-pressed="false" title="Subterra" aria-label="Subterra"><i class="bk-aico" data-icon="Subterra"></i></button><button type="button" class="bk-af" data-cattr="Ventus" aria-pressed="false" title="Ventus" aria-label="Ventus"><i class="bk-aico" data-icon="Ventus"></i></button></div>
       <div class="bk-afs" role="group" aria-label="Accent"><button type="button" class="bk-af" data-cacc="" aria-pressed="true">All</button><button type="button" class="bk-af" data-cacc="Gold" aria-pressed="false" title="Gold" aria-label="Gold"><i class="bk-msw" data-m="Gold"></i></button><button type="button" class="bk-af" data-cacc="Silver" aria-pressed="false" title="Silver" aria-label="Silver"><i class="bk-msw" data-m="Silver"></i></button><button type="button" class="bk-af" data-cacc="Copper" aria-pressed="false" title="Copper" aria-label="Copper"><i class="bk-msw" data-m="Copper"></i></button></div>
     </div></div></div>
@@ -110,7 +111,7 @@
     <div class="bk-sinv">
       <div class="bk-tools bk-stick bk-stools">
         <input id="bk-supq" type="search" autocomplete="off" placeholder="Search support pieces" aria-label="Search support pieces">
-        <div class="bk-afs" role="group" aria-label="Type"><button type="button" class="bk-af" data-stype="" aria-pressed="true">All</button><button type="button" class="bk-af" data-stype="Trap" aria-pressed="false">Traps</button><button type="button" class="bk-af" data-stype="Battle Gear" aria-pressed="false">Battle Gear</button><button type="button" class="bk-af" data-stype="Mobile Assault" aria-pressed="false">Mobile Assaults</button><button type="button" class="bk-af" data-stype="BakuNano" aria-pressed="false">BakuNano</button><button type="button" class="bk-af" data-stype="Battle Suit" aria-pressed="false">Battle Suits</button></div>
+        <div class="bk-afs" role="group" aria-label="Type"><button type="button" class="bk-af" data-stype="" aria-pressed="true">All</button><button type="button" class="bk-af" data-stype="Trap" aria-pressed="false">Traps</button><button type="button" class="bk-af" data-stype="Battle Gear" aria-pressed="false">Battle Gear</button><button type="button" class="bk-af" data-stype="Mobile Assault" aria-pressed="false">Mobile Assaults</button><button type="button" class="bk-af" data-stype="BakuNano" aria-pressed="false">BakuNano</button><button type="button" class="bk-af" data-stype="Battle Suit" aria-pressed="false">Battle Suits</button><button type="button" class="bk-af" data-stype="Mechtogan" aria-pressed="false" title="Mechtogan" aria-label="Mechtogan" hidden>Mechtogans</button></div>
         <div class="bk-afs" role="group" aria-label="Attribute"><button type="button" class="bk-af" data-sattr="" aria-pressed="true">All</button><button type="button" class="bk-af" data-sattr="Pyrus" aria-pressed="false" title="Pyrus" aria-label="Pyrus"><i class="bk-aico" data-icon="Pyrus"></i></button><button type="button" class="bk-af" data-sattr="Aquos" aria-pressed="false" title="Aquos" aria-label="Aquos"><i class="bk-aico" data-icon="Aquos"></i></button><button type="button" class="bk-af" data-sattr="Darkus" aria-pressed="false" title="Darkus" aria-label="Darkus"><i class="bk-aico" data-icon="Darkus"></i></button><button type="button" class="bk-af" data-sattr="Haos" aria-pressed="false" title="Haos" aria-label="Haos"><i class="bk-aico" data-icon="Haos"></i></button><button type="button" class="bk-af" data-sattr="Subterra" aria-pressed="false" title="Subterra" aria-label="Subterra"><i class="bk-aico" data-icon="Subterra"></i></button><button type="button" class="bk-af" data-sattr="Ventus" aria-pressed="false" title="Ventus" aria-label="Ventus"><i class="bk-aico" data-icon="Ventus"></i></button></div>
         <div class="bk-afs" role="group" aria-label="Accent"><button type="button" class="bk-af" data-sacc="" aria-pressed="true">All</button><button type="button" class="bk-af" data-sacc="Gold" aria-pressed="false" title="Gold" aria-label="Gold"><i class="bk-msw" data-m="Gold"></i></button><button type="button" class="bk-af" data-sacc="Silver" aria-pressed="false" title="Silver" aria-label="Silver"><i class="bk-msw" data-m="Silver"></i></button><button type="button" class="bk-af" data-sacc="Copper" aria-pressed="false" title="Copper" aria-label="Copper"><i class="bk-msw" data-m="Copper"></i></button></div>
       </div>
@@ -127,9 +128,24 @@
       </div>
     </div>
   </section>
-  <p class="bk-foot">Source: Bakugan Inventory Google Sheet (Priced, B1, BakuTech and Support tabs).</p>
+  <p class="bk-foot">Source: Bakugan Inventory Google Sheet (B2, B1, BakuTech and Support tabs).</p>
   </section>
 
+  <section class="bk-page" id="wishlist" role="tabpanel" hidden>
+    <header class="bk-hero">
+      <div>
+        <h1 class="bk-title wish">Bakugan wishlist</h1>
+      </div>
+    </header>
+    <div class="bk-wbar">
+      <div class="bk-fmode bk-wsub" role="group" aria-label="Wishlist"><button type="button" data-wsub="bakugan" aria-pressed="true">Bakugan</button><button type="button" data-wsub="support" aria-pressed="false">Support</button><button type="button" data-wsub="cards" aria-pressed="false">Cards</button></div>
+      <nav class="bk-wchips" data-draw="wChips" data-source="wishSections wishlist" aria-label="Wishlist sections"></nav>
+      <div class="bk-wsize" role="group" aria-label="Photo size"><button type="button" data-wsize="s" aria-pressed="false" aria-label="Small photos" title="Small photos"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="1.6" width="3.47" height="3.47" rx="1"/><rect x="1.6" y="6.266666666666667" width="3.47" height="3.47" rx="1"/><rect x="1.6" y="10.933333333333334" width="3.47" height="3.47" rx="1"/><rect x="6.266666666666667" y="1.6" width="3.47" height="3.47" rx="1"/><rect x="6.266666666666667" y="6.266666666666667" width="3.47" height="3.47" rx="1"/><rect x="6.266666666666667" y="10.933333333333334" width="3.47" height="3.47" rx="1"/><rect x="10.933333333333334" y="1.6" width="3.47" height="3.47" rx="1"/><rect x="10.933333333333334" y="6.266666666666667" width="3.47" height="3.47" rx="1"/><rect x="10.933333333333334" y="10.933333333333334" width="3.47" height="3.47" rx="1"/></svg></button><button type="button" data-wsize="m" aria-pressed="true" aria-label="Medium photos" title="Medium photos"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="1.6" width="5.80" height="5.80" rx="1"/><rect x="1.6" y="8.6" width="5.80" height="5.80" rx="1"/><rect x="8.6" y="1.6" width="5.80" height="5.80" rx="1"/><rect x="8.6" y="8.6" width="5.80" height="5.80" rx="1"/></svg></button><button type="button" data-wsize="l" aria-pressed="false" aria-label="Large photos" title="Large photos"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="1.6" width="12.80" height="12.80" rx="1"/></svg></button></div>
+    </div>
+    <div class="bk-wgallery dash-skeleton" id="wish-gallery" data-draw="wGallery" data-source="wishlist wishSections"></div>
+    <div class="bk-wv" data-draw="wViewer" data-source="wishlist"></div>
+    <div class="bk-wtoast" data-draw="wToast" role="status" aria-live="polite"></div>
+  </section>
   <section class="bk-page" id="config" role="tabpanel" hidden>
     <header class="bk-hero">
       <div>
@@ -155,11 +171,14 @@
 <script src="facts.js"></script>
 
 <script src="card.js"></script>
+<script src="wishdata.js"></script>
 
+<script src="sortable.js"></script><script src="wish.js"></script>
 <script src="rows.js"></script>
 <script src="reveal.js"></script>
 <script src="pieces.js"></script>
 <script src="champs.js"></script>
+<script src="support-layout.js"></script>
 <script src="support.js"></script>
 <script src="config.js"></script>
 <script src="h2i.js"></script><script src="snap.js"></script>

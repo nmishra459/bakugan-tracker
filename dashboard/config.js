@@ -5,19 +5,20 @@
 // so typing and clicking stay instant; saves go out in the background and the page catches up a few seconds later.
 const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', GS = 'Google Sheets';
 const TABS = [
-{id: 'priced', name: 'Priced', label: 'Priced', sheetId: 101, season: true},
+// B2: the standard-size balls. The id stays 'priced' so saved links and data keep working.
+{id: 'priced', name: 'B2', label: 'B2', sheetId: 101, season: true},
 {id: 'b1', name: 'B1', label: 'B1', sheetId: 103},
 {id: 'bakutech', name: 'BakuTech', label: 'BakuTech', sheetId: 104},
 {id: 'support', name: 'Support', label: 'Support', sheetId: 9100, support: true}];
 const ATTRS = ['', 'Pyrus', 'Darkus', 'Aquos', 'Ventus', 'Subterra', 'Haos'];
 const SEASONS = ['', 'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS'};
-// Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (Priced only).
+// Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (B2 only, from the Seasons tab).
 const COLS = [{k: 'bakugan', c: 'B', label: 'Bakugan'}, {k: 'attribute', c: 'C', label: 'Attribute', opts: ATTRS},
 {k: 'finish', c: 'D', label: 'Finish / Edition'}, {k: 'notes', c: 'E', label: 'Notes'}, {k: 'value', c: 'F', label: 'Value'},
 {k: 'season', c: 'G', label: 'Season', opts: SEASONS, onlySeason: true}];
 // Support columns: A #, B Name, C Type, D Season, E Attribute, F Accent, G Diecast (checkbox), H Est. Value, I Notes.
-const STYPES = ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'], ACCENTS = ['', 'Gold', 'Silver', 'Copper'];
+const STYPES = window.BK_SUP.types, ACCENTS = ['', 'Gold', 'Silver', 'Copper'];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'diecast', c: 'G', label: 'Diecast', bool: true}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'H', label: 'Value'}, {k: 'notes', c: 'I', label: 'Notes'}];
@@ -59,12 +60,22 @@ rt = setTimeout(function go() { if (editing()) { rt = setTimeout(go, 1500); retu
 let queue = Promise.resolve();
 const enqueue = (fn) => (queue = queue.then(fn, fn));
 
+// A B2 piece's season isn't stored on its row: column G is filled by a formula from the Seasons tab, by name, and any
+// value typed into G would break that formula for every row. So a season is saved against the name on the Seasons tab.
+const setSeason = async (name, season) => {
+const v = (await call('get_values', {spreadsheetId: SHEET, range: 'Seasons!A:A'})) || {};
+const rows = v.values || (v.content && v.content.values) || [];
+const i = rows.findIndex((r, j) => j > 0 && r && String(r[0]).trim().toLowerCase() === name.trim().toLowerCase());
+if (i > 0) await call('update_values', {spreadsheetId: SHEET, range: 'Seasons!B' + (i + 1), values: [[season]]});
+else if (season) await call('append_values', {spreadsheetId: SHEET, range: 'Seasons!A1', values: [[name.trim(), season]]});
+};
 const save = (t, row, k, val, el) => {
 const col = colsOf(t).find((c) => c.k === k);
 el.classList.remove('ok', 'bad'); el.classList.add('busy'); el.dataset.orig = val;
 return enqueue(async () => {
 try {
-await call('update_values', {spreadsheetId: SHEET, range: `'${t.name}'!${col.c}${row}`, values: [[cellOut(k, val)]]});
+if (t.season && k === 'season') { const r = (dash.data(t.id).data || []).find((x) => x.row === row); if (!r) throw {code: 'gone'}; await setSeason(r.bakugan, val); }
+else await call('update_values', {spreadsheetId: SHEET, range: `'${t.name}'!${col.c}${row}`, values: [[cellOut(k, val)]]});
 el.classList.remove('busy'); el.classList.add('ok'); setTimeout(() => el.classList.remove('ok'), 1400);
 resync([t.id]);
 } catch (e) { el.classList.remove('busy'); el.classList.add('bad'); say(why(e), true); }
@@ -81,9 +92,10 @@ const d = dash.data(t.id), next = d3.max(d.status === 'ok' ? d.data : [], (r) =>
 // One cell per sheet column, by letter; A is the running number.
 const row = [String(next)]; colsOf(t).forEach((c) => { row[c.c.charCodeAt(0) - 65] = cellOut(c.k, vals[c.k] == null ? '' : vals[c.k]); });
 for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
+if (t.season) { row.length = 6; if (vals.season) await setSeason(nm, vals.season); }
 await call('append_values', {spreadsheetId: SHEET, range: `'${t.name}'!A1`, values: [row]});
 tr.remove(); setAdding(false);
-say('Added ' + nm + ' to ' + t.name + '.'); resync([t.id], 600);
+say('Added ' + nm + ' to ' + t.label + '.'); resync([t.id], 600);
 } catch (e) { btn.disabled = false; btn.textContent = 'Save'; say(why(e), true); }
 });
 };
@@ -100,7 +112,7 @@ say('Removed ' + nameOf(r) + '.'); resync([t.id], 300);
 
 const ATTR_C = {Pyrus: '#ff5a3d', Darkus: '#9b6bff', Aquos: '#3b8cff', Ventus: '#2fd07a', Subterra: '#d08a3e', Haos: '#ffc425'};
 const SEAS_C = {'Battle Brawlers': '#ff8a1f', 'New Vestroia': '#3cc49a', 'Gundalian Invaders': '#9b6bff', 'Mechtanium Surge': '#a9b4c4'};
-const TYPE_C = {Trap: '#3cc49a', 'Battle Gear': '#9b6bff', 'Mobile Assault': '#5b8cff', BakuNano: '#a9b4c4', 'Battle Suit': '#e6b450'};
+const TYPE_C = window.BK_SUP.color;
 const colorOf = (k, v) => (k === 'type' ? TYPE_C[v] : (window.bk && window.bk.C && window.bk.C[v]) || (k === 'season' ? SEAS_C[v] : ATTR_C[v]) || '#8b96ab');
 // Types and accents show the same symbols as the filters; attributes and seasons a colour dot.
 const swatch = (k, v) => { const i = mk('i');
@@ -163,6 +175,8 @@ el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); if (e.
 el.addEventListener('change', () => { if (el.value !== el.dataset.orig) onCommit(el.value, el); });
 }
 el.dataset.orig = val; el.setAttribute('aria-label', col.label);
+// The public copy can only look: nothing here can be changed.
+if (document.querySelector('.bk-static')) { if (el.tagName === 'INPUT') el.readOnly = true; else { el.tabIndex = -1; el.setAttribute('aria-disabled', 'true'); } el.classList.add('ro'); }
 return el;
 };
 
@@ -175,13 +189,32 @@ if (!ui) return;
 const c = cache[E.tab], q = E.q.trim().toLowerCase(); let n = 0;
 if (c) c.rows.forEach((x) => { const hit = !q || x.text.includes(q); x.tr.hidden = !hit; if (hit) n++; });
 const d = dash.data(E.tab), t = tabOf(E.tab);
-ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.name}` : `${d.data.length} pieces in ${t.name}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
+ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.label}` : `${d.data.length} pieces in ${t.label}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
+};
+// Switching tabs cross-fades the table in place: a still copy of the old table is pinned exactly over it and fades
+// out while the new one fades in underneath.
+const fadeSwap = () => {
+if (!ui || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+const wrap = ui.tbl.parentElement; if (!wrap || !wrap.offsetParent) return;
+document.querySelectorAll('.bk-ed-ghost').forEach((g) => g.remove());
+const r = wrap.getBoundingClientRect(), g = wrap.cloneNode(true);
+g.classList.add('bk-ed-ghost'); g.setAttribute('aria-hidden', 'true'); g.querySelectorAll('input,select,button').forEach((x) => { x.tabIndex = -1; });
+Object.assign(g.style, {position: 'fixed', left: '0px', top: '0px', width: r.width + 'px', height: r.height + 'px', margin: '0', pointerEvents: 'none', overflow: 'hidden'});
+wrap.parentElement.append(g);
+const n = g.getBoundingClientRect(); g.style.left = (r.left - n.left) + 'px'; g.style.top = (r.top - n.top) + 'px';
+g.scrollTop = wrap.scrollTop; g.scrollLeft = wrap.scrollLeft;
+wrap.classList.add('bk-ed-in0'); void wrap.offsetWidth;
+requestAnimationFrame(() => { wrap.classList.remove('bk-ed-in0'); g.classList.add('bye'); });
+setTimeout(() => g.remove(), 320);
 };
 const buildBody = (t, d) => {
 const cols = colsOf(t);
 const tb = mk('tbody'), rows = [];
 d.data.forEach((r) => {
 const tr = mk('tr'); tr.append(mk('td', 'n', r.num == null ? '' : String(r.num)));
+// A B2 row noting another size or line (a 36 mm BakuBlaster, say) is marked for a look rather than moved.
+const odd = t.id === 'priced' && /\b\d{2}\s?mm\b|bakublaster|bakutech/i.test([r.finish, r.notes].join(' '));
+if (odd) { tr.classList.add('bk-ed-odd'); tr.title = 'Not a standard B2 size: check where this belongs'; }
 cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
 const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
 if (c.bool) td.className = 'tick';
@@ -212,13 +245,13 @@ warm();
 // Rows aren't rebuilt while a cell is being edited; they catch up when it's left.
 el.addEventListener('focusout', () => setTimeout(() => { if (!el.contains(document.activeElement) && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
 // While this tab is open, pick up edits made in the Sheet every minute (just the tab on show).
-const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
+const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !pg.classList.contains('bk-off') && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
 // The bar and table frame are built once and kept, so search keeps its focus and nothing flickers.
 const bar = mk('div', 'bk-ed-bar');
 const seg = mk('div', 'bk-fmode bk-ed-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sheet tab');
 const tabBtns = TABS.map((x) => { const b = mk('button'); b.type = 'button'; b.append(mk('span', null, x.label), mk('span', 'n'));
-b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.name; dash.draw('editor'); }); seg.append(b); return b; });
-const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).name; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
+b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.label; dash.draw('editor'); }); seg.append(b); return b; });
+const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).label; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
 qi.addEventListener('input', () => { E.q = qi.value; applyFilter(); });
 const add = mk('button', 'bk-ed-add', '+ Add piece'); add.type = 'button';
 const sync = mk('button', 'bk-ed-sync'); sync.type = 'button'; sync.title = 'Pull the latest from Google Sheets';
@@ -267,11 +300,12 @@ const c = cache[t.id];
 if (ui.tab !== t.id || ui.tbl.querySelector('tbody') !== c.tbody) {
 const keepNew = ui.tab === t.id ? ui.tbl.querySelector('.bk-ed-new') : null;
 closeMenu();
+if (ui.tab && ui.tab !== t.id) fadeSwap();
 ui.tbl.replaceChildren(headOf(t), c.tbody); ui.tbl.classList.toggle('sup', !!t.support);
 if (keepNew) c.tbody.prepend(keepNew);
 ui.tab = t.id;
 }
-} else if (ui.tab !== t.id) { ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tbl.classList.toggle('sup', !!t.support); ui.tab = t.id; }
+} else if (ui.tab !== t.id) { if (ui.tab) fadeSwap(); ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tbl.classList.toggle('sup', !!t.support); ui.tab = t.id; }
 applyFilter();
 },
 unmount: (el, st) => { clearInterval(st && st.tick); ui = null; }

@@ -1,14 +1,14 @@
 {
-  "description": "The Priced tab of your Bakugan Inventory sheet: pieces with your own values, and the season each mold debuted in.",
+  "description": "The B2 tab of your Bakugan Inventory sheet: standard-size pieces with your own values, and the season each mold debuted in.",
   "link": "https://docs.google.com/spreadsheets/d/1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw/edit",
   "source": {
     "args": {
-      "range": "Priced!A1:G",
+      "range": "B2!A1:G",
       "spreadsheetId": "1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw"
     },
     "connector": "Google Sheets",
     "kind": "call",
     "tool": "get_values"
   },
-  "title": "Priced pieces"
+  "title": "B2 pieces"
 }

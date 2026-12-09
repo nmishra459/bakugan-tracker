@@ -15,7 +15,7 @@ const seamCache = new Map();
 const seamPieces = (r, parts) => {
 const art = (() => { const m = /url\("(.*)"\)/.exec(window.bk && window.bk.ballBg ? window.bk.ballBg(r) : ''); return m ? m[1] : null; })();
 if (!art || !parts.lines) return Promise.resolve(null);
-const key = art + '|' + parts.lines.length; if (seamCache.has(key)) return seamCache.get(key);
+const key = art + '|' + parts.lines; if (seamCache.has(key)) { const hit = seamCache.get(key); seamCache.delete(key); seamCache.set(key, hit); return hit; }
 const N = 204, load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const job = Promise.all([load(art), load('data:image/svg+xml,' + encodeURIComponent(parts.lines))]).then(([ai, li]) => {
 const cv = (w) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
@@ -52,30 +52,48 @@ const big = list.filter((G) => cross.has(G.g)).reduce((a, b) => (!a || b.n > a.n
 list.forEach((G) => { G.cx = G.sx / G.n; G.cy = G.sy / G.n; const mid = cross.has(G.g); G.stay = G === big || (mid && Math.hypot(G.cx - C, G.cy - C) < R * 0.16); });
 const moving = list.filter((G) => !G.stay); if (moving.length < 2 || moving.length > 16) return null;
 const A = cv(N), ag = A.getContext('2d'); ag.drawImage(ai, 0, 0, N, N); const ad = ag.getImageData(0, 0, N, N);
-const s = 102 / N, left = moving.filter((G) => G.g < 100000).sort((a, b) => a.cy - b.cy);
+// Anchor each moving plate along the edge it shares with the stationary core.
+const anchors = new Map();
+for (const G of moving) {
+let xsum = 0, ysum = 0, count = 0;
+for (const i of G.px) {
+const x = i % N, y = (i / N) | 0;
+const adjacent = [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, y > 0 ? i - N : -1, y < N - 1 ? i + N : -1];
+if (adjacent.some((j) => j >= 0 && groups.get(fin[j])?.stay)) { xsum += x; ysum += y; count++; }
+}
+if (count) anchors.set(G.g, {x: xsum / count, y: ysum / count});
+}
+const s = 102 / N;
 const motion = (G) => {
-if (G.stay) return {tx: 0, ty: 0, r: 0, dl: 0.09, hx: G.hx};
+if (G.stay) return {tx: 0, ty: 0, r: 0, dl: 0.09, hx: G.hx, hy: G.hy};
 const src = G.g >= 100000 ? groups.get(G.g - 100000) : G, flip = G.g >= 100000 ? -1 : 1;
 let dx = src.cx - C, dy = src.cy - C; if (cross.has(src.g)) dx = 0;
 const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, push = 6 + 7 * Math.min(1, L / R);
-const rot = cross.has(src.g) ? 0 : -(10 + 8 * Math.abs(uy));
-return {tx: flip * ux * push, ty: uy * push, r: flip * rot, dl: 0.09 + Math.max(0, left.indexOf(src)) * 0.012, hx: flip === 1 ? src.hx : N - 1 - src.hx};
+const anchor = anchors.get(src.g) || {x: src.hx, y: src.hy};
+const rot = cross.has(src.g) ? 0 : -(18 + 17 * Math.abs(uy));
+return {tx: flip * ux * push * .65, ty: uy * push * .65, r: flip * rot, dl: 0.09, hx: flip === 1 ? anchor.x : N - 1 - anchor.x, hy: anchor.y};
 };
 return list.map((G) => {
 const c = cv(N), g = c.getContext('2d'), out = g.createImageData(N, N);
 G.px.forEach((i) => { const k = i * 4; out.data[k] = ad.data[k]; out.data[k + 1] = ad.data[k + 1]; out.data[k + 2] = ad.data[k + 2]; out.data[k + 3] = ad.data[k + 3]; });
 g.putImageData(out, 0, 0);
 const m = motion(G), src = G.g >= 100000 ? groups.get(G.g - 100000) : G;
-return {url: c.toDataURL(), stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((src.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
+return {url: c.toDataURL(), stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((m.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
 });
 });
-seamCache.set(key, job); return job;
+seamCache.set(key, job);
+while (seamCache.size > 24) seamCache.delete(seamCache.keys().next().value);
+job.catch(() => { if (seamCache.get(key) === job) seamCache.delete(key); });
+return job;
 };
 const spinnable = (orb, r) => {
 const ball = orb.querySelector('.bk-ballc'); if (!ball) return;
 orb.classList.add('bk-spin'); orb.title = 'Drag to spin, click to open';
 let ang = 0, vel = 0, tx = 0, ty = 0, held = false, idle = true, raf = 0, lastT = 0, last = 0, lastMove = 0, cx = 0, cy = 0, half = 1;
-let downX = 0, downY = 0, downT = 0, moved = false, opened = false, rig = null, shutT = 0;
+let downX = 0, downY = 0, downT = 0, moved = false, opened = false, rig = null, shutT = 0, cycle = 0;
+const parts = window.bkArmorParts && r ? window.bkArmorParts(r, 'bko') : null;
+let panels = null, renderedPanels = false;
+if (parts) seamPieces(r, parts).then((ps) => { panels = ps; }).catch(() => {});
 const readAngle = () => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(ball).transform || ''); if (!m) return 0; const [a, b] = m[1].split(',').map(Number); return Math.atan2(b, a) * 180 / Math.PI; };
 const paint = () => { ball.style.transform = `rotate(${ang.toFixed(2)}deg)`; orb.style.transform = `perspective(700px) rotateX(${ty.toFixed(2)}deg) rotateY(${tx.toFixed(2)}deg) scale(${held && !opened ? 0.97 : 1})`; };
 const toIdle = () => { const a = ((ang % 360) + 360) % 360; ball.style.transform = ''; ball.style.animationDelay = (-a / 360 * 28).toFixed(2) + 's'; orb.style.transform = ''; orb.classList.remove('free'); idle = true; };
@@ -95,7 +113,7 @@ const at = (e) => Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
 // Click again and it folds back into a ball.
 const toggle = () => {
 clearTimeout(shutT);
-const parts = window.bkArmorParts && r ? window.bkArmorParts(r, 'bko') : null;
+const turn = ++cycle;
 if (!parts) return;
 if (!opened) {
 opened = true; vel = 0;
@@ -108,22 +126,23 @@ const quarters = `<g class="bo bo-bl">${parts.bl}</g><g class="bo bo-br">${parts
 rig.innerHTML = `<defs>${parts.defs}</defs><g class="bo-all"><ellipse class="bo-in" cx="50" cy="52" rx="17" ry="26" fill="${parts.inside}" stroke="${parts.ink}" stroke-width="2"/>${quarters}</g>`;
 orb.append(rig);
 // Where the design's own seams cut it into pieces, open along those instead of the plain quarters.
-seamPieces(r, parts).then((ps) => {
-if (!ps || !rig.isConnected) return;
-const all = rig.querySelector('.bo-all');
+}
+// Choose the prepared rig only at the start of a fully closed cycle.
+if (panels && !renderedPanels && !orb.classList.contains('opening')) {
+const ps = panels, all = rig.querySelector('.bo-all');
 all.innerHTML = `<circle cx="50" cy="50" r="46.5" fill="${parts.inside}" stroke="${parts.ink}" stroke-width="2"/>` + ps.map((q) => `<image class="bo bo-p${q.stay ? ' stay' : ''}" href="${q.url}" x="-1" y="-1" width="102" height="102" style="--ox:${q.ox}px;--oy:${q.oy}px;--tx:${q.tx}px;--ty:${q.ty}px;--r:${q.r}deg;--dl:${q.dl}s"/>`).join('');
-}).catch(() => {});
+renderedPanels = true;
 }
 // turn upright the short way round first
 const a = ((ang % 360) + 540) % 360 - 180;
 rig.style.setProperty('--a', a.toFixed(1) + 'deg'); ang = 0;
 orb.classList.add('opening'); orb.classList.remove('open');
-requestAnimationFrame(() => requestAnimationFrame(() => orb.classList.add('open')));
+requestAnimationFrame(() => requestAnimationFrame(() => { if (opened && cycle === turn && orb.isConnected) orb.classList.add('open'); }));
 // The sound sets the timing: a click as it turns upright, then the burst as it opens (90 ms).
 if (window.bkOpenSound) window.bkOpenSound();
 } else {
 opened = false; orb.classList.remove('open');
-shutT = setTimeout(() => { orb.classList.remove('opening'); ball.style.transform = 'rotate(0deg)'; go(); }, motion ? 220 : 0);
+shutT = setTimeout(() => { if (opened || cycle !== turn) return; orb.classList.remove('opening'); ball.style.transform = 'rotate(0deg)'; go(); }, motion ? 220 : 0);
 }
 orb.setAttribute('aria-label', opened ? 'Close the ball' : 'Open the ball');
 };
@@ -184,7 +203,7 @@ document.querySelectorAll('#brawl').forEach((s) => s.scrollIntoView({behavior: m
 
 // A support piece's card: the same card, with the piece's shape in place of the ball and the details support pieces have.
 const SUP_C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a'};
-const SUP_PL = {Trap: 'Traps', 'Battle Gear': 'Battle Gear', 'Mobile Assault': 'Mobile Assaults', BakuNano: 'BakuNano', 'Battle Suit': 'Battle Suits'};
+const SUP_PL = window.BK_SUP.plural;
 const supCard = (el, st, r) => {
 el.classList.add('open');
 const back = mk('div', 'bk-cv-back'); back.addEventListener('click', st.close);

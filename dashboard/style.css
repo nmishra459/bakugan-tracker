@@ -268,7 +268,6 @@
 .bk-tab[aria-selected=true]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(59,140,255,.6)}
 .bk-tab[data-tab=wishlist][aria-selected=true]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(255,138,31,.7)}
 /* wishlist */
-#wishlist{position:relative}
 .bk-title.wish{background:linear-gradient(100deg,#fff 25%,#ffd23f 60%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bk-wbar{position:sticky;top:0;z-index:6;display:flex;gap:10px;align-items:center;margin:clamp(20px,3vw,32px) 0 0;padding:10px 0;background:linear-gradient(180deg,var(--bg) 70%,transparent)}
 .bk-wchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;mask-image:linear-gradient(90deg,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
@@ -673,7 +672,7 @@
 .bk-jumpbtn{display:none;position:relative;width:42px;height:42px;flex:none;place-items:center;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--fg);opacity:.8}
 .bk-jumpbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 .bk-jumpbtn select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-.bk:has(#wishlist:not([hidden])) #bk-jump,.bk:has(#collection:not([hidden])) #bk-wjump{display:none}
+.bk:has(#wishlist:not([hidden]):not(.bk-off)) #bk-jump,.bk:has(#collection:not([hidden]):not(.bk-off)) #bk-wjump{display:none}
 @media (max-width:600px){
   .bk-jumpbtn{display:grid}
   .bk-top{position:sticky;top:0;z-index:30;margin:calc(-1 * clamp(20px,4vw,52px)) calc(-1 * max(5vw,16px)) clamp(14px,3vw,22px);padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -687,8 +686,10 @@
 }
 
 /* Page switch */
-.bk-page{transition:opacity .22s ease-out}
-.bk-page.bk-leave{opacity:0;transition-duration:.12s;will-change:opacity}
+.bk-page{transition:opacity .24s ease}
+.bk-page.bk-ghost{position:absolute!important;margin:0!important;pointer-events:none;z-index:0}
+.bk-page.bk-off{content-visibility:hidden;position:absolute!important;left:0;right:0;top:0;pointer-events:none}
+.bk-page.bk-leave{opacity:0;will-change:opacity}
 .bk-page.bk-enter{opacity:0;transition:none;will-change:opacity}
 .bk-tab{transition:background .25s,color .25s,box-shadow .25s}
 
@@ -878,6 +879,9 @@
    resizes when you switch between them; views of the other kind are out of the way entirely. */
 .bk-tpv:not(.on){visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
 .bk-tpv:not(.on):not(.pair){display:none}
+.bk-cvs{align-items:start}
+.bk-tpv:not(.on).pair{position:absolute;inset:0 0 auto;width:100%;grid-area:auto}
+.bk-tpv.on{align-self:start}
 @keyframes bkfadein{from{opacity:0}}
 @media (max-width:600px){.bk-chead .bk-fmode{width:auto;flex:1}}
 @media (prefers-reduced-motion:reduce){.bk-cvs{transition:none}.bk-tpv.on{animation:none}}
@@ -929,7 +933,7 @@
 .bk-wgroup{font-family:system-ui, sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
 @media (max-width:600px){.bk-wchips{flex-wrap:nowrap;overflow-x:auto}.bk-wclab{margin-left:6px}}
 /* ===== Edit tab ===== */
-.bk:has(#config:not([hidden])) .bk-jumpbtn{display:none}
+.bk:has(#config:not([hidden]):not(.bk-off)) .bk-jumpbtn{display:none}
 .bk-ed{margin-top:clamp(20px,3vw,32px)}
 .bk-ed-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .bk-ed-tabs button .n{margin-left:6px;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
@@ -1028,7 +1032,7 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk.light .bk-wtile img{filter:brightness(.97) saturate(.96)}
 .bk.light .bk-wtile::after{box-shadow:inset 0 0 0 1px rgba(24,32,48,.12)}
 .bk-wcap{position:absolute;left:8px;bottom:8px;z-index:1;max-width:calc(100% - 16px);background:rgba(10,13,20,.84);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bk-wchips{flex-direction:column;align-items:flex-start!important;gap:6px!important}
+.bk-wchips{flex-direction:row;flex-wrap:wrap;align-items:center!important;gap:6px 18px!important}
 .bk-wcrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .bk-wcrow .bk-wclab:first-child{margin-left:0}
 .bk-wv-name{font:inherit;font-size:14px;color:var(--fg);background:none;border:0;border-bottom:1px solid var(--line);padding:4px 2px;min-width:0;width:min(220px,46vw);outline:none;transition:border-color .2s}
@@ -1127,11 +1131,12 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-fl:not(.enter):not(.leave){transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .45s ease .3s}
 
 .bk-rig .bo-p{transform-origin:var(--ox) var(--oy);transition:transform .16s cubic-bezier(.4,0,.2,1)}
-.bk-orbx.open .bk-rig .bo-p{transform:translate(var(--tx),var(--ty)) rotate(var(--r));transition:transform .13s cubic-bezier(.2,1.5,.45,1) var(--dl)}
-.bk-orbx.open .bk-rig .bo-p.stay{transform:none}
+.bk-orbx.open .bk-rig .bo-p{transform:translate(var(--tx),var(--ty)) rotate(var(--r));filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.4));transition:transform .16s cubic-bezier(.2,1.15,.45,1) var(--dl),filter .16s ease var(--dl)}
+.bk-orbx.open .bk-rig .bo-p.stay{transform:none;filter:none}
 
 /* Ball names inside an open cluster: sized for the screen, fading in and out as they fit. */
-.bk-fns .bk-fn{font-size:var(--fs,11px);font-weight:600;padding:.05em .35em;border-radius:.3em;background:color-mix(in srgb,var(--bg,#0d1320) 82%,transparent);opacity:0;transition:opacity .25s ease;animation:none;text-shadow:none}
+.bk-fns.wait .bk-fn{opacity:0!important;transition:none}
+.bk-fns .bk-fn{font-size:11px;font-weight:600;padding:.05em .35em;border-radius:.3em;background:color-mix(in srgb,var(--bg,#0d1320) 82%,transparent);opacity:0;transition:opacity .25s ease;animation:none;text-shadow:none}
 .bk-fns .bk-fn.on{opacity:1}
 .bk-fz.wheeling{transition:none;will-change:transform}
 .bk-zico{font-size:10px!important;letter-spacing:0}
@@ -1324,3 +1329,43 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 
 
 @media (prefers-reduced-motion:no-preference){.bk-cas>:nth-child(-n+30){animation:bkpop .3s ease-out backwards}.bk-cas>:nth-child(1){animation-delay:0ms}.bk-cas>:nth-child(2){animation-delay:18ms}.bk-cas>:nth-child(3){animation-delay:36ms}.bk-cas>:nth-child(4){animation-delay:54ms}.bk-cas>:nth-child(5){animation-delay:72ms}.bk-cas>:nth-child(6){animation-delay:90ms}.bk-cas>:nth-child(7){animation-delay:108ms}.bk-cas>:nth-child(8){animation-delay:126ms}.bk-cas>:nth-child(9){animation-delay:144ms}.bk-cas>:nth-child(10){animation-delay:162ms}.bk-cas>:nth-child(11){animation-delay:180ms}.bk-cas>:nth-child(12){animation-delay:198ms}.bk-cas>:nth-child(13){animation-delay:216ms}.bk-cas>:nth-child(14){animation-delay:234ms}.bk-cas>:nth-child(15){animation-delay:252ms}.bk-cas>:nth-child(16){animation-delay:270ms}.bk-cas>:nth-child(17){animation-delay:288ms}.bk-cas>:nth-child(18){animation-delay:306ms}.bk-cas>:nth-child(19){animation-delay:324ms}.bk-cas>:nth-child(20){animation-delay:342ms}.bk-cas>:nth-child(21){animation-delay:360ms}.bk-cas>:nth-child(22){animation-delay:378ms}.bk-cas>:nth-child(23){animation-delay:396ms}.bk-cas>:nth-child(24){animation-delay:414ms}.bk-cas>:nth-child(25){animation-delay:432ms}.bk-cas>:nth-child(26){animation-delay:450ms}.bk-cas>:nth-child(27){animation-delay:468ms}.bk-cas>:nth-child(28){animation-delay:486ms}.bk-cas>:nth-child(29){animation-delay:504ms}.bk-cas>:nth-child(30){animation-delay:522ms}}
+
+/* Support uses compact category shelves; Bakugan retains circular packing. */
+.bk-sbox>.bk-fg{width:var(--rw);height:var(--rh);transform:translate(calc(var(--x) - var(--rw)/2),calc(var(--y) - var(--rh)/2))}
+.bk-sbox>.bk-fg>i{border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 18%,transparent);background:color-mix(in srgb,var(--c) 6%,transparent)}
+.bk-sbox>.bk-fl{background:none;border:0;box-shadow:none;padding:0 5px;max-width:calc(var(--rw,240px) - 12px);pointer-events:none}
+.bk.light .bk-sbox>.bk-fl{box-shadow:none}
+
+/* A zoomed support group hides its neighbours. */
+.bk-sbox>.away{opacity:0!important;pointer-events:none}
+.bk-ed tr.bk-ed-odd>td.n{box-shadow:inset 3px 0 0 #e6b450}
+.bk-ed-wrap{transition:opacity .28s ease}
+.bk-ed-wrap.bk-ed-in0{opacity:0;transition:none}
+.bk-ed-ghost{z-index:3;transition:opacity .28s ease}
+.bk-ed-ghost.bye{opacity:0}
+@media (prefers-reduced-motion:reduce){.bk-ed-wrap,.bk-ed-ghost{transition:none}}
+
+/* Wishlist subpages */
+.bk-wsub{flex:none}
+.bk-wgrid.can .bk-wtile{cursor:grab;touch-action:manipulation}
+.bk-wgrid.can{min-height:60px}
+.bk-wdrag-ghost{opacity:.25}
+.bk-wdrag{opacity:1!important;transform:scale(1.05) rotate(1.5deg);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);cursor:grabbing}
+.bk-wsec.bk-wempty{display:none}
+#wish-gallery.dragging .bk-wsec.bk-wempty{display:block}
+#wish-gallery.dragging .bk-wgrid.can{outline:1px dashed color-mix(in srgb,var(--c,#888) 45%,transparent);outline-offset:6px;border-radius:14px}
+.bk-wsec.drop{outline:2px dashed var(--c,#888);outline-offset:6px;border-radius:16px}
+.bk-wchip.sym i.bk-tsw,.bk-wh .bk-tsw{display:inline-grid;width:18px;height:18px;flex:none;border-radius:0;background:none;box-shadow:none;transform:none}
+.bk-wchip.sym i.bk-tsw svg,.bk-wh .bk-tsw svg,.bk-wv-cats .bk-tsw svg{width:100%;height:100%}
+.bk-wh .bk-tsw{width:22px;height:22px}
+.bk-wv-cats{display:flex;gap:4px;flex-wrap:wrap}
+.bk-wv-cats .bk-af{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.bk-wv-cats .bk-tsw{width:20px;height:20px;display:block}
+#wish-gallery,.bk-wbar .bk-wchips{position:relative}
+.bk-wsv{transition:opacity .3s ease}
+.bk-wchips>.bk-wsv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.bk-wsv:not(.on){position:absolute;inset:0 0 auto;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
+.bk-wsv.gone:not(.on){content-visibility:hidden}
+.bk-wsv{will-change:opacity}
+@media (prefers-reduced-motion:reduce){.bk-wsv,.bk-wsv:not(.on){transition:none}}
+@media (max-width:600px){.bk-wsub{width:100%}}

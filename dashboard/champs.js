@@ -13,20 +13,24 @@ btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cv === sub))
 kbtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ck === kind)));
 if (firstLab) firstLab.textContent = kind === 'support' ? 'By type' : 'By attribute';
 // Glide the card's height from the old view to the new one instead of jumping.
-const prev = views.find((x) => x.classList.contains('on')), from = box.offsetHeight;
-const pair = sub === 'shelf' ? ['shelf', 'supshelf'] : ['champs', 'support'], sameKind = prev && pair.includes(prev.dataset.cv);
-views.forEach((x) => { const on = x.dataset.cv === v; x.classList.toggle('on', on); x.classList.toggle('pair', pair.includes(x.dataset.cv)); x.setAttribute('aria-hidden', String(!on)); });
+const prev = views.find((x) => x.classList.contains('on')), from = box.getBoundingClientRect().height;
+const next = views.find((x) => x.dataset.cv === v);
+const animate = !quiet && from > 0 && prev !== next && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+clearTimeout(box._t);
+box.classList.remove('anim'); box.style.height = ''; box.style.transition = 'none';
+views.forEach((x) => { const on = x === next; x.classList.toggle('on', on); x.classList.toggle('pair', animate && x === prev); x.setAttribute('aria-hidden', String(!on)); x.inert = !on; });
 sec.classList.toggle('cv-shelf', sub === 'shelf'); sec.classList.toggle('sup-on', kind === 'support');
 try { if (typeof dash !== 'undefined') dash.draw({champs: 'champs', shelf: 'shelf', support: 'supChamps', supshelf: 'supShelf'}[v]); } catch (e) {}
 // The incoming cards cascade in each time they're shown.
 const list = views.find((x) => x.dataset.cv === v).querySelector('[data-draw]');
 if (!quiet && list && !matchMedia('(prefers-reduced-motion: reduce)').matches) { list.classList.remove('bk-pop'); void list.offsetWidth; list.classList.add('bk-pop'); }
-// Switching Bakugan / Support keeps the card's size; only By type / Overall glides to the new height.
-if (!quiet && !sameKind && from) {
-const to = box.offsetHeight;
-box.classList.add('anim'); box.style.height = from + 'px'; void box.offsetHeight; box.style.height = to + 'px';
-clearTimeout(box._t); box._t = setTimeout(() => { box.style.height = ''; box.classList.remove('anim'); }, 480);
-}
+// Only the active view contributes to height; the departing view fades out as an overlay.
+if (animate) {
+const to = next.getBoundingClientRect().height;
+box.style.height = from + 'px'; box.classList.add('anim'); void box.offsetHeight;
+box.style.transition = ''; box.style.height = to + 'px';
+box._t = setTimeout(() => { box.style.height = ''; box.classList.remove('anim'); views.forEach((x) => x.classList.remove('pair')); }, 480);
+} else { box.style.transition = ''; }
 if (!quiet) { try { localStorage.setItem('bk-cview', sub); localStorage.setItem('bk-ckind', kind); } catch (e) {} }
 };
 btns.forEach((b) => b.addEventListener('click', () => { if (sub === b.dataset.cv) return; sub = b.dataset.cv; show(); }));
