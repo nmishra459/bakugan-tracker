@@ -1,7 +1,6 @@
 
 // Support categories, defined once for every view, filter, editor and wishlist: key, plural label and colour.
-window.BK_SUP = (() => { const list = [['Trap', 'Traps', '#3cc49a'], ['Battle Gear', 'Battle Gear', '#9b6bff'], ['Mobile Assault', 'Mobile Assaults', '#5b8cff'],
-['BakuNano', 'BakuNano', '#a9b4c4'], ['Battle Suit', 'Battle Suits', '#e6b450'], ['Mechtogan', 'Mechtogans', '#ef6fae']];
+window.BK_SUP = (() => { const list = window.bkSchema.support;
 return {types: list.map((x) => x[0]), plural: Object.fromEntries(list.map((x) => [x[0], x[1]])), color: Object.fromEntries(list.map((x) => [x[0], x[2]]))}; })();
 // A piece's mold: its name without a trailing note in brackets or a colour word naming a one-off ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid).
 window.bkMold = (n) => String(n || '').replace(/\?$/, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/^(Blue|Red|Gold|Silver|Black|White) (?=\S+ Dragonoid$)/, '').trim();
