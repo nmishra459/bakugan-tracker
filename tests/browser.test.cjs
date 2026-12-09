@@ -650,4 +650,22 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.deepEqual((await page.evaluate(()=>bkBackup.export())).datasets,original.datasets);
     }finally{await ctx.close();}
   });
+  await t.test('local editor saves a price through the visible UI',async()=>{
+    const {ctx,page}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      const before=await page.evaluate(()=>bkBackup.export());
+      const id=before.datasets.priced.values[1][0];
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.getByRole('button',{name:'Edit records'}).click();
+      const dlg=page.locator('.bk-record-dialog');
+      await dlg.getByLabel('Record',{exact:true}).selectOption(id);
+      await dlg.getByLabel('Est. Value (USD)',{exact:true}).fill('$987');
+      await dlg.getByRole('button',{name:'Save record'}).click();
+      await dlg.getByRole('status').filter({hasText:'Record saved locally.'}).waitFor();
+      await page.reload();
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      assert.equal((await page.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$987');
+    }finally{await ctx.close();}
+  });
 });

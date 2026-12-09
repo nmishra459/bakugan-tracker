@@ -10,7 +10,7 @@ function setup(){
  section=el('section',{class:'bk-local-editor'});
  const heading=el('h3',{},'Local collection editor'),open=el('button',{type:'button',class:'bk-findbtn'},'Edit records');
  section.append(heading,open);config.append(section);
- const dialog=el('dialog',{class:'bk-backup-dialog bk-record-dialog','aria-labelledby':'bk-record-title'});
+ const dialog=el('dialog',{class:'bk-record-dialog','aria-labelledby':'bk-record-title'});
  const title=el('h2',{id:'bk-record-title'},'Edit collection'),close=el('button',{type:'button','aria-label':'Close editor'},'×');
  const head=el('header',{class:'bk-backup-head'});head.append(title,close);
  const controls=el('div',{class:'bk-record-controls'}),dataset=el('select',{'aria-label':'Collection dataset'}),filter=el('input',{type:'search',placeholder:'Search records','aria-label':'Search records'}),records=el('select',{'aria-label':'Record'}),add=el('button',{type:'button'},'New record');
