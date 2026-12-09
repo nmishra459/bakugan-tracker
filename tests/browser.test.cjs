@@ -97,7 +97,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await ctx.close();
   });
 
-  for (const [width, motion] of [[390, 'reduce'], [1280, 'no-preference']]) {
+  for (const [width, motion] of [[768, 'reduce'], [1280, 'no-preference']]) {
     await t.test('compact tier gallery preserves nodes and preferences at '+width, async () => {
       const {ctx,page,errors} = await open(browser,url,{width,height:900},motion);
       const selector = '#tier-list .bk-chip';
@@ -118,13 +118,15 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.ok(full.every(id=>compact.includes(id)));
       assert.ok(await page.evaluate(()=>window.__tierNode===document.querySelector('#tier-list .bk-chip')));
       assert.equal(await page.locator('#tier-list .bk-tlbadge:visible,#tier-list .bk-chip > span:visible,#tier-list .bk-chip > b:visible,#tier-list .bk-more:visible').count(),0);
+      assert.ok(await page.locator('#tier-list .bk-compact-head:visible').count() > 0);
+      assert.equal(await page.locator('#tier-list .bk-chip .dot').first().evaluate(e=>getComputedStyle(e).width),'15px');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await page.evaluate(()=>{window.__opened=null;window.addEventListener('bk:open',e=>window.__opened=e.detail.id,{once:true});});
       await page.locator(selector).first().focus();
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(()=>window.__opened),compact[0]);
       await page.keyboard.press('Escape');
-      await toggle.click({force:true});
+      await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
       await page.waitForTimeout(350);
       assert.deepEqual(await visibleIds(),full);
       await toggle.click();
@@ -142,6 +144,25 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await ctx.close();
     });
   }
+
+  await t.test('compact preference is suspended on phones and restored on desktop', async () => {
+    const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
+    await page.evaluate(()=>localStorage.setItem('bk-tier-compact','1'));
+    await page.reload();
+    await page.locator('#tier-list').scrollIntoViewIfNeeded();
+    await page.waitForSelector('#tier-list .bk-chip');
+    assert.equal(await page.locator('#bk-tier-compact').isVisible(),false);
+    assert.equal(await page.locator('#tier-list').evaluate(e=>e.classList.contains('compact')),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('bk-tier-compact')),'1');
+    await page.setViewportSize({width:1280,height:900});
+    await page.waitForFunction(()=>document.querySelector('#tier-list').classList.contains('compact'));
+    assert.equal(await page.locator('#bk-tier-compact').isVisible(),true);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.querySelector('#tier-list').classList.contains('compact'));
+    assert.equal(await page.locator('#bk-tier-compact').isVisible(),false);
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+  });
 
   await t.test('light theme and backup export', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
