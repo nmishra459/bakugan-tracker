@@ -108,7 +108,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const full = await visibleIds();
       const total = await page.locator(selector).count();
       assert.ok(total >= full.length && full.length > 0);
-      await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); });
+      await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); window.__tierAnimations=[]; const original=Element.prototype.animate; Element.prototype.animate=function(...args){ if(this.closest('#tier-list')) window.__tierAnimations.push(this.className); return original.apply(this,args); }; });
       await toggle.click();
       await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
       await page.waitForTimeout(350);
@@ -129,6 +129,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
       await page.waitForTimeout(350);
       assert.deepEqual(await visibleIds(),full);
+      const animations=await page.evaluate(()=>window.__tierAnimations);
+      assert.ok(animations.length<=2 && animations.every(c=>String(c).split(' ').includes('bk-tl')), 'Only the list itself may animate on toggle');
       await toggle.click();
       await page.waitForTimeout(350);
       await page.locator('#all-pieces .bk-pvsw [data-pv=table]').click();

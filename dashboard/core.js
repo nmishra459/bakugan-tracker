@@ -1149,7 +1149,7 @@ if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier l
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
 const on = st.f.active(), sig = st.f.sig();
 const key = sig + '#' + a.data.filter(st.f.pass).map((p) => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes])).join('|');
-const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } w.querySelectorAll('.bk-chip').forEach(chip => { chip.tabIndex = el.closest('#tier-list').classList.contains('compact') || expanded || !chip.classList.contains('bk-tier-extra') ? 0 : -1; }); });
+const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } });
 if (st.key === key && el.childElementCount) { applyOpen(); return; }
 st.key = key;
 // Chips pop in on first load and again when the filters change; a data refresh redraws quietly.
