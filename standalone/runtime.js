@@ -271,6 +271,13 @@
     preview:b=>window.bkModel.diff(collection(),window.bkModel.migrate(b,collection()).datasets),restore,reset,
     ignoredSettings:b=>window.bkModel.checkSettings(b && b.settings).ignored,
     isRestored:()=>restored};
+  const migrateNativePhotos=async map=>{
+    for(const [id,p] of Object.entries(map)){
+      const b=await photoStore.legacyBlob(p.sha256);
+      if(!b)throw Error('Legacy collection photo missing: '+id);
+      await photoStore.putBlobs(new Map([[id,{sha256:p.sha256,type:p.type,bytes:new Uint8Array(await b.arrayBuffer())}]]));
+    }
+  };
   const loadData = async () => {
     // Stalled storage must never hold up the inventory: a slow read falls back to the published collection
     // (with writes refused), and restored photos get only a short head start.
@@ -286,13 +293,23 @@
         revision=stored.revision;
         activePhotoMap=stored.photoMap;
         saved=stored.backup;
-        if(stored.revision===0&&legacy()){
+        if(stored.revision===0&&window.bkNativeStorage&&window.indexedDB){
+          const old=await window.bkCollectionStore.create(photoStore.legacyCollectionAdapter).read();
+          if(old.revision>0){
+            if(old.backup)await prepare(old.backup.datasets);
+            await migrateNativePhotos(old.photoMap);
+            const next=await persistence.write(0,old.backup,old.photoMap);
+            revision=next.revision;saved=next.backup;activePhotoMap=next.photoMap;removeLegacy();
+          }
+        }
+        if(revision===0&&legacy()){
           saved=window.bkModel.validateBackup(JSON.parse(legacy()));
           if(saved.version===1){const wish=await published('wishlist');saved=window.bkModel.migrate(saved,{wishlist:wish.answer});}
           const ids=new Set(saved.photos.ids);
           const map=Object.fromEntries(Object.entries(await photoStore.getMap()).filter(([id])=>ids.has(id)));
           // Validate all loaders before migrating; do not erase old storage on failure.
           await prepare(saved.datasets);
+          if(window.bkNativeStorage)await migrateNativePhotos(map);
           try{const next=await persistence.write(0,saved,map);revision=next.revision;activePhotoMap=next.photoMap;removeLegacy();}
           catch(err){if(err.name!=='CollectionConflict')throw err;const next=await persistence.read();revision=next.revision;activePhotoMap=next.photoMap;saved=next.backup;}
         }

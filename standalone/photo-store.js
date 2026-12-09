@@ -34,19 +34,21 @@
         s.put(next,'collection');s.put(next.photoMap,'map');return true;
       })
     };
-    const blob = (sha) => tx(['blobs'], 'readonly', (t) => req(t.objectStore('blobs').get(sha)));
+    const native=root.bkNativeStorage;
+    const legacyBlob = (sha) => tx(['blobs'], 'readonly', (t) => req(t.objectStore('blobs').get(sha)));
     // Drop blobs nothing points at any more. Best effort: a leftover blob costs space, not correctness.
     const collect = (map) => tx(['blobs'], 'readwrite', async (t) => {
       const keep = new Set(Object.values(map).map((x) => x.sha256)), s = t.objectStore('blobs');
       for (const k of await req(s.getAllKeys())) if (!keep.has(k)) s.delete(k);
     }).catch(() => {});
+    const blob = native?native.blob:legacyBlob;
     const show = async (map) => {
       const urls = new Map();
       for (const [id, x] of Object.entries(map)) { const b = await blob(x.sha256).catch(() => null); if (b) urls.set(id, URL.createObjectURL(b)); }
       for (const u of localPhotos.values()) URL.revokeObjectURL(u);
       localPhotos.clear(); urls.forEach((u, id) => localPhotos.set(id, u));
     };
-    return {collectionAdapter, getMap, putBlobs, setMap, blob, collect, show, available: () => !!root.indexedDB};
+    return {collectionAdapter:native?native.collectionAdapter:collectionAdapter, legacyCollectionAdapter:collectionAdapter, getMap, putBlobs:native?native.putBlobs:putBlobs, legacyBlob, setMap, blob, collect, show, available: () => !!native||!!root.indexedDB};
   }
   if(typeof module==='object'&&module.exports)module.exports=createPhotoStore;else root.bkCreatePhotoStore=createPhotoStore;
 })(typeof window==='object'?window:globalThis);
