@@ -11,7 +11,7 @@ Commits on this branch since `3792fa1`:
 | `a29925f` | Wishlist planner: sorting, budget picks, ownership hints, safer Got it |
 | `223fdfb` | One shared schema for the page, the standalone model and the CSV importer; atomic importer |
 | `efd9120` | Portable ZIP backup with photos; settings whitelist; backup failure tests |
-| (this commit) | Support layout guard, documentation |
+| `c758879` | Support layout guard, documentation |
 
 ## Compact tier view (desktop only)
 
@@ -64,7 +64,7 @@ Unchanged from `e9e2aa7`. A unit test now checks the real Support data packs at 
 ## Tests
 
 ```sh
-node --test tests/*.test.cjs        # 50 tests; browser tests need Playwright and Chromium (CI installs them)
+node --test tests/*.test.cjs        # 51 tests; browser tests need Playwright and Chromium (CI installs them)
 python3 tools/update_data.py --check
 ```
 
