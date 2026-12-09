@@ -345,7 +345,7 @@ applyPlanFilters();
 function applyPlanFilters(){
 const all=dash.data('wishlist');if(all.status!=='ok')return;
 const map=new Map(all.data.map(p=>[p.id,p]));
-document.querySelectorAll('#wish-gallery .bk-wtile').forEach(t=>{const p=map.get(t.dataset.id);t.hidden=!!p&&!matches(p);});
+document.querySelectorAll('#wish-gallery .bk-wtile').forEach(t=>{const p=map.get(t.dataset.id);const hide=!!p&&!matches(p);if(t.hidden!==hide){t.hidden=hide;t.parentElement._dirty=true;}});
 document.querySelectorAll('#wish-gallery .bk-wsec').forEach(sec=>{
  const tiles=[...sec.querySelectorAll('.bk-wtile')];
  sec.classList.toggle('bk-plan-empty',tiles.length>0&&tiles.every(t=>t.hidden)&&!W.canEdit);
@@ -423,15 +423,16 @@ moveItem(ev); }
 function wLayout(root) {
 (root || document).querySelectorAll('.bk-wgrid').forEach((g) => {
 const W = g.parentElement ? g.parentElement.clientWidth : 0; if (!W) return;
-if (g._lw === W && g._ln === g.childElementCount && !g._dirty) return; g._lw = W; g._ln = g.childElementCount; g._dirty = false;
+const kids=[...g.children].filter(k=>!k.hidden); if(!kids.length)return;
+if (g._lw === W && g._ln === kids.length && !g._dirty) return; g._lw = W; g._ln = kids.length; g._dirty = false;
 const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 12, min = parseFloat(cs.getPropertyValue('--min')) || 160;
 const cols = Math.max(1, Math.floor((W + gap) / (min + gap))), tw = Math.floor((W - (cols - 1) * gap) / cols * 10) / 10 - 0.5;
-const n = g.childElementCount, rows = Math.ceil(n / cols), per = Math.max(1, Math.ceil(n / rows));
+const n = kids.length, rows = Math.ceil(n / cols), per = Math.max(1, Math.ceil(n / rows));
 g.style.setProperty('--tw', tw + 'px');
 g.style.maxWidth = Math.ceil(per * tw + (per - 1) * gap + 2) + 'px';
 g.classList.add('bal');
 // Spread the photos evenly over the rows (13 at 6 across: 5 + 4 + 4). A short row gets half a gap's worth of margin at each end, so it still breaks there and stays centred.
-const kids = [...g.children]; kids.forEach((k) => { k.style.marginLeft = ''; k.style.marginRight = ''; });
+kids.forEach((k) => { k.style.marginLeft = ''; k.style.marginRight = ''; });
 if (rows > 1) { const base = Math.floor(n / rows), extra = n % rows; let at = 0;
 for (let r = 0; r < rows; r++) { const c = base + (r < extra ? 1 : 0);
 if (c < per && r < rows - 1) { const pad = ((per - c) * (tw + gap)) / 2 + 'px'; kids[at].style.marginLeft = pad; kids[at + c - 1].style.marginRight = pad; }
