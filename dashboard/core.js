@@ -845,9 +845,11 @@ const on = st.f.active(), sig = st.f.sig();
 const key = sig + '#' + a.data.filter(st.f.pass).map((p) => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes])).join('|');
 const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } });
 if (st.key === key && el.childElementCount) { applyOpen(); return; }
+const filterChanged = st.p && st.sig != null && st.sig !== sig;
+const transition = filterChanged && window.bkCompactFilterStart?.(el);
 st.key = key;
 // Chips pop in on first load and again when the filters change; a data refresh redraws quietly.
-const pop = motion && (!st.p || (st.sig != null && st.sig !== sig));
+const pop = !transition && motion && (!st.p || filterChanged);
 if (pop) { el.classList.remove('bk-pop'); void el.offsetWidth; el.classList.add('bk-pop'); } else el.classList.remove('bk-pop');
 st.p = true; st.sig = sig;
 let k = 0;
@@ -899,6 +901,7 @@ chips.append(btn);
 wrap.append(badge, head, chips); return wrap;
 }));
 applyOpen();
+if (transition) window.bkCompactFilterEnd?.(el, transition);
 }
 });
 

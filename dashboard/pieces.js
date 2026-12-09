@@ -48,7 +48,7 @@ const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 const onScreen = (r) => r.bottom >= -MARGIN && r.top <= innerHeight + MARGIN && r.right >= 0 && r.left <= innerWidth;
 const setCompact = (next, animate = false) => {
   if (!tier || !toggle) return;
-  finish();
+  finish();stopFilter();
   const started = performance.now(), list = tier.querySelector('.bk-tl');
   const active = next && !phone.matches;
   const motion = animate && list && !phone.matches && !reduced.matches;
@@ -107,16 +107,67 @@ const setCompact = (next, animate = false) => {
   // clean-up is timed from that frame rather than from the click.
   requestAnimationFrame(() => { if (flip === st) st.timer = setTimeout(() => finish('completed'), DURATION + 60); });
 };
+// Filter redraws replace the chip nodes. Match their stable piece IDs rather than DOM identity.
+// Capture an in-flight position before cancelling so rapid changes start from the displayed geometry.
+let filterRun=null;
+function stopFilter(){
+ if(!filterRun)return;
+ const old=filterRun;filterRun=null;
+ for(const a of old.animations)a.cancel();
+ old.ghosts.remove();
+}
+function keyed(list){
+ const out=new Map();
+ for(const chip of list.querySelectorAll('.bk-chip[data-id]')){
+  const dot=chip.querySelector('.dot'),r=dot?.getBoundingClientRect();
+  if(r?.width&&r.height)out.set(chip.dataset.id,{dot,r,background:dot.style.backgroundImage});
+ }
+ return out;
+}
+window.bkCompactFilterStart=list=>{
+ if(!tier?.classList.contains('compact')||reduced.matches||!list.getBoundingClientRect().width)return null;
+ const before=keyed(list);finish('filter');stopFilter();
+ return {before,started:performance.now()};
+};
+window.bkCompactFilterEnd=(list,state)=>{
+ const after=keyed(list),ghosts=document.createElement('div'),animations=[];
+ ghosts.className='bk-flip-ghosts';ghosts.setAttribute('aria-hidden','true');
+ const timing={duration:360,easing:'cubic-bezier(.22,.61,.36,1)'};
+ let moves=0,entries=0,exits=0;
+ for(const [id,old] of state.before){
+  if(after.has(id)||!onScreen(old.r))continue;
+  const g=document.createElement('i');const r=old.r;
+  g.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;background-image:'+old.background;
+  ghosts.append(g);exits++;
+ }
+ if(exits)document.body.append(ghosts);
+ for(const g of ghosts.children)animations.push(g.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.45)'}],{duration:220,easing:'ease-out',fill:'forwards'}));
+ for(const [id,next] of after){
+  const old=state.before.get(id),to=next.r;
+  if(old){
+   if(!onScreen(old.r)&&!onScreen(to))continue;
+   const dx=old.r.left-to.left,dy=old.r.top-to.top;
+   if(Math.abs(dx)+Math.abs(dy)<.5)continue;
+   animations.push(next.dot.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],timing));moves++;
+  }else if(onScreen(to)){
+   animations.push(next.dot.animate([{opacity:0,transform:'scale(.55)'},{opacity:1,transform:'none'}],timing));entries++;
+  }
+ }
+ for(const h of list.querySelectorAll('.bk-compact-head'))if(onScreen(h.getBoundingClientRect()))animations.push(h.animate([{opacity:.55},{opacity:1}],{duration:220,easing:'ease-out'}));
+ const run={animations,ghosts};filterRun=run;
+ window.bkCompactFilterMotionStats={moves,entries,exits,setupMs:performance.now()-state.started};
+ Promise.allSettled(animations.map(a=>a.finished)).then(()=>{if(filterRun===run)stopFilter();});
+};
 if (toggle && tier) {
   setCompact(compact);
   toggle.addEventListener('click', () => { if (phone.matches) return; setCompact(!compact, true); try { localStorage.setItem('bk-tier-compact', compact ? '1' : '0'); } catch(e) {} });
-  window.addEventListener('resize', () => finish('resize'));
+  window.addEventListener('resize', () => {finish('resize');stopFilter();});
   sec.addEventListener('input', () => finish('filter'));
   sec.addEventListener('click', e => { if (e.target.closest('[data-iside],.bk-af,.bk-more')) finish('filter'); });
   phone.addEventListener('change', () => setCompact(compact));
 }
 const show = (v, quiet) => {
-finish('view');
+finish('view');stopFilter();
 if (toggle) toggle.hidden = v !== 'tiers';
 btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pv === v)));
 views.forEach((x) => { x.hidden = x.dataset.pv !== v; });

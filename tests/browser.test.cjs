@@ -452,4 +452,25 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('compact tier filters animate keyed survivors and exiting balls',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      await page.locator('#bk-tier-compact').click();
+      const list=page.locator('#tier-list .bk-tl');
+      await list.locator('.bk-chip').first().waitFor();
+      await list.scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>!document.querySelector('#tier-list .bk-flip'));
+      await page.evaluate(()=>{window.bkCompactFilterMotionStats=null;document.querySelector('#all-pieces .bk-af[data-attr="Pyrus"]').click();});
+      await page.waitForFunction(()=>window.bkCompactFilterMotionStats!==null);
+      const stats=await page.evaluate(()=>window.bkCompactFilterMotionStats);
+      assert.ok(stats.moves+stats.exits>0,'filter must move or remove visible balls');
+      await page.waitForFunction(()=>!document.querySelector('.bk-flip-ghosts'));
+      await page.evaluate(()=>{window.bkCompactFilterMotionStats=null;document.querySelector('#all-pieces .bk-af[data-attr=""]').click();});
+      await page.waitForFunction(()=>window.bkCompactFilterMotionStats!==null);
+      assert.ok((await page.evaluate(()=>window.bkCompactFilterMotionStats)).entries>0);
+      await page.waitForFunction(()=>!document.querySelector('.bk-flip-ghosts'));
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
 });
