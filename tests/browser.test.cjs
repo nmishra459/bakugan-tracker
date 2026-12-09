@@ -477,6 +477,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
       const list=page.locator('#tier-list .bk-tl');
+      await page.locator('#tier-list').scrollIntoViewIfNeeded();
       await list.locator('.bk-chip').first().waitFor();
       const count=await list.locator('.bk-chip').count();
       await page.evaluate(()=>{window.__tierNodes=new Map([...document.querySelectorAll('#tier-list .bk-chip')].map(n=>[n.dataset.id,n]));document.querySelector('#all-pieces .bk-af[data-attr="Pyrus"]').click();});
