@@ -8,7 +8,7 @@ const layout = require('../dashboard/support-layout.js');
 const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '../data', f + '.json'), 'utf8'));
 
 test('support categories are defined once, with Mechtogans as the sixth', () => {
-  const window = {}; const dash = {loader() {}, calc() {}};
+  const window = {bkSchema:require('../dashboard/schema.js')}; const dash = {loader() {}, calc() {}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../dashboard/mold.js'), 'utf8'), {window, dash});
   assert.deepEqual([...window.BK_SUP.types], ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit', 'Mechtogan']);
   for (const t of window.BK_SUP.types) { assert.ok(window.BK_SUP.plural[t]); assert.match(window.BK_SUP.color[t], /^#[0-9a-f]{6}$/); }
@@ -61,7 +61,7 @@ test('an empty category is left out of the layout', () => {
 
 test('Support classification stays in parity across dashboard, browser model and CSV importer',()=>{
   const {execFileSync}=require('node:child_process');
-  const window={};const dash={loader(){},calc(){}};
+  const window={bkSchema:require('../dashboard/schema.js')};const dash={loader(){},calc(){}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/mold.js'),'utf8'),{window,dash});
   const types=[...window.BK_SUP.types];
   assert.deepEqual([...model.supportTypes],types);
