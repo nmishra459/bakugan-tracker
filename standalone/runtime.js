@@ -158,7 +158,7 @@
   const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
   const legacyKey = storageKey, restoreKey = 'bk-collection-restore-v2';
   const reserved = new Set([legacyKey,restoreKey]);
-  // Only the preferences and planning data a backup knows how to check; caches stay behind.
+  // Only the preferences a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
     for (const k of window.bkModel.settingKeys) { const v = localStorage.getItem(k); if (v !== null) out[k] = v; }
@@ -221,7 +221,7 @@
     }, nextMap);
     apply(prepared);
   });
-  // Back to the published collection and photos. Preferences and planning data are left alone.
+  // Back to the published collection and photos. Preferences are left alone.
   const reset = () => exclusive(async()=>{
     const prepared=await Promise.all(window.bkModel.allNames.map(published));
     await commit(()=>{localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey);}, photoStore.available() ? {} : null);

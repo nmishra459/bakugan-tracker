@@ -9,7 +9,7 @@ const archive = require('../standalone/archive.js');
 const ROOT = path.join(__dirname, '..');
 const data = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', n + '.json'), 'utf8'));
 const backup = () => model.validateBackup({format: 'bakugan-tracker', version: 2, datasets: Object.fromEntries(model.allNames.map((n) => [n, data(n)])),
-  settings: {'bk-theme': 'light', 'bk-wishlist-plan-v1': JSON.stringify({W001: {priority: 'High', target: 12.5}})}});
+  settings: {'bk-theme': 'light', 'bk-tier-compact': '1'}});
 const photo = (id) => new Uint8Array(fs.readFileSync(path.join(ROOT, 'data/photos', id + '.webp')));
 const enc = (s) => new TextEncoder().encode(s);
 const json = (x) => enc(JSON.stringify(x));

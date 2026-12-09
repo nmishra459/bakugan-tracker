@@ -59,19 +59,12 @@ b=>b.datasets.wishlist.values[1][6]='Unknown',b=>b.settings['bk-collection-resto
 b=>b.settings['bk-collection-restore-v1']='bad',b=>b.settings=null
 ]){const b=v2();mutate(b);assert.throws(()=>model.validateBackup(b));}
 });
-test('settings keep known preferences and planning data, skip caches and unknown keys, and refuse bad values',()=>{
-const plan=JSON.stringify({W001:{priority:'High',target:12.5},W002:{priority:'Low',target:null}});
-const budget=JSON.stringify({limit:100,selected:['W001','W002']});
-const ok=model.checkSettings({'bk-theme':'light','bk-tier-compact':'1','bk-wishlist-plan-v1':plan,'bk-wishlist-budget-v1':budget,'bk-swarm':'{"k":1}','bk-wish-got-pending':'{}','bk-future-thing':'x'});
-assert.deepEqual(ok.settings,{'bk-theme':'light','bk-tier-compact':'1','bk-wishlist-plan-v1':plan});
-assert.deepEqual(ok.ignored.sort(),['bk-future-thing','bk-swarm','bk-wish-got-pending','bk-wishlist-budget-v1']);
+test('settings keep known preferences, skip caches and unknown or retired keys, and refuse bad values',()=>{
+const ok=model.checkSettings({'bk-theme':'light','bk-tier-compact':'1','bk-wishlist-plan-v1':'{}','bk-wishlist-budget-v1':'{}','bk-swarm':'{"k":1}','bk-wish-got-pending':'{}','bk-future-thing':'x'});
+assert.deepEqual(ok.settings,{'bk-theme':'light','bk-tier-compact':'1'});
+assert.deepEqual(ok.ignored.sort(),['bk-future-thing','bk-swarm','bk-wish-got-pending','bk-wishlist-budget-v1','bk-wishlist-plan-v1']);
 const b=v2();b.settings={'bk-swarm':'cache','bk-theme':'dark'};assert.deepEqual(model.validateBackup(b).settings,{'bk-theme':'dark'});
-for(const bad of [
-{'bk-theme':'purple'},{'bk-tier-compact':'yes'},{'bk-theme':1},{other:'x'},{'bk-collection-restore-v2':'{}'},
-{'bk-wishlist-plan-v1':'not json'},{'bk-wishlist-plan-v1':'[]'},{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'Urgent',target:null}})},
-{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'High',target:-1}})},{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'High',target:'5'}})},
-{'bk-wishlist-plan-v1':JSON.stringify({'../x':{priority:'High',target:null}})},{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'High',target:null,extra:1}})},
-{'bk-wishlist-plan-v1':'{"__proto__":{"priority":"High","target":null}}'},
-])assert.throws(()=>model.checkSettings(bad),undefined,JSON.stringify(bad));
+for(const bad of [{'bk-theme':'purple'},{'bk-tier-compact':'yes'},{'bk-wsub':'nope'},{'bk-theme':1},{other:'x'},{'bk-collection-restore-v2':'{}'},{'bk-collection-restore-v1':'{}'}])
+assert.throws(()=>model.checkSettings(bad),undefined,JSON.stringify(bad));
 const proto=JSON.parse('{"__proto__":"x"}');assert.throws(()=>model.checkSettings(proto));
 });

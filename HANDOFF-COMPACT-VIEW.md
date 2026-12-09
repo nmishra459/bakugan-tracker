@@ -33,10 +33,9 @@ Only `transform` and `opacity` animate, so the browser composites the motion wit
 
 Not verified on real hardware or Safari/Firefox. Check by eye on a desktop before merging.
 
-## Wishlist planning
+## Wishlist
 
-- Viewer: priority (▲ ● ▼) and an optional target price per photo, saved in this browser (`bk-wishlist-plan-v1`, `{id: {priority, target}}`) and included in backups. Tiles show a badge.
-- The owner removed the planner bar (search, status and priority filters, sorting), budget picks and the "possibly owned" hint. A backup that still carries the old `bk-wishlist-budget-v1` key restores with that key skipped.
+- The owner removed all wishlist planning: the planner bar (search, filters, sorting), budget picks, the "possibly owned" hint, and per-photo priority and target price with their badges. Backups that still carry `bk-wishlist-plan-v1` or `bk-wishlist-budget-v1` restore with those keys skipped.
 - Hosted **Got it**: a destination select (B2, B1, BakuTech; Support goes to Support), a pending marker in `bk-wish-got-pending` so a retry never adds twice, and a check of the row's Status column before adding. The static site stays read-only.
 
 ## Support tab: no Diecast column
@@ -49,7 +48,7 @@ Repeated values are picked from dropdowns in the sheet: Attribute and Finish / E
 
 ## Shared schema
 
-`dashboard/schema.js` holds a JSON block between `/*SCHEMA*/` and `/*END*/`: attributes, seasons, accents, Support categories (type, plural, colour), Support seasons, sheet headers, Wishlist kinds and statuses, planning priorities. It is deep-frozen and exposed as `window.bkSchema` (or `module.exports`). The dashboard scripts, `standalone/model.js` and `tools/update_data.py` read it; the importer parses the JSON without running JavaScript. `tests/schema.test.cjs` checks that browser and Python see the same values, that snapshots match the headers, that `schema.js` loads before its readers, and that no dashboard script keeps its own copy of these lists.
+`dashboard/schema.js` holds a JSON block between `/*SCHEMA*/` and `/*END*/`: attributes, seasons, accents, Support categories (type, plural, colour), Support seasons, sheet headers, Wishlist kinds and statuses. It is deep-frozen and exposed as `window.bkSchema` (or `module.exports`). The dashboard scripts, `standalone/model.js` and `tools/update_data.py` read it; the importer parses the JSON without running JavaScript. `tests/schema.test.cjs` checks that browser and Python see the same values, that snapshots match the headers, that `schema.js` loads before its readers, and that no dashboard script keeps its own copy of these lists.
 
 The importer validates every CSV, then stages each new file, keeps a copy of each old one, and swaps them in; if any swap fails, the swapped files are put back. Tests cover a bad batch and a write that fails halfway.
 
@@ -58,10 +57,10 @@ The importer validates every CSV, then stages each new file, keeps a copy of eac
 - **JSON (version 2):** the four collection datasets, Wishlist with Cards, settings, and a list of photo IDs. Version 1 still restores and keeps the current Wishlist.
 - **ZIP:** `backup.json`, `photos.json` (`{format: "bakugan-tracker-photos", version: 1, files: {id: {path, sha256, bytes, type}}, missing: [...]}`) and `photos/<sha256>.<webp|png|jpg>`, each distinct photo once. Written uncompressed; deflated entries are accepted so an OS re-zip still restores. Full export of the current collection: 251 photos, 3.2 MB, under a second in headless Chromium.
 - **Checks before use:** names limited to those three forms (no absolute paths, `..`, backslashes or other folders), no duplicates, no encryption, no ZIP64; at most 5,000 files, 300 MB archive, 400 MB unpacked, 20 MB per JSON, 15 MB per photo; CRC-32 per entry; magic bytes must match the extension; SHA-256 must match the manifest; every photo file must be listed and every listed ID must be one the backup uses.
-- **Settings:** only known preferences with their allowed values (`bk-theme`, `bk-pview`, `bk-spview`, `bk-iside`, `bk-cview`, `bk-ckind`, `bk-bkind`, `bk-wsub`, `bk-wsize`, `bk-tier-compact`) and validated planning data (`bk-wishlist-plan-v1`). Reserved keys and anything outside `bk-` are refused; caches (`bk-swarm`) and hosted-only state (`bk-wish-got-pending`) and unknown keys are skipped, and the preview says how many.
+- **Settings:** only known preferences with their allowed values (`bk-theme`, `bk-pview`, `bk-spview`, `bk-iside`, `bk-cview`, `bk-ckind`, `bk-bkind`, `bk-wsub`, `bk-wsize`, `bk-tier-compact`). Reserved keys and anything outside `bk-` are refused; caches (`bk-swarm`) and hosted-only state (`bk-wish-got-pending`) and unknown keys are skipped, and the preview says how many.
 - **Restore:** datasets are parsed first; ZIP photos go into IndexedDB (`bk-photos`, blobs keyed by SHA-256, plus an ID map); the map is switched, then local storage is written in one transaction. If storage fails, both go back. One operation at a time. Unreferenced blobs are cleaned up afterwards.
-- **Return to published data:** fetches every published dataset first, then drops the restored snapshot and the local photo map. Preferences and planning stay.
-- Tests (`tests/archive.test.cjs`, `tests/model.test.cjs`, browser tests) cover: round trip with duplicate photos, compressed archives, unsafe paths, damaged, truncated, duplicated, oversized, crowded and encrypted archives, fake images, checksum mismatch, manifest errors, invalid planning data, reserved keys, duplicate and missing IDs, quota failure with rollback, two operations at once, repeated restore, reload persistence, a failed reset fetch, reset keeping preferences, legacy restore keeping the Wishlist, malformed file and cancel in the dialog.
+- **Return to published data:** fetches every published dataset first, then drops the restored snapshot and the local photo map. Preferences stay.
+- Tests (`tests/archive.test.cjs`, `tests/model.test.cjs`, browser tests) cover: round trip with duplicate photos, compressed archives, unsafe paths, damaged, truncated, duplicated, oversized, crowded and encrypted archives, fake images, checksum mismatch, manifest errors, invalid settings, reserved keys, duplicate and missing IDs, quota failure with rollback, two operations at once, repeated restore, reload persistence, a failed reset fetch, reset keeping preferences, legacy restore keeping the Wishlist, malformed file and cancel in the dialog.
 
 ## Support Breakdown
 

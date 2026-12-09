@@ -22,12 +22,12 @@ The static copy shows the Collection, Wishlist and Edit pages: the piece cards, 
 
 **Backup** in the top bar offers two exports:
 
-- **JSON**: the four collection datasets, the Wishlist (including Cards), dashboard preferences and Wishlist planning. Photos are listed by ID and still come from the published `data/photos/`.
+- **JSON**: the four collection datasets, the Wishlist (including Cards) and dashboard preferences. Photos are listed by ID and still come from the published `data/photos/`.
 - **ZIP with photos**: the same `backup.json`, a `photos.json` manifest and every Wishlist photo this browser can read. Identical photos are stored once (by SHA-256). Restoring a ZIP keeps its photos in this browser (IndexedDB), so they show even if the published copies change or go away.
 
-Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences and well-formed planning data; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist.
+Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist.
 
-A restore affects this browser only, never the published site or the sheet, and it persists across reloads, so it can hide later published updates. **Return to published data** in the same dialog drops the local collection and photos and keeps preferences and planning.
+A restore affects this browser only, never the published site or the sheet, and it persists across reloads, so it can hide later published updates. **Return to published data** in the same dialog drops the local collection and photos and keeps preferences.
 
 ### Updating the data
 
@@ -39,7 +39,7 @@ python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
 
 This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/support.json`. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit them and the site updates.
 
-Attributes, seasons, accents, Support categories and their seasons, sheet headers, Wishlist kinds and statuses and planning priorities are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
+Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
 
 The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data/photos/`, one file per photo, named by the dashboard's photo id.
 
@@ -63,9 +63,7 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 
 Edit the B2, B1, BakuTech and Support tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
 
-### Wishlist planning
-
-Open a photo to give it a priority (▲ high, ● normal, ▼ low) and an optional target price. Each photo shows its priority and target as a small badge. These live in this browser (`bk-wishlist-plan-v1`), go into both backup formats, and never touch the sheet or the published site.
+### Wishlist Got it
 
 On the hosted dashboard, **Got it** marks the Wishlist row and adds the piece to the B2, B1, BakuTech or Support tab you choose. It checks the row first and remembers an unfinished add, so a retry after a failure never adds the piece twice.
 

@@ -19,8 +19,7 @@ const SCHEMA = /*SCHEMA*/{
     "wishlist": ["ID", "Section", "Group", "Kind", "Tag", "Photo", "Status", "Name"]
   },
   "wishlistKinds": ["Figure", "Card"],
-  "wishlistStatuses": ["Wanted", "Got"],
-  "priorities": ["High", "Normal", "Low"]
+  "wishlistStatuses": ["Wanted", "Got"]
 }/*END*/;
 const freeze = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(freeze); Object.freeze(x); } return x; };
 const api = freeze(SCHEMA);

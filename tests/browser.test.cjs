@@ -263,7 +263,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.ok(exported.photos>=original.photos.ids.length-2,'nearly every photo is packed');
     // An archive whose first photo is swapped for the second: restoring it serves the local copy.
     const [a,b]=original.photos.ids;
-    const prefs={'bk-theme':'light','bk-wsize':'l','bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'High',target:9}})};
+    const prefs={'bk-theme':'light','bk-wsize':'l','bk-tier-compact':'1'};
     const zip=await page.evaluate(async([a,b,prefs])=>{const bk=window.bkBackup.export();bk.settings=prefs;
       const bytes=async id=>new Uint8Array(await (await fetch('data/photos/'+id+'.webp')).arrayBuffer());
       return Array.from(await window.bkArchive.pack(bk,[{id:a,bytes:await bytes(b)},{id:b,bytes:await bytes(b)}]));},[a,b,prefs]);
@@ -289,10 +289,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       try{await window.bkBackup.restore(b);return 'restored';}catch(e){return e.name+' '+e.message;}finally{Storage.prototype.setItem=set;}},{...original,settings:{'bk-theme':'dark'}});
     assert.match(quota,/QuotaExceeded/);
     assert.deepEqual(await stamp(),before);
-    // Bad planning data, a duplicate ID and a missing ID are refused before anything is touched.
+    // Bad settings, a duplicate ID and a missing ID are refused before anything is touched.
     for(const bad of [
-      {...original,settings:{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'Soon',target:1}})}},
-      {...original,settings:{'bk-wishlist-plan-v1':JSON.stringify({W001:{priority:'High',target:-1}})}},
+      {...original,settings:{'bk-theme':'purple'}},
       {...original,settings:{'bk-collection-restore-v2':'{}'}},
     ])await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),bad));
     const dupe=JSON.parse(JSON.stringify(original));dupe.datasets.priced.values.push(dupe.datasets.priced.values[1]);
@@ -310,7 +309,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await dialog.locator('[data-close]').click();
     assert.deepEqual(await stamp(),before);
     // Back to published data: the fetch fails first and nothing moves; then it works, photos return to the
-    // published ones, and preferences and planning stay.
+    // published ones, and preferences stay.
     await page.route('**/data/priced.json',r=>r.fulfill({status:500,body:'down'}));
     await assert.rejects(page.evaluate(()=>window.bkBackup.reset()));
     assert.deepEqual(await stamp(),before);
@@ -338,54 +337,22 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
-  await t.test('wishlist priorities and targets: badges, arrows, persistence, no photo reloads',async()=>{
+  await t.test('wishlist has no planning controls and keeps its photos in place',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     await page.click('.bk-tab[data-tab=wishlist]');
     const tiles=page.locator('#wish-gallery .bk-wsv.on .bk-wtile');
     await tiles.first().waitFor();
-    const ids=await tiles.evaluateAll(es=>es.map(e=>e.dataset.id));
-    const [a,b,c]=ids;
-    // Count photo swaps from here on: filtering, sorting and saving plans must not replace an image or change its source.
-    // (Watching the DOM rather than network entries keeps photos that were still lazily arriving out of the count.)
-    await page.evaluate(()=>{window.__imgs=0;new MutationObserver(l=>l.forEach(m=>{if(m.type==='attributes'&&m.target.tagName==='IMG')window.__imgs++;else m.addedNodes.forEach(n=>{if(n.nodeType===1&&(n.tagName==='IMG'||n.querySelector('img')))window.__imgs++;});})).observe(document.getElementById('wish-gallery'),{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset']});
-      window.__nodes=new Map([...document.querySelectorAll('#wish-gallery .bk-wtile')].map(t=>[t.dataset.id,t]));});
-    const setPlan=async(id,prio,target)=>{
-      await page.locator(`#wish-gallery .bk-wsv.on .bk-wtile[data-id="${id}"]`).click();
-      await page.locator('.bk-wv.open .bk-wplan-edit').getByRole('button',{name:prio+' priority',exact:true}).click();
-      const box=page.locator('.bk-wv.open').getByRole('spinbutton',{name:'Target price in dollars'});
-      await box.fill(target===null?'':String(target)); await box.press('Tab');
-      await page.waitForFunction(([id,prio])=>{const v=JSON.parse(localStorage.getItem('bk-wishlist-plan-v1')||'{}')[id];return prio==='Normal'?!v||v.priority==='Normal':v&&v.priority===prio;},[id,prio]);
-      await page.keyboard.press('Escape');
-    };
-    await setPlan(a,'High',42.5);
-    await setPlan(b,'Low',0);
-    await setPlan(c,'High',null);
-    const plan=await page.evaluate(()=>JSON.parse(localStorage.getItem('bk-wishlist-plan-v1')));
-    assert.deepEqual(plan[a],{priority:'High',target:42.5});
-    assert.deepEqual(plan[b],{priority:'Low',target:0});
-    assert.deepEqual(plan[c],{priority:'High',target:null});
-    // Badges show on the photos without redrawing the gallery.
-    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).textContent(),'▲ $42.5');
-    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${b}"] .bk-wplan-tag`).textContent(),'▼ $0');
-    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${c}"] .bk-wplan-tag`).textContent(),'▲');
-    // The viewer steps through the whole section in list order; dragging stays available.
+    const a=await tiles.first().getAttribute('data-id');
+    await page.evaluate(()=>{window.__nodes=[...document.querySelectorAll('#wish-gallery .bk-wtile')];});
+    assert.equal(await page.locator('#bk-wplanner, [data-draw=wPlan], .bk-wplan-tag').count(),0);
     await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"]`).click();
+    await page.waitForSelector('.bk-wv.open');
+    assert.equal(await page.locator('.bk-wv.open .bk-wplan-edit, .bk-wv.open [aria-label="Target price in dollars"]').count(),0);
     await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(()=>document.querySelector('.bk-wv.open'));
     await page.keyboard.press('Escape');
-    assert.equal(await page.locator('#bk-wplanner, [data-draw=wPlan], [data-plan-pick]').count(),0);
-    // Back to Normal with no target clears the entry and its badge.
-    await setPlan(b,'Normal',null);
-    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${b}"] .bk-wplan-tag`).count(),0);
-    // Nothing reloaded and every photo node survived.
-    assert.equal(await page.evaluate(()=>window.__imgs),0);
-    assert.ok(await page.evaluate(()=>[...window.__nodes.values()].every(t=>t.isConnected)));
-    // Hidden subpages can't take focus.
+    await page.waitForFunction(()=>!document.querySelector('.bk-wv.open'));
+    assert.ok(await page.evaluate(()=>window.__nodes.every(t=>t.isConnected)));
     assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#wish-gallery .bk-wsv:not(.on)')].every(v=>v.inert)));
-    await page.reload();
-    await page.click('.bk-tab[data-tab=wishlist]');
-    await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).waitFor();
-    assert.equal(await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"] .bk-wplan-tag`).textContent(),'▲ $42.5');
     assert.deepEqual(errors,[]);await ctx.close();
   });
 

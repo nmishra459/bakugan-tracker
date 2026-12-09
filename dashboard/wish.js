@@ -18,20 +18,7 @@ const chipOf = (sec) => /Gate Cards$/.test(sec) ? {group: 'Gate', sym: '◆'} : 
 
 // ---- shared state for editing ----
 const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
-// ---- planning (this browser only) ----
-// Priorities and target prices live in this browser. They never touch the sheet or the published site, and
-// they go into the browser backup.
-const PLAN_KEY = 'bk-wishlist-plan-v1', PRIOS = [...window.bkSchema.priorities];
-const readJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : fb; } catch (e) { return fb; } };
-let plan = readJSON(PLAN_KEY, {});
-const planOf = (id) => { const p = Object.hasOwn(plan, id) ? plan[id] : null;
-return {priority: PRIOS.includes(p?.priority) ? p.priority : 'Normal', target: typeof p?.target === 'number' && Number.isFinite(p.target) && p.target >= 0 ? p.target : null}; };
-const savePlan = (id, priority, target) => {
-const next = {...plan};
-if (priority === 'Normal' && target === null) delete next[id]; else next[id] = {priority, target};
-localStorage.setItem(PLAN_KEY, JSON.stringify(next)); plan = next;
-decorateAll();
-};
+// Photos can't be dragged while a save is running.
 const dragOff = () => !!W.busy;
 const syncDrag = () => (window.bkWSorts || []).forEach((x) => x.option('disabled', dragOff()));
 const say = (text, bad) => { W.msg = text ? {text, bad: !!bad, at: Date.now()} : null; dash.draw('wToast'); };
@@ -366,20 +353,6 @@ el.classList.remove('dash-skeleton');
 if (d.status !== 'ok' || ss.status !== 'ok') { el.textContent = d.status === 'error' ? 'The wishlist could not load.' : '—'; return; }
 [...el.children].forEach((c) => { if (!c.classList.contains('bk-wsv')) c.remove(); });
 viewsOf(el).forEach((v) => galleryView(v, v.dataset.sub));
-decorateAll();
-}
-// Each photo carries a small badge for its priority and target price.
-const PRIO_SYM = {High: '▲', Low: '▼'};
-const money = (n) => '$' + n.toLocaleString('en-US', {maximumFractionDigits: 2});
-const decorate = (t, p) => {
-const m = planOf(p.id), sym = PRIO_SYM[m.priority] || '', txt = [sym, m.target !== null ? money(m.target) : ''].filter(Boolean).join(' ');
-let b = t.querySelector(':scope>.bk-wplan-tag');
-if (!txt) { if (b) b.remove(); } else { if (!b) { b = mk('span', 'bk-wplan-tag'); t.append(b); } if (b.textContent !== txt) b.textContent = txt; b.dataset.p = m.priority; }
-};
-function decorateAll() {
-const all = dash.data('wishlist'); if (all.status !== 'ok') return;
-const map = new Map(all.data.map((p) => [p.id, p]));
-document.querySelectorAll('#wish-gallery .bk-wtile').forEach((t) => { const p = map.get(t.dataset.id); if (p) decorate(t, p); });
 syncDrag();
 }
 dash.draw('wGallery', galleryDraw);
@@ -560,20 +533,6 @@ nmIn.addEventListener('change', save); nmIn.addEventListener('keydown', (e) => {
 status.append(nmIn);
 } else status.append(p.name ? mk('b', null, p.name) : 'Wanted');
 acts.append(status);
-// Plan for this photo: priority as symbols, an optional target price. Saved as soon as it changes.
-const meta = planOf(p.id), planRow = mk('div', 'bk-wplan-edit');
-const prio = mk('div', 'bk-afs'); prio.setAttribute('role', 'group'); prio.setAttribute('aria-label', 'Priority');
-const fb = mk('span', 'bk-wplan-feedback'); fb.setAttribute('role', 'status');
-const tgt = Object.assign(mk('input'), {type: 'number', min: '0', max: '1000000', step: '1', inputMode: 'decimal', placeholder: 'Target $', value: meta.target === null ? '' : String(meta.target)});
-tgt.setAttribute('aria-label', 'Target price in dollars');
-const commit = (pr) => { const v = tgt.value === '' ? null : Number(tgt.value);
-if (v !== null && (!Number.isFinite(v) || v < 0 || v > 1000000)) { fb.textContent = 'Enter 0 to 1,000,000'; return; }
-try { savePlan(p.id, pr, v); fb.textContent = 'Saved in this browser'; } catch (e) { fb.textContent = 'Couldn’t save in this browser'; } };
-[['High', '▲'], ['Normal', '●'], ['Low', '▼']].forEach(([v, sym]) => { const b = mk('button', 'bk-af', sym); b.type = 'button'; b.title = v + ' priority'; b.setAttribute('aria-label', v + ' priority');
-b.setAttribute('aria-pressed', String(meta.priority === v)); b.addEventListener('click', () => { prio.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); commit(v); }); prio.append(b); });
-tgt.addEventListener('change', () => commit((prio.querySelector('[aria-pressed=true]') || {}).title?.split(' ')[0] || 'Normal'));
-planRow.append(prio, tgt, fb);
-acts.append(planRow);
 
 if (W.canEdit && SUPSEC.test(p.section) && p.status !== 'Got') {
 const cats = mk('div', 'bk-wv-cats'); cats.setAttribute('role', 'group'); cats.setAttribute('aria-label', 'Category');

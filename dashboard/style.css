@@ -1407,9 +1407,4 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 @keyframes bkTierLabels{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#tier-list .bk-flip *{animation:none!important}}
 
-.bk-wplan-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bk-wplan-edit input{width:96px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--fg);font:inherit;font-size:13px}
-.bk-wplan-feedback{color:var(--mut);font-size:12px}
-.bk-wplan-tag{position:absolute;right:6px;top:6px;z-index:2;padding:2px 7px;border-radius:999px;background:rgba(10,14,22,.78);color:#fff;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
-.bk-wplan-tag[data-p=High]{color:#ffc425}
 #wish-gallery .bk-wtile[hidden]{display:none}
