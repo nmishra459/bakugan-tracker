@@ -177,6 +177,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.equal(response.status(),200);
     assert.match(await response.text(),/<svg/);
     await page.locator('#all-pieces [data-iside=support]').click();
+    // Force the narrow strip layout regardless of current market price distribution.
+    await page.setViewportSize({width:390,height:844});
     const strips=page.locator('[data-draw=supSwarm] .bk-strips');
     await strips.waitFor();
     const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[7]).replace(/[$,]/g,''))>0).length;
@@ -192,8 +194,46 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.ok(await page.evaluate(() => document.querySelector('.bk').classList.contains('light')));
     const b = await page.evaluate(() => window.bkBackup.export());
     assert.equal(b.format, 'bakugan-tracker');
+    assert.equal(b.version,2);
+    assert.ok(b.datasets.wishlist.values.length>1);
+    assert.equal(b.photos.mode,'published-references');
     assert.equal(b.datasets.support.values.length - 1, support);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
+  await t.test('backup preview, cancellation, local restore, legacy migration and reset', async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    await page.waitForFunction(()=>window.dash.data('wishlist').status==='ok');
+    const original=await page.evaluate(()=>window.bkBackup.export());
+    const candidate=JSON.parse(JSON.stringify(original));
+    candidate.datasets.wishlist.values[1][6]='Got';
+    candidate.datasets.support.values[1][7]='$123';
+    const dialog=page.locator('.bk-backup-dialog');
+    const show=()=>page.getByRole('button',{name:'Collection backup'}).click();
+    const choose=async b=>dialog.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(b))});
+    await show();await choose(candidate);
+    await dialog.locator('[data-preview] table').waitFor();
+    await dialog.locator('[data-close]').click();
+    assert.deepEqual(await page.evaluate(()=>window.bkBackup.export()),original);
+    await show();await choose(candidate);
+    await dialog.locator('[data-restore]').waitFor();
+    await Promise.all([page.waitForEvent('load'),dialog.locator('[data-restore]').click()]);
+    await page.waitForFunction(()=>window.bkBackup&&window.dash.data('wishlist').status==='ok');
+    assert.deepEqual((await page.evaluate(()=>window.bkBackup.export())).datasets,candidate.datasets);
+    const legacy={...original,version:1,datasets:{...original.datasets}};delete legacy.datasets.wishlist;
+    await page.evaluate(b=>window.bkBackup.restore(b),legacy);
+    assert.equal((await page.evaluate(()=>window.bkBackup.export())).datasets.wishlist.values[1][6],'Got');
+    const invalid=JSON.parse(JSON.stringify(candidate));invalid.datasets.wishlist.values.push(invalid.datasets.wishlist.values[1]);
+    const before=await page.evaluate(()=>window.bkBackup.export());
+    await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),invalid));
+    assert.deepEqual(await page.evaluate(()=>window.bkBackup.export()),before);
+    await show();
+    page.once('dialog',d=>d.accept());
+    await Promise.all([page.waitForEvent('load'),dialog.locator('[data-reset]').click()]);
+    await page.waitForFunction(()=>window.bkBackup&&window.dash.data('wishlist').status==='ok'&&window.dash.data('support').status==='ok');
+    assert.deepEqual((await page.evaluate(()=>window.bkBackup.export())).datasets,original.datasets);
+    assert.equal(await page.evaluate(()=>window.bkBackup.isRestored()),false);
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
 });
