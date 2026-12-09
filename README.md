@@ -18,6 +18,12 @@ Opening `index.html` straight from disk won't work, since browsers block the dat
 
 The static copy shows the Collection, Wishlist and Edit pages: the piece cards, search, filters, light mode, CSV export and save-as-image. Edit is look-only here: the tables can be browsed and searched, but nothing can be added, changed or removed, and wishlist photos can't be added or moved.
 
+### Backup and restore (static site)
+
+Use **Backup** in the top bar to export the four collection datasets, Wishlist (including Cards), and dashboard preferences. Version 2 JSON backups contain the Wishlist photo ID manifest, not the image files themselves; the photos still need to exist in the published `data/photos/` directory. Keep that directory separately if you need a portable archive.
+
+Before restoring, review additions, removals and changes by dataset. Version 1 backups are supported and preserve the currently loaded Wishlist. Restore only affects the current browser, never the published repository or live sheet. The restored snapshot persists across reloads and can mask subsequent published updates. Use **Return to published data** in the Backup dialog to discard the local override after confirmation; this preserves dashboard preferences. Export first if you need to retain local changes.
+
 ### Updating the data
 
 Download each tab of the sheet as CSV (File > Download > Comma-separated values) and run:

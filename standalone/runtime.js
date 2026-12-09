@@ -114,47 +114,71 @@
     const out = await loaders[id].fn({answer, items: [answer], args: {}, call: async () => { throw new Error('Not available offline'); }, read: {}});
     return {id, answer, data: rowsOf(out)};
   };
-  const prepare = (datasets) => Promise.all(window.bkModel.names.map(id => parseDataset(id, datasets[id])));
+  const prepare = (datasets) => Promise.all(window.bkModel.allNames.map(id => parseDataset(id, datasets[id])));
   const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
+  const legacyKey = storageKey, restoreKey = 'bk-collection-restore-v2';
+  const reserved = new Set([legacyKey,restoreKey]);
   const settings = () => {
     const out = {};
-    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(k && k.startsWith('bk-') && k!==storageKey) out[k]=localStorage.getItem(k); }
+    for (let i=0;i<localStorage.length;i++) { const k=localStorage.key(i); if(k && k.startsWith('bk-') && !reserved.has(k)) out[k]=localStorage.getItem(k); }
     return out;
   };
-  // The backup covers the collection; the wishlist is a read-only copy of the sheet and isn't restored from here.
-  const collection = () => { const all = model.snapshots(); return Object.fromEntries(window.bkModel.names.map((n) => [n, all[n]])); };
-  const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:1,datasets:collection(),settings:settings()});
-  const restore = async (candidate) => {
-    const b=window.bkModel.validateBackup(candidate);
-    if(Object.hasOwn(b.settings,storageKey)) throw Error('Reserved settings key');
-    const prepared=await prepare(b.datasets);
-    const previous=settings(), saved=localStorage.getItem(storageKey);
-    try {
-      localStorage.setItem(storageKey,JSON.stringify(b));
-      Object.keys(previous).forEach(k=>localStorage.removeItem(k));
-      Object.entries(b.settings).forEach(([k,v])=>localStorage.setItem(k,v));
-    } catch(e) {
-      try { if(saved===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,saved); Object.keys(settings()).forEach(k=>localStorage.removeItem(k));Object.entries(previous).forEach(([k,v])=>localStorage.setItem(k,v)); } catch(_) {}
+  const collection = () => model.snapshots();
+  const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:2,datasets:collection(),settings:settings()});
+  const published = async id => {
+    const res=await fetch(DATA+id+'.json',{cache:'no-cache'});
+    if(!res.ok)throw Error(id+': '+res.status+' '+res.statusText);
+    return parseDataset(id,await res.json());
+  };
+  let busy=false;
+  const exclusive = async fn => {
+    if(busy)throw Error('A backup operation is already running');
+    busy=true;try{return await fn();}finally{busy=false;}
+  };
+  // Storage is changed only after all dataset loaders succeed. Roll back on quota errors.
+  const transaction = fn => {
+    const previous=new Map();
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bk-'))previous.set(k,localStorage.getItem(k));}
+    try{fn();}catch(e){
+      try{
+        const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bk-'))keys.push(k);}
+        for(const k of keys)if(!previous.has(k))localStorage.removeItem(k);
+        for(const [k,v] of previous)if(localStorage.getItem(k)!==v)localStorage.setItem(k,v);
+      }catch(_){throw Error('Storage failed and rollback could not finish. Reload and check your local backup.');}
       throw e;
     }
-    apply(prepared);
   };
-  window.bkBackup = {export:backup, preview:(b)=>window.bkModel.diff(collection(),window.bkModel.validateBackup(b).datasets), restore};
+  const restore = candidate => exclusive(async()=>{
+    const b=window.bkModel.migrate(candidate,collection());
+    const prepared=await prepare(b.datasets);
+    transaction(()=>{
+      localStorage.setItem(restoreKey,JSON.stringify(b));
+      localStorage.removeItem(legacyKey);
+      Object.keys(settings()).forEach(k=>localStorage.removeItem(k));
+      Object.entries(b.settings).forEach(([k,v])=>localStorage.setItem(k,v));
+    });
+    apply(prepared);
+  });
+  const reset = () => exclusive(async()=>{
+    const prepared=await Promise.all(window.bkModel.allNames.map(published));
+    transaction(()=>{localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey);});
+    apply(prepared);
+  });
+  window.bkBackup = {export:backup, preview:b=>window.bkModel.diff(collection(),window.bkModel.migrate(b,collection()).datasets),restore,reset,
+    isRestored:()=>!!(localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey))};
   const loadData = async () => {
     let saved;
-    try { const raw=localStorage.getItem(storageKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
+    try { const raw=localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
     catch(e) { console.error('Saved collection could not load',e); }
     if(saved) {
-      try { apply(await prepare(saved.datasets)); return; }
-      catch(e) { console.error('Saved collection could not load',e); }
-    }
-    await Promise.all(Object.keys(loaders).map(async id=>{
       try {
-        const res=await fetch(DATA+id+'.json',{cache:'no-cache'});
-        if(!res.ok)throw Error(res.status+' '+res.statusText);
-        const p=await parseDataset(id,await res.json());
-        model.set(id,p.answer,p.data);
-      } catch(e) { console.error('dataset '+id,e); model.fail(id,e); }
+        if(saved.version===1){const wish=await published('wishlist');saved=window.bkModel.migrate(saved,{wishlist:wish.answer});}
+        apply(await prepare(saved.datasets));return;
+      }catch(e){console.error('Saved collection could not load',e);}
+    }
+    await Promise.all(window.bkModel.allNames.map(async id=>{
+      try {const p=await published(id);model.set(id,p.answer,p.data);}
+      catch(e){console.error('dataset '+id,e);model.fail(id,e);}
       dataChanged();
     }));
   };

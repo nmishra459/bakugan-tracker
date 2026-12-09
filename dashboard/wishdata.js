@@ -30,16 +30,18 @@ cards: photos.filter((p) => p.kind === 'card' && p.status !== 'Got').length, got
 // Switching pages cross-fades in place: the old page is lifted out of the flow where it stands and fades out
 // while the new one fades in over the same spot, so nothing slides or jumps.
 const tabMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
-let tabTimer = 0, leaving = null;
+let tabTimer = 0, leaving = null, tabGeneration = 0;
 // A page that has been shown once is never thrown away again: when left, it is set aside with content-visibility,
 // which keeps its layout and drawings ready, so coming back is instant instead of rebuilding every chart.
-const isOn = (p) => !p.hidden && !p.classList.contains('bk-off');
+const isOn = (p) => !p.hidden && !p.classList.contains('bk-off') && !p.classList.contains('bk-ghost');
 const off = (p) => { p.classList.add('bk-off'); p.setAttribute('aria-hidden', 'true'); p.inert = true; };
 const on = (p) => { p.hidden = false; p.classList.remove('bk-off'); p.removeAttribute('aria-hidden'); p.inert = false; if (window.bkFlushDraws) window.bkFlushDraws(); };
 const settle = (p) => { if (!p) return; p.classList.remove('bk-leave', 'bk-ghost'); p.style.top = p.style.left = p.style.width = ''; };
 const showTab = (name, scroll) => {
 const pages = [...document.querySelectorAll('.bk-page')];
+const generation = ++tabGeneration;
 clearTimeout(tabTimer); if (leaving) { off(leaving); settle(leaving); leaving = null; }
+pages.forEach(p=>p.classList.remove('bk-enter'));
 const cur = pages.find(isOn), nxt = pages.find((p) => p.id === name);
 document.querySelectorAll('.bk-tab').forEach((t) => { t.setAttribute('aria-selected', String(t.dataset.tab === name)); });
 if (dash.setLink) dash.setLink(name);
@@ -48,11 +50,11 @@ if (!tabMotion || !cur || !nxt || cur === nxt) { pages.forEach((p) => { if (p.id
 // Lift the old page out of the flow without it moving: place it, then measure where it landed and correct by the
 // difference, since the box it is positioned against can sit anywhere in the viewer.
 const was = cur.getBoundingClientRect();
-cur.classList.add('bk-ghost'); cur.style.top = '0px'; cur.style.left = '0px'; cur.style.width = was.width + 'px';
+cur.classList.add('bk-ghost'); cur.inert = true; cur.setAttribute('aria-hidden','true'); cur.style.top = '0px'; cur.style.left = '0px'; cur.style.width = was.width + 'px';
 const now = cur.getBoundingClientRect();
 cur.style.top = (was.top - now.top) + 'px'; cur.style.left = (was.left - now.left) + 'px';
 nxt.classList.add('bk-enter'); on(nxt);
-requestAnimationFrame(() => requestAnimationFrame(() => { cur.classList.add('bk-leave'); nxt.classList.remove('bk-enter'); }));
+requestAnimationFrame(() => requestAnimationFrame(() => { if(generation!==tabGeneration)return; cur.classList.add('bk-leave'); nxt.classList.remove('bk-enter'); }));
 leaving = cur;
 tabTimer = setTimeout(() => { off(cur); settle(cur); leaving = null; }, 260);
 };
