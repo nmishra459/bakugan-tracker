@@ -1,0 +1,63 @@
+/* piece card */
+.bk-cv{position:absolute;inset:0;z-index:20;pointer-events:none}
+.bk-cv.open{pointer-events:auto}
+.bk-cv-back{position:absolute;inset:0;background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
+.bk-tc{position:absolute;left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 32px));border-radius:22px;padding:18px 18px 16px;text-align:center;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 38%,#141c2c),#0b111d 55%,color-mix(in srgb,var(--c) 18%,#0b111d));
+  border:2px solid color-mix(in srgb,var(--c) 70%,#fff 10%);box-shadow:0 0 0 5px rgba(0,0,0,.35),0 0 50px -6px color-mix(in srgb,var(--c) 70%,transparent),0 30px 60px rgba(0,0,0,.6)}
+.bk-tc::before{content:"";position:absolute;inset:8px;border-radius:15px;border:1px dashed color-mix(in srgb,var(--c) 45%,transparent);pointer-events:none}
+.bk-tc-x{position:absolute;top:16px;right:16px;width:28px;height:28px;display:grid;place-items:center;padding:0;border-radius:8px;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);background:transparent;color:color-mix(in srgb,var(--c) 70%,#fff);font-size:17px;line-height:1;cursor:pointer;z-index:1;transition:background .15s,color .15s,border-color .15s}
+.bk-tc-x:hover{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:color-mix(in srgb,var(--c) 60%,transparent);color:#fff}
+.bk-tc-x:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.bk-tc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:36px;min-height:28px}
+.bk-tc-attr{font-family:'BK Russo',system-ui, sans-serif;text-transform:uppercase;letter-spacing:.12em;font-size:14px;color:var(--c)}
+.bk-tc-stage{display:grid;place-items:center;height:160px;margin:6px 0 4px;background:none}
+.bk-tc-name{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:26px;line-height:1.1;margin:0}
+.bk-tc-sub{font-size:13px;color:#b9c3d6;margin-top:4px}
+.bk-tc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 12px;text-align:left}
+.bk-tc-stat{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
+.bk-tc-stat .l,.bk-tc-vers .l{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.bk-tc-stat .v{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+.bk-tc-vers{margin-bottom:14px}
+.bk-tc-dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.bk-tc-dots i{width:26px;height:26px;border-radius:50%;opacity:.25;filter:grayscale(.85)}
+.bk-tc-dots i.on{opacity:1;filter:none;box-shadow:0 0 10px color-mix(in srgb,var(--c) 55%,transparent)}
+.bk-tc .bk-btn{width:100%}
+.bk:has(#brawl[hidden]) .bk-tc .bk-btn{display:none}
+.bk-tc-price{display:inline-block;margin-top:10px;font-size:12px;color:var(--mut);text-decoration:underline;text-decoration-color:rgba(139,150,171,.4);text-underline-offset:3px;padding:6px 4px}
+.bk-tc-price:hover{color:#fff;text-decoration-color:#fff}
+/* brawl */
+.bk-arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:260px;padding:8px 0 16px;position:relative}
+.bk-vs{font-family:'BK Russo',system-ui, sans-serif;font-style:italic;font-size:clamp(30px,5vw,54px);color:#ffc425;text-shadow:0 0 24px rgba(255,196,37,.6),3px 3px 0 #9a2b12;transition:opacity .3s,transform .3s}
+.bk-fighter{text-align:center;padding:12px 8px;border-radius:18px;position:relative;transition:transform .4s var(--ease),filter .4s,opacity .4s;background:radial-gradient(80% 60% at 50% 30%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%)}
+.bk-fball{margin:0 auto 10px;cursor:pointer}
+.bk-fname{font-family:'BK Russo',system-ui, sans-serif;font-size:clamp(16px,2.4vw,22px);line-height:1.15;color:#fff;overflow-wrap:anywhere}
+.bk-fsub{font-size:12px;color:var(--mut);margin-top:3px;min-height:1.3em}
+.bk-fval{font-family:'BK Russo',system-ui, sans-serif;font-size:clamp(26px,4vw,38px);margin-top:6px;color:#fff;font-variant-numeric:tabular-nums}
+.bk-fval b{font-weight:400}
+.bk-fbadge{font-family:'BK Russo',system-ui, sans-serif;text-transform:uppercase;letter-spacing:.1em;font-size:13px;min-height:20px;color:var(--mut)}
+.bk-fighter.win .bk-fbadge{color:#ffc425;font-size:18px;text-shadow:0 0 14px rgba(255,196,37,.7)}
+.bk-fighter.win{transform:scale(1.06)}
+.bk-fighter.win .bk-orbx{filter:drop-shadow(0 0 22px var(--c))}
+.bk-fighter.lose{filter:grayscale(.85) brightness(.7);opacity:.75}
+.bk-fighter.lose .bk-orbx{transform:rotate(-24deg) translateY(10px)}
+.bk-fighter .bk-orbx{transition:transform .5s var(--ease),filter .5s}
+.bk-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+@media (max-width:520px){.bk-arena{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:2px}.bk-fighter .bk-orbx{width:76px!important;height:76px!important}.bk-tc-stats{grid-template-columns:1fr 1fr}}
+@keyframes bkcharge-a{0%{transform:translateX(0)}55%{transform:translateX(70%) rotate(540deg)}62%{transform:translateX(52%) rotate(520deg)}70%{transform:translateX(64%) rotate(530deg)}100%{transform:translateX(0) rotate(720deg)}}
+@keyframes bkcharge-b{0%{transform:translateX(0)}55%{transform:translateX(-70%) rotate(-540deg)}62%{transform:translateX(-52%) rotate(-520deg)}70%{transform:translateX(-64%) rotate(-530deg)}100%{transform:translateX(0) rotate(-720deg)}}
+@keyframes bkflash{0%,50%{opacity:0;transform:scale(.3)}58%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(2)}}
+@keyframes bkopen{0%{transform:scale(.2) rotate(-540deg);opacity:0}70%{transform:scale(1.12) rotate(10deg);opacity:1}100%{transform:none}}
+@keyframes bkcardin{from{opacity:0;transform:translateX(-50%) translateY(24px) scale(.94)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes bkrise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .bk-arena.phase-clash .side-a .bk-orbx{animation:bkcharge-a 1.5s cubic-bezier(.5,0,.3,1)}
+  .bk-arena.phase-clash .side-b .bk-orbx{animation:bkcharge-b 1.5s cubic-bezier(.5,0,.3,1)}
+  .bk-arena.phase-clash .bk-vs{animation:bkflash 1.5s ease-out}
+  .bk-arena.phase-done .bk-fval b,.bk-arena.phase-done .bk-fbadge{animation:bkrise .45s var(--ease) backwards}
+  .bk-tc.fresh{animation:bkcardin .35s var(--ease)}
+  .bk-tc.fresh .bk-orbx{animation:bkopen .8s cubic-bezier(.2,.9,.3,1.2)}
+  .bk-tc.fresh .bk-tc-stat,.bk-tc.fresh .bk-tc-vers,.bk-tc.fresh .bk-tc-mold,.bk-tc.fresh .bk-btn{animation:bkrise .4s var(--ease) backwards;animation-delay:.35s}
+  .bk-spot .bk-orbx{animation:bkfloat 3.6s ease-in-out infinite}
+}
+

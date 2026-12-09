@@ -136,3 +136,7 @@ vendor/             d3 7.9.0 (ISC license)
 The sheet also has a **Seasons** tab mapping each mold to the season it debuted in; the B2 tab's Season column looks it up.
 
 `dashboard/index.html` runs inside a dashboard runtime that supplies `dash` (data loading, calcs, drawings), `d3`, and a `runtime` object for connector, user, asset and download access. `standalone/runtime.js` provides the same `dash` calls for the static site, reading `data/` instead. In the live dashboard the datasets read the sheet through the Google Sheets connector with the viewer's own Google access.
+
+### Stylesheet structure
+
+Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) follow these files. Keep relative asset paths and stylesheet order intact when moving rules.

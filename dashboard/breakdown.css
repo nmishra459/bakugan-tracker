@@ -1,0 +1,199 @@
+/* Display case */
+#display-case{position:relative}
+.bk-fhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.bk-fmode{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22)}
+.bk-fmode button{font:inherit;font-size:12px;border:0;border-radius:9px;min-height:30px;padding:0 11px;background:none;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.bk-fmode button:hover{color:#fff}
+.bk-fmode button[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.1)}
+.bk-fback{position:absolute;z-index:2;margin-top:10px;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;min-height:30px;padding:0 12px 0 8px;border-radius:999px;border:1px solid var(--line);background:rgba(7,10,18,.85);color:#fff;cursor:pointer}
+.bk-fback svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bk-fback[hidden]{display:none}
+.bk-fig.zoomed .bk-fsvg{cursor:zoom-out}
+.bk-fsvg .lb text{user-select:none}
+.bk-fsvg{overflow:hidden;display:block}
+@media (max-width:600px){.bk-fmode{width:100%}.bk-fmode button{flex:1;padding:0 4px}}
+
+/* Display case stage (HTML + CSS transforms) */
+.bk-fig[data-draw=field]{overflow:hidden;position:relative}
+.bk-fz{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .65s cubic-bezier(.6,.05,.25,1)}
+.bk-fz.zoomed{cursor:zoom-out}
+.bk-fgs,.bk-fbs,.bk-fns{position:absolute;inset:0}
+.bk-fns,.bk-fbs{pointer-events:none}
+.bk-fb{pointer-events:auto}
+.bk-fg{position:absolute;left:0;top:0;width:var(--d);height:var(--d);transform:translate(calc(var(--x) - var(--d) / 2),calc(var(--y) - var(--d) / 2));transition:transform .85s cubic-bezier(.6,.05,.25,1),width .85s cubic-bezier(.6,.05,.25,1),height .85s cubic-bezier(.6,.05,.25,1),opacity .4s;cursor:zoom-in}
+.bk-fg>i{position:absolute;inset:0;border-radius:50%;border:1px dashed color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 6%,transparent)}
+.bk-fg .lab{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:5px;display:grid;justify-items:center;white-space:nowrap;pointer-events:auto;transition:opacity .3s}
+.bk-fg .lab b{font-size:13px;font-weight:700;color:var(--c);line-height:1.2}
+.bk-fg .lab small{font-size:11px;color:#aeb8c9}
+.bk-fg.nolab .lab,.bk-fz.zoomed .bk-fg .lab{opacity:0;pointer-events:none}
+.bk-fg.enter,.bk-fg.leave{opacity:0}
+.bk-fg.dim{opacity:.18}
+.bk-fb{position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;transform:translate(var(--x),var(--y)) scale(var(--s));transition:transform .85s cubic-bezier(.6,.05,.25,1) var(--dl,0ms),opacity .3s;cursor:pointer}
+.bk-fb.hot{transform:translate(var(--x),var(--y)) scale(var(--sh));transition:transform .18s cubic-bezier(.3,1.4,.5,1);z-index:3}
+.bk-fb.dim{opacity:.1}
+.bk-fz.moving .bk-fb,.bk-fz.moving .bk-fg{will-change:transform}
+.bk-fn{position:absolute;left:0;top:0;transform:translate(-50%,0) translate(var(--x),var(--y));color:#fff;font-weight:600;white-space:nowrap;text-shadow:0 0 3px #05080e,0 0 6px #05080e;animation:bkfnin .3s .45s both}
+@keyframes bkfnin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bk-fz,.bk-fg,.bk-fb{transition:none}.bk-fn{animation:none}}
+
+/* Display case with its group list */
+.bk-fig[data-draw=field]{display:flex;gap:24px;align-items:center;overflow:visible}
+.bk-fbox{position:relative;overflow:hidden;flex:none}
+.bk-fside{display:none}
+.bk-fig.has-side .bk-fside{display:grid;gap:4px;flex:1;min-width:0;align-content:center}
+.bk-fsr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:5px;align-items:center;padding:9px 10px;border:1px solid transparent;border-radius:12px;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
+.bk-fsr:hover,.bk-fsr.on{background:rgba(255,255,255,.04);border-color:color-mix(in srgb,var(--c) 35%,transparent)}
+.bk-fsr i{grid-row:1/3;width:26px;height:26px;border-radius:50%}
+.bk-fsr i.dot{width:12px;height:12px;margin:auto;background:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 60%,transparent)}
+.bk-fsr .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-fsr b{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:15px;font-variant-numeric:tabular-nums}
+.bk-fsr small{grid-column:3;grid-row:2;justify-self:end;font-size:11px;color:var(--mut)}
+.bk-fsr em{grid-column:2;grid-row:2;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--w),rgba(255,255,255,.06) var(--w))}
+
+/* Display case: title and grouping switch together on the left; case + list centred as one block */
+.bk-fhead{justify-content:flex-start;gap:16px 20px}
+.bk-fig[data-draw=field]{justify-content:center;gap:40px}
+.bk-fig.has-side .bk-fside{flex:0 0 300px}
+.bk-fback{margin-top:4px}
+
+/* Cluster labels: their own layer above the balls, sitting inside the top of each cluster */
+.bk-fls{position:absolute;inset:0;pointer-events:none}
+.bk-fl{position:absolute;left:0;top:0;display:grid;justify-items:center;white-space:nowrap;transform:translate(-50%,0) translate(var(--x),var(--y));transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .3s;text-shadow:0 0 3px #070a12,0 0 8px #070a12,0 0 14px #070a12}
+.bk-fl b{font-size:13px;font-weight:700;color:var(--c);line-height:1.2}
+.bk-fl small{font-size:11px;color:#d2d9e5}
+.bk-fl.nolab,.bk-fz.zoomed .bk-fl,.bk-fl.leave,.bk-fl.dim{opacity:0}
+
+/* Display case with the attribute panel beside it */
+.bk-dcase{--dg:clamp(28px,4vw,64px);display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:var(--dg);row-gap:var(--dg);align-items:center;padding-inline:max(0px,calc(var(--dg) - clamp(16px,2.4vw,26px)))}
+/* the panel ends as far from the card's edge as it sits from the clusters; the clusters grow to take the room on the left */
+.bk-dcase>.bk-fig{min-width:0}
+.bk-dside .bk-sch,#attributes.bk-dside .bk-sch{margin:0 0 16px;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.bk-dside .bk-rows .bk-row{cursor:pointer}
+@media (max-width:900px){.bk-dcase{grid-template-columns:minmax(0,1fr);padding-inline:0}.bk-dside{max-width:520px;width:100%;margin:8px auto 0}}
+@media (max-width:600px){.bk-dside .bk-donut,#attributes.bk-dside .bk-donut{max-width:200px}}
+/* Prices: the spread sits on top of the tier list */
+#all-pieces .bk-swarm{margin:4px 0 clamp(18px,2.4vw,28px)}
+.bk-strips.bk-refade{animation:bkrefade .35s ease both}
+@keyframes bkrefade{from{opacity:.35}}
+.bk-band.empty{opacity:.45}
+.bk-sw{position:relative}
+.bk-swb{position:absolute;left:0;top:0;right:0;height:220px;pointer-events:none}
+.bk-sb{position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;transform:translate(var(--x),var(--y)) scale(var(--s));transition:transform .7s cubic-bezier(.5,0,.2,1),opacity .35s ease;cursor:pointer;pointer-events:auto}
+.bk-sb.out{opacity:0;transform:translate(var(--x),var(--y)) scale(0);pointer-events:none}
+.bk-swb.moving .bk-sb{will-change:transform,opacity}
+.bk-sb:hover{z-index:2;filter:brightness(1.15)}
+@media (prefers-reduced-motion:reduce){.bk-sb{transition:none}}
+.bk-tc-mold{margin:-2px 0 14px}
+.bk-tc-mold .l{display:flex;justify-content:center;gap:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.bk-tc-mold .l em{font-style:normal;color:var(--c)}
+.bk-tc-sib{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.bk-tc-sib .bk-ballc{width:24px;height:24px;flex:none;padding:0;border:0;box-shadow:none;cursor:pointer;opacity:.7;transition:opacity .2s,transform .2s}
+.bk-tc-sib .bk-ballc:hover{opacity:1;transform:scale(1.15)}
+.bk-tc-sib .bk-ballc.on{opacity:1;cursor:default;box-shadow:0 0 0 2px #070a12,0 0 0 3.5px var(--c)}
+
+/* Display case panel: one view per grouping, stacked in one cell and cross-faded, so nothing around it moves */
+#attributes.bk-dside{display:grid;align-items:center}
+.bk-dv{grid-area:1/1;min-width:0;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px) scale(.985);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s}
+.bk-dv.on{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .45s ease .12s,transform .55s cubic-bezier(.2,.7,.2,1) .12s,visibility 0s}
+.bk-dv .bk-attr{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2.2vw,24px)}
+.bk-dv .bk-row{cursor:pointer}
+.bk-sico,.bk-tico{width:20px;height:20px;border-radius:50%;display:block;box-shadow:0 0 8px color-mix(in srgb,var(--c) 50%,transparent)}
+.bk-tico{border-radius:6px;background:var(--c);color:#0b0f18;font:700 11px/20px 'BK Russo',system-ui, sans-serif;text-align:center;font-style:normal}
+.bk-mhead{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.bk-mhead b{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:22px;color:#fff;letter-spacing:0;margin-right:6px}
+.bk-mv .bk-mold{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:8px 6px;border-radius:10px;cursor:pointer;transition:background .2s}
+.bk-mv .bk-mold:hover{background:rgba(255,255,255,.04)}
+.bk-mv .bk-mold .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-mv .bk-mold .n{font-size:12px;color:var(--mut)}
+.bk-mv .bk-mold .n b{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:15px;color:#fff}
+.bk-mv .bk-dots{grid-column:1/-1;gap:4px}
+.bk-mv .bk-dots i{width:13px;height:13px;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.bk-dv,.bk-dv.on{transition:none}}
+.bk-dside .bk-ach,#attributes.bk-dside .bk-ach{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bk-ach .bk-sc::before{display:none}
+.bk-ach .bk-sc .bk-aico{width:15px;height:15px;flex:none}
+/* Every panel view lines up the same way (chips, then the donut at the same height, then rows), so switching never shifts the chart */
+.bk-dv{align-self:start}
+.bk-dside .bk-sch,#attributes.bk-dside .bk-sch{min-height:70px;align-content:start;grid-auto-rows:32px}
+.bk-dv .bk-attr,#attributes .bk-dv .bk-attr{gap:20px}
+.bk-dv .bk-donut{width:240px;max-width:100%}
+
+/* ===== Polish layer: calmer surfaces, no neon glows or gradient text. Delete this block to undo. ===== */
+.bk{--bg:#090c13;--panel:#0e1219;--panel2:#0e1219;--line:rgba(255,255,255,.075);background:var(--bg)}
+.bk-title,.bk-title.wish{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f3f5f9}
+.bk-lede{color:#aab3c3}
+.bk-kpi{background:none}
+.bk-card{background:var(--panel);border-color:var(--line);border-radius:14px}
+.bk-card h2,.bk-wsec h2{font-family:'BK Chakra',system-ui, sans-serif;font-weight:700;font-size:19px;letter-spacing:.005em}
+.bk-card .sub{color:#8f99ab}
+/* glows off */
+.bk-aico,.bk-legend i,.bk-legend .bk-aico,.bk-row .dot,.bk-dots i,.bk-table .dot,.bk-sico,.bk-tico,.bk-wchip i,.bk-fsr i.dot,.bk-tc-dots i.on,.bk-chip .dot{box-shadow:none}
+.bk-ballc{box-shadow:none}
+.bk-donut path{filter:none!important}
+.bk-tc-val{text-shadow:none}
+/* champions: flat card with a thin colour edge */
+.bk-champ{background:rgba(255,255,255,.015);border-color:var(--line);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--c) 70%,transparent)}
+.bk-champ:hover{transform:none;border-color:color-mix(in srgb,var(--c) 35%,var(--line));box-shadow:inset 0 2px 0 var(--c)}
+.bk-champ h3{letter-spacing:.04em}
+/* shelf pieces, spotlight, wishlist sections */
+.bk-piece{background:rgba(255,255,255,.015)}
+.bk-spot{background:rgba(255,255,255,.02);border-color:var(--line)}
+.bk-wsec{background:var(--panel);border-color:var(--line);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--c) 60%,transparent)}
+/* tabs */
+.bk-tab[aria-selected=true]{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+/* piece card: quieter frame */
+.bk-tc{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#11161f),#0d1118 45%);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 30px 60px rgba(0,0,0,.55)}
+.bk-pvhead{display:flex;justify-content:flex-start;margin:0 0 16px}
+.bk-pv:not([hidden]){animation:bkpvin .35s ease both}
+@keyframes bkpvin{from{opacity:0;transform:translateY(6px)}}
+.bk-pv .bk-sub-h{margin-top:0}
+@media (prefers-reduced-motion:reduce){.bk-pv:not([hidden]){animation:none}}
+/* Pieces: Top Shelf first; the filter bar sticks to the top while you scroll the chart and tiers, so it is always in reach */
+#all-pieces>h2+.bk-sub-h{margin-top:14px}
+#all-pieces .bk-tools.bk-stick{position:sticky;top:0;z-index:8;margin:22px calc(-1 * clamp(16px,2.4vw,26px)) 14px;padding:10px clamp(16px,2.4vw,26px);background:color-mix(in srgb,var(--panel) 97%,transparent)}
+#all-pieces .bk-tools.bk-stick+.sub{margin-top:4px}
+@media (max-width:600px){#all-pieces .bk-tools.bk-stick{top:60px;gap:8px;padding-top:8px;padding-bottom:8px}#all-pieces .bk-tools.bk-stick input{min-height:38px}}
+/* Phones: the shelf is one swipeable row, so the filters stay close */
+@media (max-width:600px){#attribute-champions .bk-shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * clamp(16px,2.4vw,26px));padding:2px clamp(16px,2.4vw,26px) 6px;scroll-padding:0 clamp(16px,2.4vw,26px)}
+#attribute-champions .bk-shelf::-webkit-scrollbar{display:none}
+#attribute-champions .bk-shelf>*{flex:0 0 44%;scroll-snap-align:start;min-width:0}
+#attribute-champions .bk-shelf.bk-bal{flex-wrap:nowrap;justify-content:flex-start;max-width:none;margin-inline:calc(-1 * clamp(16px,2.4vw,26px))}}
+/* Top Pieces: champions and the overall shelf share one spot and cross-fade */
+.bk-chead{margin-bottom:16px}
+.bk-cvsort{display:inline-flex;align-items:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+#attribute-champions.cv-shelf .bk-cvsort{opacity:1;visibility:visible;transition:opacity .3s}
+.bk-cvsort .bk-ssort{margin-left:0}
+.bk-cvs{transition:height .45s cubic-bezier(.2,.7,.2,1)}
+.bk-cvs.anim{overflow:hidden}
+.bk-cvs{display:grid}
+.bk-tpv{grid-area:1/1;min-width:0;transition:opacity .3s ease,visibility 0s}
+/* Bakugan and Support views of the same kind share one cell, so the card keeps the taller one's height and never
+   resizes when you switch between them; views of the other kind are out of the way entirely. */
+.bk-tpv:not(.on){visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
+.bk-tpv:not(.on):not(.pair){display:none}
+.bk-cvs{align-items:start}
+.bk-tpv:not(.on).pair{position:absolute;inset:0 0 auto;width:100%;grid-area:auto}
+.bk-tpv.on{align-self:start}
+@keyframes bkfadein{from{opacity:0}}
+@media (max-width:600px){.bk-chead .bk-fmode{width:auto;flex:1}}
+@media (prefers-reduced-motion:reduce){.bk-cvs{transition:none}.bk-tpv.on{animation:none}}
+/* Overall shelf: fills the card's width in even rows */
+#attribute-champions .bk-tpv .bk-tools{margin:0 0 16px}
+.bk-fb.soft{opacity:.12;filter:grayscale(1)}
+.bk-dside .bk-ach.bk-achc,#attributes.bk-dside .bk-ach.bk-achc{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bk-achc .bk-sc{padding:5px 2px;justify-content:center}
+.bk-achc .bk-ssc::before{display:block;width:7px;height:7px}
+/* Breakdown: breathing room under the tallest panel view */
+#attributes.bk-dside{padding:8px 0 22px}
+/* ===== No glow: flat colour and neutral hairlines everywhere ===== */
+.bk-legend i,.bk-legend .bk-aico,.bk-row .dot,.bk-chip .dot,.bk-dots i,.bk-table .dot,.bk-aico,.bk-tc-dots i.on,.bk-wchip i,.bk-fsr i.dot,.bk-sico,.bk-tico,.bk-wsec h2::before,.bk-ballc,.bk-tc-sib .bk-ballc.on{box-shadow:none!important}
+.bk-tc-val,.bk-vs,.bk-fighter.win .bk-fbadge{text-shadow:none!important}
+.bk-fighter.win .bk-orbx{filter:none}
+.bk-champ,.bk-champ:hover{border:1px solid var(--line)!important;box-shadow:none!important;transform:none!important;background:rgba(255,255,255,.02)!important}
+.bk-piece,.bk-piece:hover{box-shadow:none!important}
+.bk-piece:hover{border-color:rgba(255,255,255,.16);transform:translateY(-3px)}
+.bk-tc{border-color:rgba(255,255,255,.1)!important}
+.bk-tc::before{display:none}
+.bk-tc-x,.bk-tc-nav{border-color:var(--line)!important}
+.bk-fg>i{border:0;background:color-mix(in srgb,var(--c) 7%,transparent)}
+.bk-more,.bk-empty,.bk-wadd{border-style:solid}
