@@ -74,11 +74,27 @@ for (const [k,v] of Object.entries(settings)) {
 return {settings: kept, ignored};
 }
 const settingKeys = Object.keys(prefs);
+// The Support sheet used to contain a Diecast checkbox between Accent and Value.
+const oldSupportHeader = [...headers.support.slice(0,6),'Diecast',...headers.support.slice(6)];
+function migrateSupport(snapshot) {
+  const rows=snapshot?.values;
+  if(!Array.isArray(rows)||!Array.isArray(rows[0])||JSON.stringify(rows[0].map(x=>String(x).trim()))!==JSON.stringify(oldSupportHeader))return snapshot;
+  return {...snapshot,values:[headers.support.slice(),...rows.slice(1).map((raw,i)=>{
+    const fail=msg=>{throw Error('support row '+(i+2)+': '+msg);};
+    if(!Array.isArray(raw)||raw.length>oldSupportHeader.length||raw.some(x=>typeof x!=='string'))fail('invalid legacy row');
+    const r=raw.slice();while(r.length<oldSupportHeader.length)r.push('');
+    const flag=r[6].trim().toLowerCase();
+    if(!['','true','false'].includes(flag))fail('invalid legacy diecast flag');
+    let notes=r[8];
+    if(flag==='true'&&!/\bdiecast\b/i.test(notes))notes=notes.trim()?'Diecast; '+notes:'Diecast';
+    return [...r.slice(0,6),r[7],notes];
+  })]};
+}
 function validateBackup(b) {
 if (!b || b.format !== 'bakugan-tracker' || ![1,2].includes(b.version) || !b.datasets || typeof b.datasets !== 'object' || Array.isArray(b.datasets)) throw Error('Unsupported backup format or version');
 const expected=b.version===1?names:allNames;
 if(Object.keys(b.datasets).sort().join('|')!==expected.slice().sort().join('|')) throw Error('Backup has missing or unexpected datasets');
-const datasets = Object.fromEntries(expected.map(n=>[n,validate(n,b.datasets[n])]));
+const datasets = Object.fromEntries(expected.map(n=>[n,validate(n,n==='support'?migrateSupport(b.datasets[n]):b.datasets[n])]));
 const {settings} = checkSettings(b.settings);
 const out={format:'bakugan-tracker',version:b.version,datasets,settings};
 if(b.version===2) out.photos={mode:'published-references',ids:photoIds(datasets.wishlist)};
