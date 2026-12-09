@@ -133,3 +133,7 @@ vendor/        Bundled dependencies
 - Installable offline web application
 
 These features are maintained in separate development branches and are not included in the current production release.
+
+### Offline PWA
+
+Use Edit → Offline settings to download published Wishlist and Card photographs or clear their cache. The first successful online visit installs the application shell; subsequent visits can work offline. Imported backup photos remain separate in IndexedDB. Updates wait until existing app windows close. The service worker uses relative paths for GitHub Pages repository deployments. Run `python3 tools/offline_assets.py` after changing app assets, and commit the generated inventory. Browsers can evict cached data under storage pressure, so a ZIP backup is still recommended.

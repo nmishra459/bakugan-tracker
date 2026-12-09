@@ -623,4 +623,35 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('offline app reloads with collection and downloaded photos',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+      const before=await page.evaluate(()=>bkBackup.export());
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      const dialog=page.locator('.bk-offline-dialog');
+      await page.waitForFunction(()=>document.querySelector('.bk-offline-dialog [data-shell]')?.textContent==='Available offline');
+      await dialog.locator('[data-download]').click();
+      await page.waitForFunction(()=>{const el=document.querySelector('.bk-offline-dialog [data-photos]');const m=/^(\d+) \/ (\d+)/.exec(el?.textContent||'');return m&&Number(m[1])>0&&m[1]===m[2];},null,{timeout:90000});
+      await dialog.locator('[data-close]').click();
+      await page.locator('.bk-tab[data-tab=collection]').click();
+      await ctx.setOffline(true);
+      await page.reload();
+      await page.waitForFunction(()=>['all','support','wishlist'].every(n=>window.dash?.data(n).status==='ok'));
+      assert.deepEqual(await page.evaluate(()=>bkBackup.export()),before);
+      await page.locator('#bk-findbtn').click();
+      await page.locator('#bk-find-q').fill('dragonoid');
+      await page.locator('#bk-find-list [role=option]').first().waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      await page.waitForSelector('#wish-gallery .bk-wsv.on .bk-wtile img');
+      await page.waitForFunction(()=>[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile img')].slice(0,4).every(i=>i.complete&&i.naturalWidth>0));
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      assert.equal(await dialog.locator('[data-connection]').textContent(),'Offline');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
 });
