@@ -687,8 +687,9 @@
 }
 
 /* Page switch */
-.bk-page{transition:opacity .22s ease-out}
-.bk-page.bk-leave{opacity:0;transition-duration:.12s;will-change:opacity}
+.bk-page{transition:opacity .24s ease}
+.bk-page.bk-ghost{position:absolute;margin:0;pointer-events:none;z-index:0}
+.bk-page.bk-leave{opacity:0;will-change:opacity}
 .bk-page.bk-enter{opacity:0;transition:none;will-change:opacity}
 .bk-tab{transition:background .25s,color .25s,box-shadow .25s}
 
@@ -1340,13 +1341,24 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 
 /* Wishlist subpages */
 .bk-wsub{flex:none}
-#wish-gallery{transition:opacity .15s ease}
-#wish-gallery.bk-wout{opacity:0}
+#wishlist{position:relative}
+#wish-gallery,.bk-wbar .bk-wchips{transition:opacity .22s ease}
+#wish-gallery.bk-wout,.bk-wbar .bk-wchips.bk-wout{opacity:0;transition:none}
+.bk-wghost{z-index:1;transition:opacity .22s ease}
+.bk-wgrid.can .bk-wtile{cursor:grab;touch-action:manipulation}
+.bk-wgrid.can{min-height:60px}
+.bk-wdrag-ghost{opacity:.25}
+.bk-wdrag{opacity:1!important;transform:scale(1.05) rotate(1.5deg);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);cursor:grabbing}
+.bk-wsec.bk-wempty{display:none}
+#wish-gallery.dragging .bk-wsec.bk-wempty{display:block}
+#wish-gallery.dragging .bk-wgrid.can{outline:1px dashed color-mix(in srgb,var(--c,#888) 45%,transparent);outline-offset:6px;border-radius:14px}
+.bk-wsec.drop{outline:2px dashed var(--c,#888);outline-offset:6px;border-radius:16px}
+.bk-wghost.bye{opacity:0}
 .bk-wchip.sym i.bk-tsw,.bk-wh .bk-tsw{display:inline-grid;width:18px;height:18px;flex:none;border-radius:0;background:none;box-shadow:none;transform:none}
 .bk-wchip.sym i.bk-tsw svg,.bk-wh .bk-tsw svg,.bk-wv-cats .bk-tsw svg{width:100%;height:100%}
 .bk-wh .bk-tsw{width:22px;height:22px}
 .bk-wv-cats{display:flex;gap:4px;flex-wrap:wrap}
 .bk-wv-cats .bk-af{width:34px;height:34px;padding:0;display:grid;place-items:center}
 .bk-wv-cats .bk-tsw{width:20px;height:20px;display:block}
-@media (prefers-reduced-motion:reduce){#wish-gallery{transition:none}}
+@media (prefers-reduced-motion:reduce){#wish-gallery,.bk-wbar .bk-wchips{transition:none}}
 @media (max-width:600px){.bk-wsub{width:100%}}

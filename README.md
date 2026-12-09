@@ -23,7 +23,7 @@ The static copy shows the whole Collection tab, the piece cards, search, filters
 Download each tab of the sheet as CSV (File > Download > Comma-separated values) and run:
 
 ```
-python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv
+python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
 ```
 
 This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/support.json`. Commit them and the site updates.
@@ -46,7 +46,7 @@ This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data
 
 ### Edit
 
-Edit the Priced, B1 and BakuTech tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
+Edit the B2, B1, BakuTech and Support tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
 
 ### Also
 
@@ -97,7 +97,7 @@ dashboard/
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
   snap.js           the save-as-image buttons
   meta.json         dashboard title
-  datasets/         live sources: the Priced, B1 and BakuTech tabs of the sheet
+  datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime) and page chrome
@@ -106,6 +106,6 @@ tools/              update_data.py: rebuild data/ from CSV exports
 vendor/             d3 7.9.0 (ISC license)
 ```
 
-The sheet also has a **Seasons** tab mapping each mold to the season it debuted in; the Priced tab's Season column looks it up.
+The sheet also has a **Seasons** tab mapping each mold to the season it debuted in; the B2 tab's Season column looks it up.
 
 `dashboard/index.html` runs inside a dashboard runtime that supplies `dash` (data loading, calcs, drawings), `d3`, and a `runtime` object for connector, user, asset and download access. `standalone/runtime.js` provides the same `dash` calls for the static site, reading `data/` instead. In the live dashboard the datasets read the sheet through the Google Sheets connector with the viewer's own Google access.

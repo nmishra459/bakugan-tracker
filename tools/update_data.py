@@ -2,9 +2,10 @@
 
 In Google Sheets, open each tab and use File > Download > Comma-separated values, then run:
 
-    python3 tools/update_data.py Priced.csv B1.csv BakuTech.csv Support.csv
+    python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
 
-Each CSV is matched to a dataset by its file name (priced, b1, bakutech or support, any case).
+Each CSV is matched to a dataset by its file name (b2, b1, bakutech or support, any case; the B2 tab was
+called Priced, and that name still works).
 """
 import csv
 import json
@@ -96,7 +97,7 @@ def main(paths):
     errors = []
     for path in paths:
         stem = os.path.splitext(os.path.basename(path))[0].lower().replace(' ', '').replace('-', '')
-        matches = [n for n in NAMES if n in stem]
+        matches = sorted({('priced' if n == 'b2' else n) for n in NAMES + ('b2',) if n in stem})
         if len(matches) != 1 or matches[0] in pending:
             errors.append(f'{path}: unrecognized or duplicate dataset')
             continue

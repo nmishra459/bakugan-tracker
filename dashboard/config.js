@@ -5,15 +5,15 @@
 // so typing and clicking stay instant; saves go out in the background and the page catches up a few seconds later.
 const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', GS = 'Google Sheets';
 const TABS = [
-// The Priced sheet holds the standard-size balls, shown here as B2; the sheet keeps its name so nothing that reads it breaks.
-{id: 'priced', name: 'Priced', label: 'B2', sheetId: 101, season: true},
+// B2: the standard-size balls. The id stays 'priced' so saved links and data keep working.
+{id: 'priced', name: 'B2', label: 'B2', sheetId: 101, season: true},
 {id: 'b1', name: 'B1', label: 'B1', sheetId: 103},
 {id: 'bakutech', name: 'BakuTech', label: 'BakuTech', sheetId: 104},
 {id: 'support', name: 'Support', label: 'Support', sheetId: 9100, support: true}];
 const ATTRS = ['', 'Pyrus', 'Darkus', 'Aquos', 'Ventus', 'Subterra', 'Haos'];
 const SEASONS = ['', 'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS'};
-// Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (Priced / B2 only).
+// Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (B2 only, from the Seasons tab).
 const COLS = [{k: 'bakugan', c: 'B', label: 'Bakugan'}, {k: 'attribute', c: 'C', label: 'Attribute', opts: ATTRS},
 {k: 'finish', c: 'D', label: 'Finish / Edition'}, {k: 'notes', c: 'E', label: 'Notes'}, {k: 'value', c: 'F', label: 'Value'},
 {k: 'season', c: 'G', label: 'Season', opts: SEASONS, onlySeason: true}];
@@ -60,12 +60,22 @@ rt = setTimeout(function go() { if (editing()) { rt = setTimeout(go, 1500); retu
 let queue = Promise.resolve();
 const enqueue = (fn) => (queue = queue.then(fn, fn));
 
+// A B2 piece's season isn't stored on its row: column G is filled by a formula from the Seasons tab, by name, and any
+// value typed into G would break that formula for every row. So a season is saved against the name on the Seasons tab.
+const setSeason = async (name, season) => {
+const v = (await call('get_values', {spreadsheetId: SHEET, range: 'Seasons!A:A'})) || {};
+const rows = v.values || (v.content && v.content.values) || [];
+const i = rows.findIndex((r, j) => j > 0 && r && String(r[0]).trim().toLowerCase() === name.trim().toLowerCase());
+if (i > 0) await call('update_values', {spreadsheetId: SHEET, range: 'Seasons!B' + (i + 1), values: [[season]]});
+else if (season) await call('append_values', {spreadsheetId: SHEET, range: 'Seasons!A1', values: [[name.trim(), season]]});
+};
 const save = (t, row, k, val, el) => {
 const col = colsOf(t).find((c) => c.k === k);
 el.classList.remove('ok', 'bad'); el.classList.add('busy'); el.dataset.orig = val;
 return enqueue(async () => {
 try {
-await call('update_values', {spreadsheetId: SHEET, range: `'${t.name}'!${col.c}${row}`, values: [[cellOut(k, val)]]});
+if (t.season && k === 'season') { const r = (dash.data(t.id).data || []).find((x) => x.row === row); if (!r) throw {code: 'gone'}; await setSeason(r.bakugan, val); }
+else await call('update_values', {spreadsheetId: SHEET, range: `'${t.name}'!${col.c}${row}`, values: [[cellOut(k, val)]]});
 el.classList.remove('busy'); el.classList.add('ok'); setTimeout(() => el.classList.remove('ok'), 1400);
 resync([t.id]);
 } catch (e) { el.classList.remove('busy'); el.classList.add('bad'); say(why(e), true); }
@@ -82,6 +92,7 @@ const d = dash.data(t.id), next = d3.max(d.status === 'ok' ? d.data : [], (r) =>
 // One cell per sheet column, by letter; A is the running number.
 const row = [String(next)]; colsOf(t).forEach((c) => { row[c.c.charCodeAt(0) - 65] = cellOut(c.k, vals[c.k] == null ? '' : vals[c.k]); });
 for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
+if (t.season) { row.length = 6; if (vals.season) await setSeason(nm, vals.season); }
 await call('append_values', {spreadsheetId: SHEET, range: `'${t.name}'!A1`, values: [row]});
 tr.remove(); setAdding(false);
 say('Added ' + nm + ' to ' + t.label + '.'); resync([t.id], 600);

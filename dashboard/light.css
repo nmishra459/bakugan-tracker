@@ -154,6 +154,7 @@
 .bk.light .bk-stip{background:var(--raise,#e8ebf1)}
 .bk.light .bk-sorb{background:color-mix(in srgb,var(--oc) 20%,var(--raise,#e8ebf1))}
 .bk.light .bk-snames .bk-fn{background:color-mix(in srgb,var(--bg,#eaecf2) 82%,transparent)}
+.bk.light .bk-wdrag{box-shadow:0 18px 40px -12px rgba(20,28,44,0.210)}
 /* hand-tuned: soft paper, visible hairlines, no pure white */
 .bk.light{--bg:#e7eaef;--panel:#f4f5f8;--panel2:#f4f5f8;--line:rgba(24,32,48,.14);--fg:#1c2230;--mut:#5a6478;color:var(--fg);color-scheme:light}
 .bk.light .bk-card,.bk.light .bk-ed-wrap,.bk.light .bk-tc,.bk.light .bk-wv-box{background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgba(24,32,48,.05)!important}

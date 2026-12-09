@@ -40,7 +40,7 @@ season: t(r[3]), attribute: t(r[4]), accent: t(r[5]), diecast: /^(true|yes|y|1|x
 return {columns: ['id', 'row', 'num', 'name', 'type', 'season', 'attribute', 'accent', 'diecast', 'value', 'notes'], rows};
 }});
 
-dash.calc('all', {title: 'Every piece', description: 'The Priced, B1 and BakuTech tabs stacked, with a grouped attribute.',
+dash.calc('all', {title: 'Every piece', description: 'The B2, B1 and BakuTech tabs stacked, with a grouped attribute.',
 inputs: ['priced', 'b1', 'bakutech'],
 fn: (priced, b1, bakutech) => {
 const six = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
