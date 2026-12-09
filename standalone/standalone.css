@@ -19,3 +19,22 @@ body:has(.bk.light){background:#e7eaef}
 .bk-backup-actions button:hover{background:#8882}
 .bk-backup-dialog table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}
 .bk-backup-dialog th,.bk-backup-dialog td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line,#647087)}
+
+/* Compact backup actions: labels distinguish formats; the header owns dismissal. */
+.bk-backup-dialog{width:min(354px,calc(100vw - 32px));padding:18px;border-radius:16px;background:var(--bg,#10131a);max-height:calc(100dvh - 32px);overflow:auto}
+.bk.light .bk-backup-dialog{background:#f7f8fa}
+.bk-backup-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.bk-backup-head h2{margin:0;font-size:19px;line-height:1.2}
+.bk-backup-head button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:none;color:inherit;opacity:.65;cursor:pointer}
+.bk-backup-head button:hover{opacity:1;background:#8882}
+.bk-backup-head svg{width:17px;height:17px}
+.bk-backup-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bk-backup-options button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:88px;padding:10px 4px;border-radius:11px;background:color-mix(in srgb,currentColor 3%,transparent);font-weight:600;letter-spacing:.01em}
+.bk-backup-options button svg{width:25px;height:25px;opacity:.85}
+.bk-backup-options button small{font-size:10px;font-weight:400;opacity:.65;line-height:1;margin-top:-4px}
+.bk-backup-options button[data-import]{border-style:dashed}
+.bk-backup-dialog button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.bk-backup-dialog [data-status]:empty,.bk-backup-footer:not(:has(button:not([hidden]))){display:none}
+.bk-backup-dialog [data-status]{margin:12px 0 0;font-size:12px;color:var(--mut,inherit)}
+.bk-backup-footer:has(button:not([hidden])){margin-top:12px}
+.bk-backup-dialog button:disabled{opacity:.45;cursor:wait}
