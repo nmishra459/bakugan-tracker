@@ -48,8 +48,8 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 ### Collection
 
 - **Breakdown**: every piece as an armored ball, packed into clusters by attribute, season (inside a season's cluster, Battle Brawlers B1 and B2, BakuTech 32mm and 36mm, and Mechtanium Surge Arc 1 and Arc 2 each gather on their own side; click B1, Arc 2 and so on under a season to highlight just those), price or mold, next to a donut of value. Picking a slice greys out the other balls without regrouping them
-- **Champions**: the five most valuable pieces in each attribute, or an overall shelf of the 12 priciest (or cheapest) pieces with its own filters
-- **Support**: Traps, Battle Gear, Mobile Assaults, BakuNano and Battle Suits from the Support tab, one row per type, each drawn as a flat shape for its type in its attribute's colour, with a Copper, Gold or Silver stripe and a rivet for diecast. They count toward the header's Value and have their own figure, a line under their season in the Breakdown's Season list, and a Support side in the Inventory (price spread, search, type, attribute and accent filters that combine, a tier list or sortable table, CSV), but never appear among the balls. The Breakdown and Champions each have a Bakugan / Support switch: the Breakdown's Support side packs the pieces into bubbles grouped by type beside its own donut, with attribute and accent buttons that highlight matching pieces, and Champions shows the five priciest of each type or, under Overall, the priciest or cheapest pieces of all, with search and filters under Overall
+- **Showcase**: the five most valuable pieces in each attribute, or an overall shelf of the 12 priciest (or cheapest) pieces with its own filters
+- **Support**: Traps, Battle Gear, Mobile Assaults, BakuNano and Battle Suits from the Support tab, one row per type, each drawn as a flat shape for its type in its attribute's colour, with a Copper, Gold or Silver stripe and a rivet for diecast. They count toward the header's Value and have their own figure, a line under their season in the Breakdown's Season list, and a Support side in the Inventory (price spread, search, type, attribute and accent filters that combine, a tier list or sortable table, CSV), but never appear among the balls. The Breakdown and Showcase each have a Bakugan / Support switch: the Breakdown's Support side packs the pieces into bubbles grouped by type beside its own donut, with attribute and accent buttons that highlight matching pieces, and Showcase shows the five priciest of each type or, under Overall, the priciest or cheapest pieces of all, with search and filters under Overall
 - **Inventory**: one search box and filter bar (several attributes and seasons at once, plus B1/B2, 32mm/36mm+ and Arc 1/Arc 2 within their season) driving three views:
   - a price spread with every piece placed by price, and the value, piece count and share of value in each price band
   - a tier list, S through F by price
@@ -106,13 +106,13 @@ dashboard/
   theme.js          light / dark switch, run first so the page never flashes
   schema.js         attributes, seasons, headers, accents, Support categories: the one definition everything reads
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
-  core.js           loaders, calcs, ball art, filters, Breakdown, Champions and Inventory
+  core.js           loaders, calcs, ball art, filters, Breakdown, Showcase and Inventory
   facts.js          per-piece rank, tier and copies for the cards
   card.js           the trading card (and Brawl state)
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
-  champs.js         Champions: switching between per-attribute and the overall shelf
-  support.js        Support pieces: their shapes, the header figure, their Breakdown and Champions views, and the Inventory's Support side
+  champs.js         Showcase: switching between per-attribute and the overall shelf
+  support.js        Support pieces: their shapes, the header figure, their Breakdown and Showcase views, and the Inventory's Support side
   reveal.js         sections fade in as they scroll into view
   config.js         the Edit tab
   wishdata.js       Wishlist loaders and photo sizes
