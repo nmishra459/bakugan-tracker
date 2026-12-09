@@ -369,4 +369,30 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
+  await t.test('pre-Diecast-removal backup survives preview, restore and reload',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    const ready=()=>page.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+    await ready();
+    const original=await page.evaluate(()=>window.bkBackup.export());
+    const old=require('./fixtures/support-legacy.json');
+    const historical={...original,datasets:{...original.datasets,support:old}};
+    const dialog=page.locator('.bk-backup-dialog');
+    await page.getByRole('button',{name:'Collection backup'}).click();
+    await dialog.locator('input[type=file]').setInputFiles({name:'historical.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(historical))});
+    await dialog.locator('[data-preview] table').waitFor();
+    await Promise.all([page.waitForEvent('load'),dialog.locator('[data-restore]').click()]);
+    await ready();
+    const exported=await page.evaluate(()=>window.bkBackup.export());
+    assert.equal(exported.datasets.support.values[0].length,8);
+    const falcon=exported.datasets.support.values.find(r=>r[0]==='6');
+    assert.equal(falcon[6],'$20');assert.match(falcon[7],/Diecast/);
+    assert.equal(await page.evaluate(()=>window.dash.data('support').data.some(r=>r.name==='Falcon Fly'&&r.diecast&&r.value===20)),true);
+    await page.evaluate(()=>window.bkBackup.reset());
+    // Also exercise a historical backup already persisted by an earlier release.
+    await page.evaluate(b=>localStorage.setItem('bk-collection-restore-v2',JSON.stringify(b)),historical);
+    await page.reload();await ready();
+    assert.deepEqual((await page.evaluate(()=>window.bkBackup.export())).datasets.support,exported.datasets.support);
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
 });
