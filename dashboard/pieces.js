@@ -10,7 +10,8 @@ const phone = window.matchMedia('(max-width:600px)');
 // that is on screen before or after glide from its old spot to its new one with a CSS transform
 // transition. Transforms run on the compositor, so the motion stays smooth while the page settles.
 // A ball that slides in from off screen, or out of view, still travels; only balls that are on screen at
-// neither end are left alone. Balls with no place in the new layout fade where they were.
+// neither end are left alone. Balls the full view folds away fly into their tier's "more" button as they
+// fade, and come back out of it when the compact view brings them back, so every ball on screen moves.
 const DURATION = 500, MARGIN = 80;
 let flip = null;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,6 +33,18 @@ const snapshot = (list) => {
   for (const dot of list.querySelectorAll('.bk-chip .dot')) { const r = dot.getBoundingClientRect(); if (r.width) out.set(dot, r); }
   return out;
 };
+// Where a tier's hidden balls go: its "more" button, or failing that its last ball still laid out.
+const homes = (list, laid) => {
+  const out = new Map();
+  for (const row of list.querySelectorAll('.bk-tlrow')) {
+    const b = row.querySelector('.bk-more'), r = b && b.getBoundingClientRect();
+    if (r && r.width) { out.set(row, r); continue; }
+    let last = null; for (const d of row.querySelectorAll('.bk-chip .dot')) if (laid.has(d)) last = laid.get(d);
+    if (last) out.set(row, last);
+  }
+  return out;
+};
+const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 const onScreen = (r) => r.bottom >= -MARGIN && r.top <= innerHeight + MARGIN && r.right >= 0 && r.left <= innerWidth;
 const setCompact = (next, animate = false) => {
   if (!tier || !toggle) return;
@@ -39,7 +52,7 @@ const setCompact = (next, animate = false) => {
   const started = performance.now(), list = tier.querySelector('.bk-tl');
   const active = next && !phone.matches;
   const motion = animate && list && !phone.matches && !reduced.matches;
-  const before = motion ? snapshot(list) : null;
+  const before = motion ? snapshot(list) : null, homeBefore = motion ? homes(list, before) : null;
   compact = next;
   tier.classList.toggle('compact', active);
   toggle.setAttribute('aria-pressed', String(active));
@@ -47,14 +60,17 @@ const setCompact = (next, animate = false) => {
   if (!list) return;
   list.classList.remove('bk-pop');
   if (!motion || !before.size) return;
-  const after = snapshot(list);
-  // Balls that leave the layout (chips the full view folds behind "more") fade out where they were.
+  const after = snapshot(list), homeAfter = homes(list, after);
+  // Balls that leave the layout (chips the full view folds behind "more") fly into that button, shrinking and
+  // fading as they go. Stand-ins make the trip, since the real chips are already out of the layout.
   const ghosts = document.createElement('div'); ghosts.className = 'bk-flip-ghosts'; ghosts.setAttribute('aria-hidden', 'true');
   let exits = 0;
   for (const [dot, r] of before) {
     if (after.has(dot) || !onScreen(r)) continue;
+    const home = homeAfter.get(dot.closest('.bk-tlrow'));
+    const [hx, hy] = home ? centre(home) : centre(r), [x, y] = centre(r);
     const g = document.createElement('i');
-    g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background-image:${dot.style.backgroundImage}`;
+    g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background-image:${dot.style.backgroundImage};--tx:${(hx - x).toFixed(1)}px;--ty:${(hy - y).toFixed(1)}px`;
     ghosts.append(g); exits++;
   }
   // Start: every travelling ball drawn back where it was, before any transition is allowed. Only the balls'
@@ -65,23 +81,31 @@ const setCompact = (next, animate = false) => {
     if (from) {
       if (!onScreen(from) && !onScreen(to)) continue;
       dot.style.transform = `translate(${(from.left - to.left).toFixed(1)}px,${(from.top - to.top).toFixed(1)}px) scale(${(from.width / to.width).toFixed(3)})`;
-    } else if (onScreen(to)) { dot.style.transform = 'scale(.6)'; dot.style.opacity = '0'; }
-    else continue;
+    } else {
+      // Back from behind "more": start at the button, small and faint, and travel out to its place.
+      const home = homeBefore.get(dot.closest('.bk-tlrow'));
+      if (!onScreen(to) && !(home && onScreen(home))) continue;
+      const [hx, hy] = home ? centre(home) : centre(to);
+      dot.style.transform = `translate(${(hx - to.left - to.width * .175).toFixed(1)}px,${(hy - to.top - to.height * .175).toFixed(1)}px) scale(.35)`;
+      dot.style.opacity = '0';
+    }
     moved.push(dot);
   }
   if (exits) document.body.append(ghosts);
   void list.offsetWidth;
-  // Go: one class turns the transition on and every ball heads for its new spot together.
+  // Go: one class turns the transition on and every ball, real or stand-in, heads for its new spot together.
   list.classList.add('bk-flip', 'bk-flip-run');
   for (const dot of moved) { dot.style.transform = ''; dot.style.opacity = ''; }
-  if (exits) requestAnimationFrame(() => ghosts.classList.add('go'));
+  if (exits) ghosts.classList.add('go');
   const st = {list, moved, ghosts, exits, gaps: [], frame: 0, setup: performance.now() - started, timer: 0};
   flip = st;
   // Main-thread frame gaps are recorded only to report how free the page stays while the balls move.
   let last = null;
   const tick = (now) => { if (flip !== st) return; if (last !== null) st.gaps.push(now - last); last = now; st.frame = requestAnimationFrame(tick); };
   st.frame = requestAnimationFrame(tick);
-  st.timer = setTimeout(() => finish('completed'), DURATION + 80);
+  // Transitions start with the first frame drawn after the switch, which can come late on a big list, so the
+  // clean-up is timed from that frame rather than from the click.
+  requestAnimationFrame(() => { if (flip === st) st.timer = setTimeout(() => finish('completed'), DURATION + 60); });
 };
 if (toggle && tier) {
   setCompact(compact);
