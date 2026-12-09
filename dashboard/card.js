@@ -248,7 +248,7 @@ typeEl.append(lab, strip);
 const q = ['Bakugan', r.name, r.type === 'Battle Gear' || r.type === 'Trap' ? '' : r.type, r.accent].filter(Boolean).join(' ');
 const price = mk('a', 'bk-tc-price', 'Check sold prices on eBay ↗');
 price.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '&LH_Sold=1&LH_Complete=1'; price.target = '_blank'; price.rel = 'noopener noreferrer';
-const save = mk('button', 'bk-tc-price bk-tc-save', 'Save as image'); save.type = 'button';
+const save = mk('button', 'bk-tc-price bk-tc-save bk-icon-save'); save.type = 'button'; save.title = 'Download PNG'; save.setAttribute('aria-label','Save as image'); save.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.name, save); });
 const links = mk('div', 'bk-tc-links'); links.append(price, save);
 card.append(x, top, stage, nm, sub, hero, stats, vers, ...(copies.length > 1 ? [typeEl] : []), links);
@@ -341,7 +341,7 @@ strip.append(b);
 });
 moldEl.append(lab, strip);
 }
-const save = mk('button', 'bk-tc-price bk-tc-save', 'Save as image'); save.type = 'button';
+const save = mk('button', 'bk-tc-price bk-tc-save bk-icon-save'); save.type = 'button'; save.title = 'Download PNG'; save.setAttribute('aria-label','Save as image'); save.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.bakugan, save); });
 const links = mk('div', 'bk-tc-links'); links.append(price, save);
 card.append(x, top, stage, nm, sub, hero, stats, vers, ...(moldEl ? [moldEl] : []), links);
