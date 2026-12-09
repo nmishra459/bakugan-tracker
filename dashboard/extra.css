@@ -45,9 +45,5 @@
 .bk-icon-switch svg,.bk-icon-save svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .bk-icon-save{display:inline-grid;place-items:center;min-width:32px;min-height:32px}
 .bk .bk-icon-switch:focus-visible,.bk .bk-icon-save:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-/* Wishlist photos and viewer use flat surfaces, never colored glow. */
-.bk .bk-wv-box,.bk.light .bk-wv-box,.bk .bk-wtile,.bk .bk-wtile:hover,.bk .bk-wtile:active,.bk .bk-wtile:focus{box-shadow:none!important}
-.bk .bk-wtile::after,.bk .bk-wtile:hover::after,.bk.light .bk-wtile::after{box-shadow:none!important;border:1px solid var(--line);box-sizing:border-box}
-.bk .bk-wtile:focus-visible,.bk .bk-wv button:focus-visible{outline:2px solid var(--fg);outline-offset:2px;box-shadow:none!important}
-.bk .bk-wv-box{border:1px solid var(--line)!important}
+/* Viewer actions inherit the same flat control treatment as the rest of the site. */
 .bk .bk-wv button,.bk .bk-wv button:hover,.bk .bk-wv button:active,.bk .bk-wv button:focus{box-shadow:none!important}

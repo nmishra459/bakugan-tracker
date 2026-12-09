@@ -9,44 +9,7 @@
   // bring its own copies, which live in IndexedDB and take precedence for the ids it carried.
   const localPhotos = new Map();
   window.bkPhotoUrl = (u) => (/^\/_blob\/[0-9a-f]{32}$/.test(u) ? localPhotos.get(u.slice(7)) || DATA + 'photos/' + u.slice(7) + '.webp' : u);
-  const photoStore = (() => {
-    let opened = null;
-    const db = () => opened || (opened = new Promise((ok, no) => {
-      if (!window.indexedDB) return no(Error('This browser cannot store photos'));
-      const r = indexedDB.open('bk-photos', 1);
-      r.onupgradeneeded = () => { r.result.createObjectStore('blobs'); r.result.createObjectStore('meta'); };
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => no(r.error || Error('Photo storage is unavailable'));
-      r.onblocked = () => no(Error('Photo storage is busy in another tab'));
-    }).catch((e) => { opened = null; throw e; }));
-    const tx = async (stores, mode, fn) => {
-      const d = await db();
-      return new Promise((ok, no) => {
-        const t = d.transaction(stores, mode); let out;
-        Promise.resolve(fn(t)).then((v) => { out = v; }, (e) => { try { t.abort(); } catch (_) {} no(e); });
-        t.oncomplete = () => ok(out);
-        t.onerror = t.onabort = () => no(t.error || Error('Photo storage failed'));
-      });
-    };
-    const req = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const getMap = () => tx(['meta'], 'readonly', (t) => req(t.objectStore('meta').get('map'))).then((m) => (m && typeof m === 'object' ? m : {}));
-    // Blobs are keyed by their SHA-256, so writing one twice is harmless.
-    const putBlobs = (photos) => tx(['blobs'], 'readwrite', (t) => { const s = t.objectStore('blobs'); for (const p of photos.values()) s.put(new Blob([p.bytes], {type: p.type}), p.sha256); });
-    const setMap = (map) => tx(['meta'], 'readwrite', (t) => { t.objectStore('meta').put(map, 'map'); });
-    const blob = (sha) => tx(['blobs'], 'readonly', (t) => req(t.objectStore('blobs').get(sha)));
-    // Drop blobs nothing points at any more. Best effort: a leftover blob costs space, not correctness.
-    const collect = (map) => tx(['blobs'], 'readwrite', async (t) => {
-      const keep = new Set(Object.values(map).map((x) => x.sha256)), s = t.objectStore('blobs');
-      for (const k of await req(s.getAllKeys())) if (!keep.has(k)) s.delete(k);
-    }).catch(() => {});
-    const show = async (map) => {
-      const urls = new Map();
-      for (const [id, x] of Object.entries(map)) { const b = await blob(x.sha256).catch(() => null); if (b) urls.set(id, URL.createObjectURL(b)); }
-      for (const u of localPhotos.values()) URL.revokeObjectURL(u);
-      localPhotos.clear(); urls.forEach((u, id) => localPhotos.set(id, u));
-    };
-    return {getMap, putBlobs, setMap, blob, collect, show, available: () => !!window.indexedDB};
-  })();
+  const photoStore = window.bkCreatePhotoStore(localPhotos);
   const PAGE = 'dashboard/';
   const FONTS = {
     '81910ff01c91b5362bfdbc311ad9c3b9': 'russo-one-latin-400-normal.woff2',
