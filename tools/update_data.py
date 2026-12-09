@@ -21,7 +21,10 @@ ATTRIBUTES = {'Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'}
 SEASONS = {'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech'}
 # The canonical JS module contains a JSON literal; parse it without executing JS.
 with open(os.path.join(HERE, '..', 'dashboard', 'schema.js'), encoding='utf-8') as f:
-    _schema = re.search(r'^const support=(\[.*\]);
+    _schema = re.search(r'^const support=(\[.*\]);$', f.read(), re.MULTILINE)
+    if not _schema:
+        raise ValueError('Support schema not found')
+    TYPES = {row[0] for row in json.loads(_schema.group(1))}
 HEADERS = {
     'priced': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Est. Value (USD)', 'Season'],
     'b1': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Value (USD)'],
