@@ -192,6 +192,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
     await page.click('#bk-theme');
     assert.ok(await page.evaluate(() => document.querySelector('.bk').classList.contains('light')));
+    await page.waitForFunction(()=>window.dash.data('wishlist').status==='ok' && ['priced','b1','bakutech','support'].every(n=>window.dash.data(n).status==='ok'));
     const b = await page.evaluate(() => window.bkBackup.export());
     assert.equal(b.format, 'bakugan-tracker');
     assert.equal(b.version,2);
@@ -203,7 +204,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   });
   await t.test('backup preview, cancellation, local restore, legacy migration and reset', async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
-    await page.waitForFunction(()=>window.dash.data('wishlist').status==='ok');
+    await page.waitForFunction(()=>['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
     const original=await page.evaluate(()=>window.bkBackup.export());
     const candidate=JSON.parse(JSON.stringify(original));
     candidate.datasets.wishlist.values[1][6]='Got';
@@ -230,7 +231,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await show();
     page.once('dialog',d=>d.accept());
     await Promise.all([page.waitForEvent('load'),dialog.locator('[data-reset]').click()]);
-    await page.waitForFunction(()=>window.bkBackup&&window.dash.data('wishlist').status==='ok'&&window.dash.data('support').status==='ok');
+    await page.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
     assert.deepEqual((await page.evaluate(()=>window.bkBackup.export())).datasets,original.datasets);
     assert.equal(await page.evaluate(()=>window.bkBackup.isRestored()),false);
     assert.deepEqual(errors,[]);await ctx.close();
