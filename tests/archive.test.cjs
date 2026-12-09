@@ -116,3 +116,13 @@ test('type sniffing reads magic bytes, not names', () => {
   assert.equal(archive.sniff(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'jpg');
   assert.equal(archive.sniff(enc('GIF89a')), null);
 });
+
+test('historical ZIP with nine-column Support data restores photos and migrates rows',async()=>{
+const {b,bytes,a}=await sample();const files=await entries(bytes);
+const legacy=require('./fixtures/support-legacy.json');
+files.set('backup.json',json({...b,datasets:{...b.datasets,support:legacy}}));
+const out=await archive.unpack(rebuild(files));
+assert.deepEqual(out.backup.datasets.support,model.validateBackup({...b,datasets:{...b.datasets,support:legacy}}).datasets.support);
+assert.deepEqual(Buffer.from(out.photos.get(a).bytes),Buffer.from(photo(a)));
+assert.equal(out.backup.datasets.support.values.find(r=>r[0]==='6')[7],'Diecast; Owner valuation');
+});
