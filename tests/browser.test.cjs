@@ -668,4 +668,24 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal((await page.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$987');
     }finally{await ctx.close();}
   });
+  await t.test('undo and redo persist changes and invalidate redo on a new edit',async()=>{
+    const {ctx,page}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      const original=await page.evaluate(()=>bkBackup.export());
+      const row=original.datasets.priced.values[1].slice();row[5]='$987';
+      const op={type:'update',dataset:'priced',id:row[0],row};
+      await page.evaluate(op=>bkCollectionPersistence.edit([op]),op);
+      await page.evaluate(()=>bkCollectionPersistence.undo());
+      assert.deepEqual((await page.evaluate(()=>bkBackup.export())).datasets,original.datasets);
+      await page.evaluate(()=>bkCollectionPersistence.redo());
+      assert.equal((await page.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$987');
+      await page.evaluate(()=>bkCollectionPersistence.undo());
+      await page.evaluate(op=>bkCollectionPersistence.edit([op]),op);
+      assert.equal(await page.evaluate(()=>bkCollectionPersistence.canRedo()),false);
+      await page.reload();await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      assert.equal((await page.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$987');
+      assert.equal(await page.evaluate(()=>bkCollectionPersistence.canUndo()),false);
+    }finally{await ctx.close();}
+  });
 });

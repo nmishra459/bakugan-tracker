@@ -122,11 +122,14 @@
   const legacyKey = storageKey, restoreKey = 'bk-collection-restore-v2';
   const persistence = photoStore.available() ? window.bkCollectionStore.create(photoStore.collectionAdapter) : null;
   let revision=0, restored=false, storageReady=false, activePhotoMap={};
+  const undoStack=[],redoStack=[];
+  const clearUndo=()=>{undoStack.length=redoStack.length=0;};
+  const capture=()=>({backup:backup(),map:JSON.parse(JSON.stringify(activePhotoMap))});
   const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('bk-collection:'+location.pathname):null;
   const legacy = () => localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey);
   // Legacy data is retained until the new envelope is safely committed.
   const removeLegacy = () => { try { localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey); } catch (_) {} };
-  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision,ready:()=>storageReady,edit:(ops,expected)=>editRecords(ops,expected),refresh:()=>refreshCollection()});
+  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision,ready:()=>storageReady,edit:(ops,expected)=>editRecords(ops,expected),refresh:()=>refreshCollection(),undo:()=>travel(undoStack,redoStack),redo:()=>travel(redoStack,undoStack),canUndo:()=>undoStack.length>0,canRedo:()=>redoStack.length>0});
   // Only the preferences a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
@@ -216,25 +219,35 @@
       Object.keys(settings()).forEach(k=>localStorage.removeItem(k));
       Object.entries(b.settings).forEach(([k,v])=>localStorage.setItem(k,v));
     });
-    apply(prepared);announce();
+    apply(prepared);clearUndo();announce();
   });
   // Back to the published collection and photos. Preferences are left alone.
   const reset = () => exclusive(async()=>{
     const prepared=await Promise.all(window.bkModel.allNames.map(published));
     await commit(null,photoStore.available() ? {} : null,()=>{});
-    apply(prepared);announce();
+    apply(prepared);clearUndo();announce();
   });
   const announce=()=>{channel?.postMessage({revision});window.dispatchEvent(new CustomEvent('bk:collection-refresh',{detail:{revision}}));};
   const editRecords=(operations,expected=revision)=>exclusive(async()=>{
     if(!storageReady||!persistence)throw Error('Local collection database unavailable');
     if(expected!==revision)throw Error('Collection changed. Reopen the record before editing.');
-    const next=window.bkCollectionStore.edit(backup(),operations);
+    const before=capture();
+    const next=window.bkCollectionStore.edit(before.backup,operations);
     const prepared=await prepare(next.datasets);
     const ids=new Set(next.photos.ids);
     const map=Object.fromEntries(Object.entries(activePhotoMap).filter(([id])=>ids.has(id)));
     await commit(next,map,()=>{});
-    apply(prepared);announce();
+    apply(prepared);undoStack.push(before);redoStack.length=0;announce();
     return revision;
+  });
+  // Undo/redo are session-local, not a persistent revision history. Photos remain content-addressed.
+  const travel=(from,to)=>exclusive(async()=>{
+    if(!storageReady||!persistence||!from.length)return false;
+    const target=from[from.length-1],current=capture();
+    const next=window.bkModel.validateBackup({...target.backup,settings:settings()});
+    const prepared=await prepare(next.datasets);
+    await commit(next,target.map,()=>{});
+    from.pop();to.push(current);apply(prepared);announce();return true;
   });
   // Read a complete revision before replacing the visible collection. A failed read leaves it untouched.
   let refreshPending=false;
@@ -247,7 +260,7 @@
       const prepared=next.backup?await prepare(next.backup.datasets):await Promise.all(window.bkModel.allNames.map(published));
       await photoStore.show(next.photoMap);
       revision=next.revision;activePhotoMap=next.photoMap;restored=!!next.backup;
-      apply(prepared);
+      apply(prepared);clearUndo();
       window.dispatchEvent(new CustomEvent('bk:collection-refresh',{detail:{revision}}));
     });
   };
