@@ -1,0 +1,7 @@
+# Shared collection storage
+
+The persistence contract in standalone/collection-store.js is independent of the rendering layer and storage engine. An adapter implements read() and atomic compareAndSwap(expectedRevision, nextEnvelope). The envelope has schema 1, a monotonic revision, a validated portable version-2 backup (or null for published defaults), and a content-addressed photo map. Reset increments the revision rather than deleting it, so older writers cannot resurrect deleted data.
+
+The web adapter stores the envelope and photo map in one IndexedDB transaction in the existing bk-photos database. Imported photo blobs are written before the commit and referenced by SHA-256. Old localStorage backups are migrated only after validation and a successful commit. Existing JSON and ZIP exports keep their formats. UI preferences remain localStorage-based and are rolled back on rejected writes. Unreferenced blobs are retained for now so an older open window can still export its own revision; later garbage collection must account for active readers.
+
+An older window must reload before changing a newer revision. This is conflict detection, not cloud synchronization. The adapter interface is intended for a future native SQLite adapter and authenticated remote backend. No account, server, cross-device transfer, local row editor, or native SQLite implementation is included in this branch yet. The published dataset remains the initial source, and the website remains read-only except backup/restore.

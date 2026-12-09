@@ -630,4 +630,25 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('stale collection revisions cannot overwrite a newer window',async()=>{
+    const {ctx,page}=await open(browser,url,{width:1280,height:900});
+    try{
+      const other=await ctx.newPage();await other.goto(url);
+      const ready=p=>p.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+      await Promise.all([ready(page),ready(other)]);
+      const original=await page.evaluate(()=>bkBackup.export());
+      const changed=JSON.parse(JSON.stringify(original));
+      changed.datasets.priced.values[1][5]='$999';
+      await page.evaluate(b=>bkBackup.restore(b),changed);
+      await assert.rejects(other.evaluate(b=>bkBackup.restore(b),original),/Collection changed in another window/);
+      assert.deepEqual((await page.evaluate(()=>bkCollectionPersistence.read())).backup.datasets,changed.datasets);
+      await other.reload();await ready(other);
+      assert.deepEqual((await other.evaluate(()=>bkBackup.export())).datasets,changed.datasets);
+      await other.evaluate(()=>bkBackup.reset());
+      await assert.rejects(page.evaluate(b=>bkBackup.restore(b),changed),/Collection changed in another window/);
+      await page.reload();await ready(page);
+      assert.equal(await page.evaluate(()=>bkBackup.isRestored()),false);
+      assert.deepEqual((await page.evaluate(()=>bkBackup.export())).datasets,original.datasets);
+    }finally{await ctx.close();}
+  });
 });

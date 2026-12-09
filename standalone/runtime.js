@@ -121,7 +121,7 @@
   const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
   const legacyKey = storageKey, restoreKey = 'bk-collection-restore-v2';
   const persistence = photoStore.available() ? window.bkCollectionStore.create(photoStore.collectionAdapter) : null;
-  let revision=0, restored=false, storageReady=false;
+  let revision=0, restored=false, storageReady=false, activePhotoMap={};
   const legacy = () => localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey);
   // Legacy data is retained until the new envelope is safely committed.
   const removeLegacy = () => { try { localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey); } catch (_) {} };
@@ -180,7 +180,7 @@
     try{
       if(persistence){
         const next=await persistence.write(revision,candidate,nextMap||{});
-        revision=next.revision;restored=!!next.backup;removeLegacy();
+        revision=next.revision;restored=!!next.backup;activePhotoMap=next.photoMap;removeLegacy();
       }else{
         transaction(()=>{
           if(candidate)localStorage.setItem(restoreKey,JSON.stringify(candidate));
@@ -207,7 +207,7 @@
       for (const [id, p] of photos) if (ids.has(id)) nextMap[id] = {sha256: p.sha256, type: p.type};
     } else if (photoStore.available()) {
       // A JSON backup carries no photos: keep local copies only for photos it still uses.
-      const current = await photoStore.getMap();
+      const current = activePhotoMap;
       nextMap = Object.fromEntries(Object.entries(current).filter(([id]) => ids.has(id)));
     }
     await commit(b,nextMap,() => {
@@ -224,7 +224,7 @@
   });
   // The portable archive: the same backup, plus every photo it references that this browser can read.
   const exportArchive = () => exclusive(async()=>{
-    const b = backup(), map = photoStore.available() ? await photoStore.getMap().catch(() => ({})) : {}, photos = [];
+    const b = backup(), map = activePhotoMap, photos = [];
     for (const id of b.photos.ids) {
       try {
         let blob = map[id] ? await photoStore.blob(map[id].sha256) : null;
@@ -244,7 +244,7 @@
     // (with writes refused), and restored photos get only a short head start.
     const within = (job, ms, what) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(Error(what + ' timed out')), ms); })]).finally(() => clearTimeout(timer)); };
     const showPhotos = async () => {
-      const photos = Promise.resolve().then(async () => { await photoStore.show(await photoStore.getMap()); dataChanged(); }).catch(e => console.warn('Local photos could not load', e));
+      const photos = Promise.resolve().then(async () => { await photoStore.show(activePhotoMap); dataChanged(); }).catch(e => console.warn('Local photos could not load', e));
       await within(photos, 750, 'Photos').catch(() => {});
     };
     let saved;
@@ -252,6 +252,7 @@
       if(persistence){
         const stored=await within(persistence.read(),5000,'Collection storage');
         revision=stored.revision;
+        activePhotoMap=stored.photoMap;
         saved=stored.backup;
         if(stored.revision===0&&legacy()){
           saved=window.bkModel.validateBackup(JSON.parse(legacy()));
@@ -260,8 +261,8 @@
           const map=Object.fromEntries(Object.entries(await photoStore.getMap()).filter(([id])=>ids.has(id)));
           // Validate all loaders before migrating; do not erase old storage on failure.
           await prepare(saved.datasets);
-          try{const next=await persistence.write(0,saved,map);revision=next.revision;removeLegacy();}
-          catch(err){if(err.name!=='CollectionConflict')throw err;const next=await persistence.read();revision=next.revision;saved=next.backup;}
+          try{const next=await persistence.write(0,saved,map);revision=next.revision;activePhotoMap=next.photoMap;removeLegacy();}
+          catch(err){if(err.name!=='CollectionConflict')throw err;const next=await persistence.read();revision=next.revision;activePhotoMap=next.photoMap;saved=next.backup;}
         }
         await showPhotos();
       }else if(legacy()){
