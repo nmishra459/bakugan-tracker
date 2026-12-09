@@ -2,11 +2,13 @@
 
 ## Scope and baseline
 
-New working branch: `compact-tier-view`, based on `dashboard-improvements` at `55906308f2ca06d864119897028a41ade84a6e8f` (December 8, 2026). The base includes the three Wishlist subpages, static read-only Edit page, Mechtogan support, actual collection snapshots, approved hybrid Support layout, page crossfades and Playwright checks. Collection checks passed at the base commit. This document is the actionable follow-up; retain `HANDOFF.md` as historical context, not as a reason to repeat completed work. No application changes have been made on this branch yet.
+New working branch: `compact-tier-view`, based on `dashboard-improvements` at `55906308f2ca06d864119897028a41ade84a6e8f` (December 8, 2026). The base includes the three Wishlist subpages, static read-only Edit page, Mechtogan support, actual collection snapshots, approved hybrid Support layout, page crossfades and Playwright checks. Collection checks passed at the base commit. This document is the actionable follow-up; retain `HANDOFF.md` as historical context, not as a reason to repeat completed work. Compact Tier View is now implemented on this branch; the remaining engineering priorities below are still open.
 
 Keep `main` and `dashboard-improvements` unchanged. Use ordinary descriptive commit messages and the repository owner's authorized identity (`nmishra459` as author and committer). No attribution footers or generated-work labels in source, documentation or commits. Do not merge or publish to the original GitHub Pages site without owner approval.
 
-## Priority 1: Compact Tier View (new feature)
+## Priority 1: Compact Tier View (implemented; verification pending)
+
+Implementation: `dashboard/pieces.js` owns the toggle, localStorage preference and 280ms Web Animations FLIP-style ball repositioning/height interpolation; `dashboard/core.js` retains the complete matching tier DOM and toggles extra-item visibility without rebuilding on view changes, preserving the separate expanded state; `dashboard/index.html` adds a nine-dot toggle; `dashboard/style.css` scopes compact rules to the Bakugan tier list. The compact mode uses 24px balls on desktop and 18px on phones. Metadata hides immediately on entry and fades in on return; newly shown balls fade in. Keyboard Enter/Space opens cards. Reduced motion disables toggle animation. Browser tests added at `c92299b9b9e6667ccf0a18fc0f83309d38446fd7` for desktop normal motion and mobile reduced motion, node retention, visible metadata, ordering, keyboard open, persistence and full-view restoration. Independent visual review remains necessary.
 
 ### Product intent
 
@@ -65,7 +67,7 @@ Existing `tests/browser.test.cjs` runs Chromium at desktop and phone sizes, chec
 ## Priority 4: Test and deploy
 
 - Run `node --test tests/*.test.cjs` with Playwright/Chromium installed (CI installs it), and `python3 tools/update_data.py --check`. Verify the workflow result for the exact final commit, not an older SHA. Perform an actual browser smoke/visual check, including normal-motion compact toggling.
-- Last verified Vercel preview alias `https://bakugan-tracker-preview.vercel.app` serves `c5dec6374a8e5d697160786f32c64e218811db98`, before the 11 integration commits. Do not mistake the outdated deployment for latest branch state.
+- Before Compact View implementation, the verified Vercel preview alias `https://bakugan-tracker-preview.vercel.app` served `259e4e0967825976365ff4db0ee64a1bc608eea4`, which includes all integrated pages but not Compact View. Verify the new exact SHA after deployment.
 - Deploy the final tested `compact-tier-view` SHA to the dedicated staging project `bakugan-tracker-preview` (project `prj_RYF3nkUUd4UAWcSAhxY4QyDsyLN1`, team `team_EeXksXqJahC0cpaRgHUx0XfF`). Static settings: no framework, no build/install command, output root. Verify READY, alias, exact SHA and browser smoke test. Keep original GitHub Pages production and both existing branches untouched.
 - Update this document with implementation decisions, test outcomes, deployment status and any remaining blockers. Do not mark a task complete solely because code exists or CI passed a narrower test.
 
