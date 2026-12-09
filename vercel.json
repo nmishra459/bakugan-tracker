@@ -1,0 +1,26 @@
+{
+  "framework": null,
+  "installCommand": "npm install --no-save --no-package-lock sharp@0.34.5",
+  "buildCommand": "node tools/pwa_icons.cjs && python3 tools/offline_assets.py",
+  "outputDirectory": ".",
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/offline-assets.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
+}
