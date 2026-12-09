@@ -39,6 +39,25 @@ function memory(seed){
   current=validateEnvelope(next);return true;
  }};
 }
-const api={create,memory,validateEnvelope,initial};
+// A batch is all-or-nothing; IDs are immutable and the existing schema is authoritative.
+function edit(backup, operations){
+ const b=model.validateBackup(backup);
+ if(b.version!==2||!Array.isArray(operations)||!operations.length)throw Error('Invalid collection edit');
+ for(const op of operations){
+  if(!op||!model.allNames.includes(op.dataset)||!['insert','update','delete'].includes(op.type))throw Error('Invalid collection operation');
+  const rows=b.datasets[op.dataset].values;
+  const id=String(op.id??'').trim();
+  if(!id)throw Error('Missing record ID');
+  const key=x=>op.dataset==='wishlist'?String(x).trim():String(Number(x));
+  const at=rows.findIndex((row,i)=>i>0&&key(row[0])===key(id));
+  if(op.type==='insert'&&at!==-1)throw Error('Record already exists');
+  if(op.type!=='insert'&&at===-1)throw Error('Record not found');
+  if(op.type==='delete'){rows.splice(at,1);continue;}
+  if(!Array.isArray(op.row)||op.row.some(x=>typeof x!=='string')||key(op.row[0])!==key(id))throw Error('Invalid record or changed ID');
+  if(op.type==='insert')rows.push(op.row.slice());else rows[at]=op.row.slice();
+ }
+ return model.validateBackup(b);
+}
+const api={create,memory,validateEnvelope,initial,edit};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.bkCollectionStore=api;
 })(typeof window==='object'?window:globalThis);

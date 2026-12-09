@@ -25,3 +25,14 @@ test('two concurrent writers cannot both succeed',async()=>{
  assert.deepEqual(results.map(r=>r.status).sort(),['fulfilled','rejected']);
  assert.equal((await s.read()).revision,1);
 });
+
+test('record batches preserve IDs and are atomic',()=>{
+ const row=backup.datasets.priced.values[1].slice();row[5]='$999';
+ const id=row[0],updated=store.edit(backup,[{type:'update',dataset:'priced',id,row}]);
+ assert.equal(updated.datasets.priced.values[1][5],'$999');
+ assert.notEqual(backup.datasets.priced.values[1][5],'$999');
+ assert.throws(()=>store.edit(backup,[{type:'update',dataset:'priced',id,row},{type:'delete',dataset:'priced',id:'999999999'}]));
+ assert.throws(()=>store.edit(backup,[{type:'insert',dataset:'priced',id,row}]));
+ const removed=store.edit(updated,[{type:'delete',dataset:'priced',id}]);
+ assert.equal(removed.datasets.priced.values.length,backup.datasets.priced.values.length-1);
+});
