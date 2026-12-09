@@ -107,7 +107,7 @@ const setCompact = (next, animate = false) => {
   // clean-up is timed from that frame rather than from the click.
   requestAnimationFrame(() => { if (flip === st) st.timer = setTimeout(() => finish('completed'), DURATION + 60); });
 };
-// Filter redraws replace the chip nodes. Match their stable piece IDs rather than DOM identity.
+// Filter redraws reuse chip nodes; match stable piece IDs so replaced or returning nodes also animate.
 // Capture an in-flight position before cancelling so rapid changes start from the displayed geometry.
 let filterRun=null;
 function stopFilter(){

@@ -473,4 +473,24 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('tier filters reuse every matching chip and restore excluded nodes',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      const list=page.locator('#tier-list .bk-tl');
+      await list.locator('.bk-chip').first().waitFor();
+      const count=await list.locator('.bk-chip').count();
+      await page.evaluate(()=>{window.__tierNodes=new Map([...document.querySelectorAll('#tier-list .bk-chip')].map(n=>[n.dataset.id,n]));document.querySelector('#all-pieces .bk-af[data-attr="Pyrus"]').click();});
+      await page.waitForFunction(n=>{const c=document.querySelectorAll('#tier-list .bk-chip').length;return c>0&&c<n;},count);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#tier-list .bk-chip')].every(n=>window.__tierNodes.get(n.dataset.id)===n)));
+      assert.equal(await page.evaluate(()=>window.bkTierRenderStats.created),0);
+      await page.evaluate(()=>document.querySelector('#all-pieces .bk-af[data-attr=""]').click());
+      await page.waitForFunction(n=>document.querySelectorAll('#tier-list .bk-chip').length===n,count);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#tier-list .bk-chip')].every(n=>window.__tierNodes.get(n.dataset.id)===n)));
+      assert.equal(await page.evaluate(()=>window.bkTierRenderStats.created),0);
+      await list.locator('.bk-chip:visible').first().click();
+      await page.waitForSelector('.bk-cv.open');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
 });

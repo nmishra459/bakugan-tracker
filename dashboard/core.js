@@ -835,7 +835,7 @@ el.replaceChildren(head, list);
 });
 
 dash.draw('tierlist', {
-mount: () => ({open: {}, p: false, f: tierF}),
+mount: () => ({open: {}, p: false, f: tierF, chips: new Map()}),
 update: (el, st) => {
 if (window.bkLater(el, st, 'tierlist')) return;
 const t = dash.data('tierList'), a = dash.data('all');
@@ -843,7 +843,8 @@ if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier l
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
 const on = st.f.active(), sig = st.f.sig();
 const matching = a.data.filter(st.f.pass);
-const key = sig + '#' + matching.map((p) => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes])).join('|');
+const pieceKey = p => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes,p.season,p.tab,p.variant,p.mold]);
+const key = sig + '#' + matching.map(pieceKey).join('|');
 const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } });
 if (st.key === key && el.childElementCount) { applyOpen(); return; }
 const filterChanged = st.p && st.sig != null && st.sig !== sig;
@@ -853,7 +854,11 @@ st.key = key;
 const pop = !transition && motion && (!st.p || filterChanged);
 if (pop) { el.classList.remove('bk-pop'); void el.offsetWidth; el.classList.add('bk-pop'); } else el.classList.remove('bk-pop');
 st.p = true; st.sig = sig;
-let k = 0;
+let k = 0, created = 0, reused = 0;
+// Cache by stable inventory ID, but drop entries removed from the underlying collection.
+// Detached filtered pieces remain available for the next filter; listeners follow current row data.
+const liveIds = new Set(a.data.map(p=>p.id));
+for (const id of st.chips.keys()) if (!liveIds.has(id)) st.chips.delete(id);
 const eligible = matching.filter(p => p.value != null && p.value >= 0);
 // Sort once and partition once; every matching piece still gets its full artwork and animation.
 const buckets = new Map(t.data.map(row => [row.tier, []]));
@@ -892,12 +897,29 @@ head.append(n,count,amount);
 wrap.dataset.count = pcs.length;
 wrap.classList.toggle('bk-tier-empty', !pcs.length);
 pcs.forEach((p, index) => {
-const chip = document.createElement('span'); chip.className = 'bk-chip'; chip.dataset.id = p.id; chip.setAttribute('role','button'); chip.setAttribute('aria-label', [p.attribute,p.finish,p.bakugan,money(p.value)].filter(Boolean).join(' ')); chip.tabIndex = 0; if (pcs.length > LIMIT + 5 && index >= LIMIT) chip.classList.add('bk-tier-extra'); chip.style.setProperty('--d', Math.min(k++ * 12, 1400) + 'ms');
-chip.title = [p.attribute, p.finish, p.notes].filter(Boolean).join(' · ');
-const b = cssBall(p); const dot = document.createElement('i'); dot.className = ('dot ' + b.cls).trim(); dot.style.setProperty('--c', b.c); dot.style.background = ballBg(p);
-const nm = document.createElement('span'); nm.textContent = (p.finish ? p.finish + ' ' : '') + p.bakugan;
-const pr = document.createElement('b'); pr.textContent = money(p.value);
-chip.append(dot, nm, pr); chip.addEventListener('click', (ev) => openCard(p, ev)); chip.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCard(p, ev); } }); chips.append(chip);
+const fingerprint=pieceKey(p);
+let entry=st.chips.get(p.id);
+if (!entry) {
+ const chip=document.createElement('span'), dot=document.createElement('i'), nm=document.createElement('span'), pr=document.createElement('b');
+ chip.className='bk-chip'; chip.dataset.id=p.id; chip.setAttribute('role','button'); chip.tabIndex=0;
+ chip.append(dot,nm,pr);
+ entry={chip,dot,nm,pr,row:p,fingerprint:null};
+ chip.addEventListener('click',ev=>openCard(entry.row,ev));
+ chip.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openCard(entry.row,ev);}});
+ st.chips.set(p.id,entry);created++;
+} else reused++;
+entry.row=p;
+const {chip,dot,nm,pr}=entry;
+if(entry.fingerprint!==fingerprint){
+ entry.fingerprint=fingerprint;
+ chip.setAttribute('aria-label',[p.attribute,p.finish,p.bakugan,money(p.value)].filter(Boolean).join(' '));
+ chip.title=[p.attribute,p.finish,p.notes].filter(Boolean).join(' · ');
+ const b=cssBall(p);dot.className=('dot '+b.cls).trim();dot.style.setProperty('--c',b.c);dot.style.background=ballBg(p);
+ nm.textContent=(p.finish?p.finish+' ':'')+p.bakugan;pr.textContent=money(p.value);
+}
+chip.classList.toggle('bk-tier-extra',pcs.length>LIMIT+5&&index>=LIMIT);
+chip.style.setProperty('--d',Math.min(k++*12,1400)+'ms');
+chips.append(chip);
 });
 
 if (pcs.length > LIMIT + 5) {
@@ -909,6 +931,7 @@ chips.append(btn);
 wrap.append(badge, head, chips); return wrap;
 }));
 applyOpen();
+window.bkTierRenderStats={created,reused,rendered:created+reused,cached:st.chips.size};
 if (transition) window.bkCompactFilterEnd?.(el, transition);
 }
 });
