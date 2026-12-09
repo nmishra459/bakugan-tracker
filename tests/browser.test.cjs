@@ -395,4 +395,32 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
+  await t.test('flat Wishlist viewer and labelled icon controls work in both themes',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
+    await page.waitForFunction(()=>window.bkBallArt&&window.bk&&window.dash.data('wishlist').status==='ok');
+    const icons=page.locator('button.bk-icon-switch');
+    assert.equal(await icons.count(),8);
+    for(const button of await icons.all()){
+      const label=await button.getAttribute('aria-label');
+      assert.equal(await button.locator('.bk-icon-label').textContent(),label);
+      assert.equal(await button.locator('svg').count(),1);
+    }
+    assert.equal(await page.locator('#attribute-champions h2').textContent(),'Showcase');
+    await page.locator('.bk-tab[data-tab=wishlist]').click();
+    const tile=page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first();
+    await tile.waitFor();
+    for(const theme of ['dark','light']){
+      if(theme==='light')await page.locator('#bk-theme').click();
+      assert.equal(await tile.evaluate(e=>getComputedStyle(e).boxShadow),'none');
+      await tile.click();
+      const viewer=page.locator('.bk-wv.open .bk-wv-box');
+      await viewer.waitFor();
+      assert.equal(await viewer.evaluate(e=>getComputedStyle(e).boxShadow),'none');
+      assert.ok(await viewer.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1;}));
+      await page.keyboard.press('Escape');
+      await viewer.waitFor({state:'hidden'});
+    }
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
 });

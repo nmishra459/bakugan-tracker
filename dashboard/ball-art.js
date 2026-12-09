@@ -1,0 +1,255 @@
+// Procedural ball art, palettes, cached SVGs and opening geometry.
+{
+const C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a', 'Attribute-less': '#b4bcc9', Other: '#9aa3b2'};
+// Special-treatment colours. Set to false to go back to the earlier look (attribute colours with a light tint).
+const TREATMENTS = true;
+// Treatments still to work out (drawn in plain attribute colours for now): Evil Twin (varies per piece),
+// BakuSurge (black + green/red/blue, which one per piece?), BakuNeon, BakuStealth.
+const kindT = (r) => {
+const fin = (r.finish || '').toLowerCase(), nm = (r.bakugan || '').toLowerCase();
+if (/^gold\b/.test(fin)) return 'metalgold';
+if (fin.includes('rainbow')) return 'rainbow';
+if ((fin + ' ' + nm).includes('diecast') && (fin + ' ' + nm).includes('blue')) return 'bluecast';
+if (fin.includes('crimson')) return 'crimson';
+if (fin.includes('bronze attack')) return 'bronzeattack';
+if (fin.includes('bakubronze') || fin === 'bronze') return 'bronze';
+if (fin.includes('gold')) return 'gold';
+if (fin.includes('frost')) return 'frost';
+if (fin.includes('pearl')) return 'pearl';
+if (fin.includes('bakusteel') || (fin + ' ' + nm).includes('diecast')) return 'steel';
+if (fin.includes('flip')) return 'flip';
+if (fin.includes('granite')) return 'granite';
+if (fin.includes('shadow')) return 'shadow';
+if (fin.includes('camo')) return 'camo';
+if (fin.includes('bakublue')) return 'bakublue';
+if (fin.includes('bakucore')) return 'core';
+if (fin === 'matte') return 'matte';
+if (fin === 'chrome') return 'chrome';
+if (fin === 'hex') return 'hex';
+if (fin.includes('eclipse')) return 'eclipse';
+return 'a-' + r.group;
+};
+const kindOld = (r) => {
+const f = ((r.finish || '') + ' ' + (r.notes || '')).toLowerCase();
+// A plain "Gold" finish (the limited gold pieces) is solid metallic gold; BakuGold stays close to the attribute.
+if (/^gold\b/.test((r.finish || '').toLowerCase())) return 'metalgold';
+if (f.includes('gold')) return 'gold'; if (f.includes('rainbow')) return 'rainbow';
+const fn = f + ' ' + (r.bakugan || '').toLowerCase();
+if (f.includes('bronze')) return 'bronze'; if (fn.includes('diecast') && fn.includes('blue')) return 'bluecast'; if (fn.includes('diecast')) return 'steel'; if (f.includes('diecast') || f.includes('steel')) return 'steel';
+return 'a-' + r.group;
+};
+const kind = (r) => (TREATMENTS ? kindT(r) : kindOld(r));
+const clear = (r) => /translucent|clear|neon|lyte/i.test(r.finish || '');
+// With treatment colours on, Pearl has its own palette instead of a white wash.
+const pearl = (r) => !TREATMENTS && /pearl/i.test(r.finish || '');
+// Armoured ball art: six panel layouts, chosen per mould, painted in each piece's attribute or finish.
+const arcBand = (cx, cy, r1, r2, a0, a1) => {
+const P = (r, a) => [(cx + r * Math.cos(a * Math.PI / 180)).toFixed(1), (cy + r * Math.sin(a * Math.PI / 180)).toFixed(1)].join(',');
+return `M${P(r1, a0)} A${r1},${r1} 0 0 1 ${P(r1, a1)} L${P(r2, a1)} A${r2},${r2} 0 0 0 ${P(r2, a0)} Z`;
+};
+const VARIANTS = [
+{c: [['a', arcBand(50, 40, 30, 25, 205, 335)], ['a', 'M38,34 L62,34 L57,61 L44,61 Z'], ['b', 'M27,72 L34,62 L44,59 L56,59 L66,62 L73,72 L69,80 L31,80 Z'], ['l', 'M41,80 L44,100 M59,80 L56,100']],
+s: [['a', 'M16,25 L22,20 L26,39 L39,49 L43,62 L37,62 L33,54 L20,45 Z'], ['a', 'M3,48 L8,47 L13,62 L9,66 Z'], ['l', 'M14,10 L38,34 M0,42 L20,46 M10,64 L30,66 L27,72 M30,66 L34,62']]},
+{c: [['a', 'M14,44 L86,44 L80,56 L56,56 L50,62 L44,56 L20,56 Z'], ['a', 'M45,2 L55,2 L53,38 L47,38 Z'], ['b', 'M38,70 L62,70 L56,86 L44,86 Z']],
+s: [['a', 'M22,16 L32,10 L40,26 L30,34 Z'], ['l', 'M0,40 L14,44 M20,56 L24,70 L38,70 M24,70 L14,90 M44,86 L41,100']]},
+{c: [['a', 'M22,18 L50,46 L78,18 L84,26 L50,60 L16,26 Z'], ['a', 'M44,64 L56,64 L54,74 L46,74 Z'], ['l', 'M50,74 L50,100 M50,0 L50,32']],
+s: [['a', 'M5,44 L18,48 L16,58 L4,56 Z'], ['a', 'M8,62 L20,64 L18,72 L10,70 Z'], ['l', 'M28,6 L36,28 M22,60 L34,82 L30,100 M34,82 L46,74']]},
+{c: [['a', arcBand(50, 50, 41, 33, 200, 340)], ['b', arcBand(50, 50, 41, 33, 25, 155)], ['a', 'M50,38 L61,52 L50,66 L39,52 Z']],
+s: [['l', 'M0,52 L39,52 M14,26 L26,33 M14,78 L26,71 M30,84 L36,100']]},
+{c: [['a', 'M40,50 A10,10 0 1 0 60,50 A10,10 0 1 0 40,50 Z'], ['l', 'M50,0 L50,40 M50,60 L50,100']],
+s: [['a', 'M18,42 L9,12 L23,21 L35,38 Z'], ['b', 'M20,62 L40,58 L44,70 L26,79 Z'], ['l', 'M0,52 L40,50 M26,79 L22,100 M35,38 L42,44']]},
+{c: [['a', 'M0,45 L100,45 L100,56 L0,56 Z'], ['l', 'M50,45 L50,56'], ['a', 'M40,6 L60,6 L56,26 L44,26 Z']],
+s: [['a', 'M13,64 L26,62 L30,74 L19,79 Z'], ['l', 'M23,45 L21,56 M44,26 L30,45 M30,56 L40,82 L50,82 M40,82 L38,100 M44,6 L40,0']]}
+];
+const hash = (t) => { let h = 7; for (const ch of String(t || '').replace(/\?$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+// A seventh design that only Attribute-less uses as its base: a hexagon plate with a fin on each side.
+const NEUTRAL = {c: [['a', 'M50,24 L72,37 L72,63 L50,76 L28,63 L28,37 Z'], ['b', 'M50,38 L60,44 L60,56 L50,62 L40,56 L40,44 Z'], ['l', 'M50,0 L50,24 M50,76 L50,100']],
+s: [['a', 'M10,30 L22,34 L20,44 L8,42 Z'], ['l', 'M28,37 L8,22 M28,63 L10,80 M0,50 L28,50']]};
+const ALLV = [...VARIANTS, NEUTRAL];
+// Each attribute's base design: used for its icon and for its most valuable piece.
+const BASE7 = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'];
+const variantOf = (r) => (r.variant != null && ALLV[r.variant]) || VARIANTS[hash((r.bakugan ? window.bkMold(r.bakugan) : '') || r.mold || r.group) % VARIANTS.length];
+// Shell + accent colours change with the season the piece is from. BB and NV share one set; GI has its own;
+// MS keeps the GI shell with a silver accent. Pieces with no season (keys, icons, BakuTech) use the BB/NV set.
+const ERA_PAIRS = {
+BB: {Pyrus: {b: '#c42a1c', a: '#ffb020'}, Subterra: {b: '#4a2a14', a: '#ff8a1f', p: '#ff8a1f'}, Aquos: {b: '#2563c4', a: '#3cc49a'},
+Darkus: {b: '#17121f', a: '#8f5cf0'}, Haos: {b: '#9aa1ad', a: '#e8b923'}, Ventus: {b: '#1aa39a', a: '#1f6b3a'}, 'Attribute-less': {b: '#4a515e', a: '#cfd5de'}},
+GI: {Pyrus: {b: '#c42a1c', a: '#ff7a1a'}, Subterra: {b: '#b98552', a: '#4a2a14'}, Aquos: {b: '#2563c4', a: '#d6342a'},
+Darkus: {b: '#17121f', a: '#2fbf5a'}, Haos: {b: '#f2f0e9', a: '#ffd21f'}, Ventus: {b: '#3ddc5a', a: '#f6f8f4'}, 'Attribute-less': {b: '#4a515e', a: '#cfd5de'}}
+};
+ERA_PAIRS.MS = Object.fromEntries(Object.entries(ERA_PAIRS.GI).map(([g, p]) => [g, {b: p.b, a: '#c3ccd8'}]));
+const eraOf = (r) => (r.season === 'Gundalian Invaders' ? 'GI' : r.season === 'Mechtanium Surge' ? 'MS' : 'BB');
+// Rainbow pieces: the shell around the middle is split into six sections, one per attribute colour, with silver
+// plates. The centre is red on rainbow #1 and blue on #2, and the sections run in a different order on each.
+const RB_ORDERS = [[...window.bkSchema.attributes], ['Aquos', 'Ventus', 'Subterra', 'Pyrus', 'Haos', 'Darkus']];
+const RB_CORE = ['#c42a1c', '#2563c4'];
+const wedges = (cols) => cols.map((c, i) => { const a0 = (-90 + i * 60) * Math.PI / 180, a1 = (-30 + i * 60) * Math.PI / 180;
+return `<path d="M50,50 L${(50 + 48 * Math.cos(a0)).toFixed(2)},${(50 + 48 * Math.sin(a0)).toFixed(2)} A48,48 0 0 1 ${(50 + 48 * Math.cos(a1)).toFixed(2)},${(50 + 48 * Math.sin(a1)).toFixed(2)} Z" fill="${c}" stroke="#1b100b" stroke-width="1.6"/>`; }).join('');
+const rbOrder = (r) => { const m = /#\s*(\d+)/.exec(r.notes || ''); return m ? (Number(m[1]) - 1) % RB_ORDERS.length : 0; };
+const goldDefs = (id) => `<linearGradient id="${id}G" gradientUnits="userSpaceOnUse" x1="10" y1="6" x2="90" y2="94"><stop offset="0" stop-color="#fff4c2"/><stop offset=".22" stop-color="#e9b93b"/><stop offset=".45" stop-color="#fff0a8"/><stop offset=".68" stop-color="#b9861a"/><stop offset=".85" stop-color="#f2cf63"/><stop offset="1" stop-color="#7a5408"/></linearGradient>`
++ `<linearGradient id="${id}GA" gradientUnits="userSpaceOnUse" x1="90" y1="6" x2="10" y2="94"><stop offset="0" stop-color="#fffbe3"/><stop offset=".4" stop-color="#f6d56b"/><stop offset=".6" stop-color="#fff6c9"/><stop offset="1" stop-color="#c9971c"/></linearGradient>`;
+const steelDefs = (id) => `<linearGradient id="${id}S" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="80" y2="100"><stop offset="0" stop-color="#eef2f7"/><stop offset=".35" stop-color="#7f8ca1"/><stop offset=".52" stop-color="#e2e8f0"/><stop offset=".78" stop-color="#4f5d73"/><stop offset="1" stop-color="#a9b4c4"/></linearGradient>`;
+const rbDefs = (id) => goldDefs(id) + steelDefs(id) + RB_ORDERS.map((ord, i) => {
+const cols = ord.map((g) => ERA_PAIRS.MS[g].b), n = cols.length;
+const stops = cols.map((c, j) => `<stop offset="${(j / n).toFixed(3)}" stop-color="${c}"/><stop offset="${((j + 1) / n).toFixed(3)}" stop-color="${c}"/>`).join('');
+return `<linearGradient id="${id}${i}" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="84" y2="84">${stops}</linearGradient>`
++ `<linearGradient id="${id}${i}R" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".4" stop-color="#a9b4c4"/><stop offset=".6" stop-color="#e2e8f0"/><stop offset="1" stop-color="#7f8ca1"/></linearGradient>`;
+}).join('');
+const palette = (r, rb) => {
+const k = kind(r);
+const PAIRS = ERA_PAIRS[eraOf(r)];
+const g = r.group || 'Other';
+const base = PAIRS[g] || {b: d3.color(C[g] || C.Other).darker(.55).formatHex(), a: '#f6a821'};
+// Special finishes keep the attribute's own colour and only change the trim, with a light tint on the shell.
+const tint = (hex, t) => d3.color(d3.interpolateRgb(base.b, hex)(t)).formatHex();
+if (k === 'gold') return {b: tint('#d4a017', .18), a: g === 'Haos' ? '#d99a0e' : '#f2c14a'};
+if (!TREATMENTS) {
+if (k === 'bronze') return {b: tint('#9a5a2a', .18), a: '#d8955a'};
+if (k === 'steel') return {b: tint('#8d99ab', .28), a: '#d9e1ec'};
+}
+// The attribute's own colour, used as trim on the treatments that keep it.
+const ac = g === 'Attribute-less' ? '#cfd5de' : (C[g] || C.Other);
+const T = {
+bronzeattack: {b: '#1c1b20', a: '#8a4f2a', p: '#a8673b', ink: '#3a2214'},
+bronze: {b: '#8a4f2a', a: ac, p: '#a8673b'},
+steel: {b: '#a9b0ba', a: ac, p: '#e3e7ec', fx: 'brush'},
+pearl: {b: '#f2eee6', a: ac, p: '#ffffff'},
+frost: {b: '#f1e9cc', a: '#c4c9d1', p: '#ffffff', fx: 'glitter'},
+crimson: {b: '#a3172b', a: '#f2eee6', p: '#ffffff'},
+flip: {b: base.a, a: base.b, p: base.b},
+granite: g === 'Pyrus' ? {b: '#d2552a', a: '#8e2c12', p: '#f08a4b', fx: 'dots'} : g === 'Subterra' ? {b: '#b5592a', a: '#7a2f14', p: '#d98a4e', fx: 'dots'} : {b: '#a89a85', a: '#6f6454', p: '#cdc2b0', fx: 'dots'},
+shadow: {b: '#878c94', a: '#2a2d33', p: '#b7bcc4', ink: '#0d0e10', heavy: true},
+camo: {b: '#2c3d22', a: '#5c7f37', p: '#8aa85a', fx: 'camo'},
+bakublue: {b: '#86c3ee', a: '#f0c43a', p: '#fff1b8'},
+core: {b: '#3a2a20', a: '#a9b0ba', p: '#e3e7ec', fx: 'core'},
+matte: (() => { const s = (hex, k2) => { const c = d3.hsl(hex); c.s *= k2; return c.formatHex(); }; return {b: s(base.b, .5), a: s(base.a, .55), p: s(base.p || base.a, .55)}; })(),
+chrome: {b: `url(#${rb}S)`, a: ac, p: '#ffffff'},
+hex: {b: '#141418', a: ac, p: d3.color(ac).darker(.6).formatHex()},
+eclipse: {b: '#141418', a: ac, p: '#3a3a44'}
+};
+if (T[k]) return T[k];
+if (k === 'bluecast') return {b: '#1f7cff', a: '#7fc0ff'};
+if (k === 'metalgold') return {b: `url(#${rb}G)`, a: `url(#${rb}GA)`};
+if (k === 'rainbow') { const o = rbOrder(r); return {b: RB_CORE[o], a: '#c3ccd8', shell: wedges(RB_ORDERS[o].map((g) => C[g]))}; }
+// Secondary plates (the lower arc, the bottom trapezoid…) take the accent colour too, so no plate disappears into the shell.
+return {...base, p: base.p || (g === 'Attribute-less' ? '#7d8695' : base.a)};
+};
+const INK = '#1b100b';
+const SIX6 = [...window.bkSchema.attributes];
+// A split piece ("Haos / Darkus") is drawn top half in the first attribute, bottom half in the second.
+const splitOf = (r) => { const ps = String(r.attribute || '').split('/').map((x) => x.trim()); return ps.length === 2 && ps.every((x) => SIX6.includes(x)) ? ps : null; };
+// A piece noted "bottom half translucent" (or top) gets that half see-through.
+const halfClear = (r) => { const m = /(top|bottom) half (?:is )?(?:translucent|clear)/i.exec(r.notes || ''); return m ? m[1].toLowerCase() : null; };
+// B1 pieces wear a simpler version of their mold's design: the main plates only, no side pieces.
+const simpleCache = new Map();
+const simpleOf = (v) => { if (!simpleCache.has(v)) simpleCache.set(v, {c: v.c, s: v.s.filter(([t]) => t === 'l').slice(0, 1)}); return simpleCache.get(v); };
+const isB1 = (r) => r.tab === 'B1';
+// BakuTech pieces wear a busier version of their mold's design: a chrome spine, chrome lower plates and extra panel lines.
+const busyCache = new Map();
+const busyOf = (v) => { if (!busyCache.has(v)) busyCache.set(v, {
+c: [['m', 'M46,0 L54,0 L54,100 L46,100 Z'], ...v.c.map(([t, d]) => [t === 'b' ? 'm' : t, d])],
+s: [...v.s.map(([t, d], i) => (t === 'a' && i === 0 ? ['m', d] : [t, d])), ['l', 'M0,30 L16,36 M0,70 L16,64 M22,8 L30,20']]}); return busyCache.get(v); };
+const isBT = (r) => r.tab === 'BakuTech';
+const armorBody = (r, ids) => {
+const v = isB1(r) ? simpleOf(variantOf(r)) : isBT(r) ? busyOf(variantOf(r)) : variantOf(r), pre = ids.clip.replace(/clip$/, '');
+// Translucent pieces: a see-through, slightly lighter shell with plates and lines kept solid,
+// so they read as clear plastic rather than faded or missing.
+const body = (pl, glass) => {
+// On a near-black shell (Darkus) the panel lines are drawn light so they stay visible.
+const sh = /^#/.test(pl.b) ? d3.hsl(pl.b) : null, ink = pl.ink || (sh && sh.l < .16 ? '#8c82a8' : INK), sw = pl.heavy ? 3 : 2.2;
+const fo = glass ? ' fill-opacity=".82"' : '';
+const paint = (list) => list.map(([t, d]) => t === 'l'
+? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"/>`
+: `<path d="${d}" fill="${t === 'a' ? pl.a : t === 'm' ? `url(#${ids.rb}S)` : pl.p || pl.b}"${fo} stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>`).join('');
+const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
+const glassShell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${sh ? d3.color(pl.b).brighter(sh.l < .16 ? 1.4 : .45).formatHex() : pl.b}"/>`;
+// Treatment surface effects: camo blotches and a steel half sit under the plates; specks, glitter and brushing on top.
+const under = pl.fx === 'camo' ? '<ellipse cx="30" cy="30" rx="20" ry="12" fill="#5c7f37"/><ellipse cx="70" cy="66" rx="18" ry="13" fill="#141c0e"/><ellipse cx="34" cy="74" rx="14" ry="9" fill="#7a5a33"/><ellipse cx="74" cy="26" rx="12" ry="8" fill="#141c0e"/>'
+: pl.fx === 'core' ? `<path d="M50,2 A48,48 0 0 1 50,98 Z" fill="url(#${ids.rb}S)"/>` : '';
+let over = '';
+if (pl.fx === 'dots') for (let n = 0; n < 40; n++) over += `<circle cx="${(4 + (n * 37) % 92).toFixed(0)}" cy="${(4 + (n * 53) % 92).toFixed(0)}" r="${(1.1 + (n % 3) * .7).toFixed(1)}" fill="#111" opacity=".85"/>`;
+if (pl.fx === 'glitter') for (let n = 0; n < 34; n++) over += `<circle cx="${(4 + (n * 41) % 92).toFixed(0)}" cy="${(4 + (n * 29) % 92).toFixed(0)}" r="1" fill="#fff"/>`;
+if (pl.fx === 'brush') for (let y = 6; y < 96; y += 4) over += `<path d="M0,${y} L100,${y}" stroke="#fff" stroke-opacity=".16" stroke-width=".7"/>`;
+let b = (glass ? `<g opacity=".66">${glassShell}</g><circle cx="50" cy="50" r="48" fill="#fff" opacity=".1"/>` : shell)
++ under + `${paint(v.c)}${paint(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>` + over;
+if (pearl(r)) b += `<circle cx="50" cy="50" r="48" fill="#fff" opacity=".25"/>`;
+return b;
+};
+const sp = splitOf(r), hc = halfClear(r);
+let s = `<g clip-path="url(#${ids.clip})">`;
+if (sp || hc) {
+const whole = clear(r) && !hc;
+const top = body(palette(sp ? {...r, group: sp[0]} : r, ids.rb), whole || hc === 'top'), bot = body(palette(sp ? {...r, group: sp[1]} : r, ids.rb), whole || hc === 'bottom');
+s += `<g clip-path="url(#${pre}top)">${top}</g><g clip-path="url(#${pre}bot)">${bot}</g>`;
+s += `<path d="M2,50 L98,50" stroke="${INK}" stroke-width="2.6"/>`;
+} else s += body(palette(r, ids.rb), clear(r));
+s += `<circle cx="50" cy="50" r="48" fill="url(#${ids.shade})"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/>`;
+return s;
+};
+// The same armour, taken apart for the piece card's opening: the shell's two halves, the centre plates and the
+// two mirrored sets of side plates, each clipped to the ball's outline so they come apart along their own seams.
+window.bkArmorParts = (r, p) => {
+const v = isB1(r) ? simpleOf(variantOf(r)) : isBT(r) ? busyOf(variantOf(r)) : variantOf(r);
+const pl = palette(splitOf(r) ? {...r, group: splitOf(r)[0]} : r, p + 'rb'), glass = clear(r);
+const sh = /^#/.test(pl.b) ? d3.hsl(pl.b) : null, ink = pl.ink || (sh && sh.l < .16 ? '#8c82a8' : INK), sw = pl.heavy ? 3 : 2.2;
+const fo = glass ? ' fill-opacity=".82"' : '';
+const paint = (list) => list.map(([t, d]) => t === 'l'
+? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"/>`
+: `<path d="${d}" fill="${t === 'a' ? pl.a : t === 'm' ? `url(#${p}rbS)` : pl.p || pl.b}"${fo} stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>`).join('');
+const clip = (inner) => `<g clip-path="url(#${p}clip)">${inner}</g>`;
+const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
+const inside = d3.color(sh && sh.l > .08 ? pl.b : C[r.group] || '#5a6478').darker(1.6).formatHex();
+// Four quarters along the ball's two seams, each with its share of the shell and side plates; the centre plates come away whole.
+const Q = {tl: [0, 0], tr: [50, 0], bl: [0, 50], br: [50, 50]};
+const quarter = (k) => `<clipPath id="${p}q${k}"><rect x="${Q[k][0]}" y="${Q[k][1]}" width="50" height="50"/></clipPath>`;
+const body = shell + paint(v.s) + `<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>`;
+const q = (k) => `<g clip-path="url(#${p}q${k})">${clip(body + `<circle cx="50" cy="50" r="48" fill="url(#${p}shade)"/>`)}<circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/><path d="${k[0] === 't' ? 'M2,50 L98,50' : 'M2,50 L98,50'}" stroke="${INK}" stroke-width="2.4"/><path d="M50,2 L50,98" stroke="${INK}" stroke-width="2.4"/></g>`;
+return {
+defs: armorDefs(p) + rbDefs(p + 'rb') + Object.keys(Q).map(quarter).join(''), ink, inside,
+// A plain map of the design's seams (every panel line and plate edge in black on white) used to find its pieces.
+lines: (() => { const box = (d) => { const n = (d.match(/-?\d*\.?\d+/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1); return xs.length ? [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] : null; };
+// Only centre lines that are symmetric themselves, or have a mirror twin, count as seams, so the ball opens evenly.
+const symC = (list) => { const bs = list.map(([, d]) => box(d)), near = (a, b) => a && b && a.every((x, i) => Math.abs(x - b[i]) < 2.5);
+return list.filter((_, i) => { const b = bs[i]; if (!b) return false; const m = [100 - b[1], 100 - b[0], b[2], b[3]]; return near(b, m) || bs.some((o, j) => j !== i && near(o, m)); }); };
+const ln = (list) => list.map(([t, d]) => `<path d="${d}" fill="${t === 'l' ? 'none' : '#fff'}" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><rect x="-1" y="-1" width="102" height="102" fill="#000"/><circle cx="50" cy="50" r="47" fill="#fff"/>${ln(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${ln(v.s)}</g>${ln(symC(v.c))}${splitOf(r) ? '<path d="M2,50 L98,50" stroke="#000" stroke-width="2.6"/>' : ''}</svg>`; })(),
+tl: q('tl'), tr: q('tr'), bl: q('bl'), br: q('br'), center: clip(paint(v.c.filter(([t, d]) => {
+// Leave out lines and thin upright strips: with the quarters swung away they'd stick up like an antenna.
+if (t === 'l') return false;
+const n = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
+return !(xs.length && Math.max(...xs) - Math.min(...xs) <= 10 && Math.max(...ys) - Math.min(...ys) >= 12);
+})))
+};
+};
+const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"/></clipPath><clipPath id="${p}top"><rect x="0" y="0" width="100" height="50"/></clipPath><clipPath id="${p}bot"><rect x="0" y="50" width="100" height="50"/></clipPath><radialGradient id="${p}shade" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`;
+const uriCache = new Map();
+const ballBg = (r) => {
+const v = ALLV.indexOf(variantOf(r)), sp = splitOf(r), cl = clear(r), key = [v, kind(r), r.group, pearl(r), sp ? sp.join('/') : '', halfClear(r) || '', cl ? 'c' : '', isB1(r) ? 'b1' : isBT(r) ? 'bt' : '', eraOf(r), kind(r) === 'rainbow' ? 'o' + rbOrder(r) : ''].join('|');
+if (!uriCache.has(key)) {
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>${armorDefs('u')}${rbDefs('urb')}</defs><g>${armorBody(r, {clip: 'uclip', shade: 'ushade', rb: 'urb'})}</g></svg>`;
+uriCache.set(key, `center / 100% 100% no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
+return uriCache.get(key);
+};
+const defs = (p) => {
+const rg = (id, a, b, c) => `<radialGradient id="${p}${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+let s = Object.entries(C).map(([k, hex]) => { const c = d3.color(hex); return rg('a-' + k, c.brighter(1).formatHex(), hex, c.darker(1.6).formatHex()); }).join('');
+s += rg('gold', '#fff0b0', '#e0b43a', '#6e4c08') + rg('bronze', '#f5d0a8', '#b8743c', '#4a2810') + rg('steel', '#eef3fa', '#8fa3bd', '#2a3446');
+s += rbDefs(p + 'rainbow');
+s += armorDefs(p);
+s += `<filter id="${p}glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>`;
+return `<defs>${s}</defs>`;
+};
+const ball = (p, r, cx, cy, rad) => {
+if (rad < 3) return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${palette(r, p + 'rainbow').b}" stroke="${INK}" stroke-width=".5" opacity="${clear(r) ? .6 : 1}"/>`;
+return `<g transform="translate(${cx},${cy}) scale(${rad / 50}) translate(-50,-50)">${armorBody(r, {clip: p + 'clip', shade: p + 'shade', rb: p + 'rainbow'})}</g>`;
+};
+const SIXA = [...window.bkSchema.attributes];
+// Attribute icons: each attribute's own armoured ball (the same six designs as the champions).
+const attrBall = (g) => BASE7.includes(g) ? {group: g, variant: BASE7.indexOf(g)} : {group: g, bakugan: g};
+const attrIcon = (g, size) => { const i = document.createElement('i'); i.className = 'bk-aico'; i.style.setProperty('--c', C[g] || C.Other); i.style.background = ballBg(attrBall(g)); if (size) { i.style.width = i.style.height = size + 'px'; } i.setAttribute('aria-hidden', 'true'); return i; };
+window.bkAttrIcon = attrIcon;
+const attrUri = (g) => { const m = ballBg(attrBall(g)).match(/url\("(.*)"\)$/); return m ? m[1] : ''; };
+const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') || !['gold', 'metalgold', 'bronze', 'steel', 'bluecast', 'rainbow'].includes(k) ? (k.startsWith('a-') ? '' : 'tr') : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: k === 'bluecast' ? '#3b8cff' : k === 'metalgold' ? '#e8b93a' : C[r.group] || C.Other}; };
+window.bkBallArt = Object.freeze({C, BASE7, kind, clear, ballBg, defs, ball, attrBall, attrIcon, attrUri, cssBall});
+}

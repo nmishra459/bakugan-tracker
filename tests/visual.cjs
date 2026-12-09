@@ -49,6 +49,7 @@ async function capture(browser,url,kind){
  await page.evaluate(()=>scrollTo(0,0));
  await shot('collection');
  await shot('breakdown','#display-case');
+ await shot('showcase','#attribute-champions');
  await page.locator('#display-case .bk-ksw button:nth-child(2)').click();
  await shot('support-breakdown','#display-case','#display-case .bk-sbox .bk-fb');
  await shot('tiers','#tier-list','#tier-list .bk-chip');
@@ -69,6 +70,13 @@ async function capture(browser,url,kind){
  await page.evaluate(()=>scrollTo(0,0));
  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('#wish-gallery .bk-wsv.on img')].filter(i=>{const r=i.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;});return imgs.length>0&&imgs.every(i=>i.complete&&i.naturalWidth>0);});
  await shot('wishlist-'+sub);
+ if(sub==='cards'){
+  await page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first().click();
+  await page.waitForSelector('.bk-wv.open .bk-wv-stage img.on');
+  await shot('wishlist-card-viewer');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('.bk-wv.open'));
+ }
  }
  await page.locator('.bk-tab[data-tab=config]').click();
  await page.waitForSelector('.bk-ed-t tbody tr');
