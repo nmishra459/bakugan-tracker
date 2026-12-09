@@ -111,7 +111,11 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); window.__tierAnimations=[]; const original=Element.prototype.animate; Element.prototype.animate=function(...args){ if(this.closest('#tier-list')) window.__tierAnimations.push(this.className); return original.apply(this,args); }; });
       await toggle.click();
       await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
+      const moving = await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count();
+      assert.ok(moving <= 96, 'Animation work must remain bounded');
+      if (motion === 'reduce') assert.equal(moving,0);
       await page.waitForTimeout(350);
+      assert.equal(await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count(),0);
       const compact = await visibleIds();
       assert.equal(compact.length,total);
       assert.equal(new Set(compact).size,total);
@@ -130,7 +134,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.waitForTimeout(350);
       assert.deepEqual(await visibleIds(),full);
       const animations=await page.evaluate(()=>window.__tierAnimations);
-      assert.ok(animations.length<=2 && animations.every(c=>String(c).split(' ').includes('bk-tl')), 'Only the list itself may animate on toggle');
+      assert.equal(animations.length,0,'Do not allocate independent Web Animations per ball');
       await toggle.click();
       await page.waitForTimeout(350);
       await page.locator('#all-pieces .bk-pvsw [data-pv=table]').click();
