@@ -1,0 +1,135 @@
+// The desktop app serves the staged desktop-dist folder inside a webview, under the content security policy in
+// src-tauri/tauri.conf.json, with no network. This runs the same staged files in Chromium under that policy, with
+// every request outside the app refused and the one native command stubbed, and walks through the backup flows.
+// It does not replace a check in the real Windows webview; it catches missing assets, policy violations and broken
+// flows before an installer is built.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+let chromium = null;
+try { ({chromium} = require('playwright')); } catch (e) {}
+
+const ROOT = path.join(__dirname, '..');
+const DIST = path.join(ROOT, 'desktop-dist');
+const conf = JSON.parse(fs.readFileSync(path.join(ROOT, 'src-tauri/tauri.conf.json'), 'utf8'));
+const CSP = conf.app.security.csp;
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'};
+
+test('the staged desktop build lists every runtime asset and nothing else', () => {
+  execFileSync(process.execPath, [path.join(ROOT, 'tools/desktop-build.cjs')], {stdio: 'pipe'});
+  for (const p of ['index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'standalone/desktop.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
+    assert.ok(fs.existsSync(path.join(DIST, p)), p);
+  }
+  for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.match(html, /standalone\/desktop\.js/);
+  // Every local script and stylesheet the page names is in the build.
+  for (const [, ref] of html.matchAll(/(?:src|href)="([^"#?:]+)"/g)) assert.ok(fs.existsSync(path.join(DIST, ref)), 'missing ' + ref);
+  const photos = JSON.parse(fs.readFileSync(path.join(DIST, 'data/wishlist.json'), 'utf8')).values.slice(1).map((r) => r[5]).filter(Boolean);
+  const missing = photos.filter((u) => !fs.existsSync(path.join(DIST, 'data/photos', u.slice(7) + '.webp')));
+  assert.ok(missing.length <= 2, missing.length + ' Wishlist photos missing from the build');
+});
+
+test('desktop build in a webview-like browser', {skip: !chromium && !process.env.CI && 'Playwright is not installed'}, async (t) => {
+  if (!fs.existsSync(DIST)) execFileSync(process.execPath, [path.join(ROOT, 'tools/desktop-build.cjs')], {stdio: 'pipe'});
+  const server = await new Promise((res) => {
+    const s = http.createServer((req, rsp) => {
+      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+      const f = path.join(DIST, p);
+      if (!f.startsWith(DIST) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+      rsp.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'content-security-policy': CSP});
+      fs.createReadStream(f).pipe(rsp);
+    }).listen(0, '127.0.0.1', () => res(s));
+  });
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch();
+  t.after(async () => { await browser.close(); server.close(); });
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce', acceptDownloads: true});
+  // Offline: anything that is not the app itself fails, as it would on a computer with no connection.
+  const outside = [];
+  await ctx.route('**/*', (r) => { if (r.request().url().startsWith(origin)) return r.continue(); outside.push(r.request().url()); return r.abort(); });
+  // The one native command, stubbed to check what the page sends it.
+  await ctx.addInitScript(() => {
+    window.__snapshots = []; window.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(e.violatedDirective + ' ' + e.blockedURI));
+    window.__TAURI__ = {core: {invoke: async (cmd, args) => {
+      if (cmd !== 'save_collection_snapshot') throw Error('unknown command ' + cmd);
+      const s = JSON.parse(args.snapshot);
+      if (s.format !== 'bakugan-tracker' || s.version !== 2 || !s.datasets) throw Error('Invalid collection snapshot');
+      window.__snapshots.push(s); return 'C:\\Users\\me\\AppData\\Local\\com.nmishra.bakugan.collection\\backups\\collection-1.json';
+    }}};
+  });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const ready = () => page.waitForFunction(() => window.bkBackup && ['priced', 'b1', 'bakutech', 'support', 'wishlist'].every((n) => window.dash.data(n).status === 'ok'), null, {timeout: 30000});
+  await page.goto(origin + '/');
+  await ready();
+
+  await t.test('loads offline under the app policy with no errors', async () => {
+    assert.deepEqual(await page.evaluate(() => window.__violations), []);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(outside, []);
+    // Photos and procedural art draw from local files only.
+    await page.click('.bk-tab[data-tab=wishlist]');
+    await page.waitForFunction(() => [...document.querySelectorAll('#wish-gallery img')].some((i) => i.complete && i.naturalWidth > 0));
+    await page.click('.bk-tab[data-tab=collection]');
+  });
+
+  await t.test('saves a desktop snapshot from the Edit tab', async () => {
+    await page.click('.bk-tab[data-tab=config]');
+    const btn = page.locator('.bk-desktop-settings button');
+    await btn.click();
+    await page.waitForFunction(() => /^Saved: /.test(document.querySelector('[data-desktop-status]').textContent));
+    const s = await page.evaluate(() => window.__snapshots[0]);
+    assert.deepEqual(Object.keys(s.datasets).sort(), ['b1', 'bakutech', 'priced', 'support', 'wishlist']);
+    await page.click('.bk-tab[data-tab=collection]');
+  });
+
+  const dialog = page.locator('.bk-backup-dialog');
+  const openDialog = async () => { if (!(await dialog.isVisible())) await page.getByRole('button', {name: 'Collection backup'}).click(); };
+  const exportNow = () => page.evaluate(() => window.bkBackup.export());
+  const original = await exportNow();
+  const save = async (selector) => { await openDialog(); const [d] = await Promise.all([page.waitForEvent('download'), dialog.locator(selector).click()]); return fs.readFileSync(await d.path()); };
+
+  await t.test('JSON backup exports and restores through the dialog', async () => {
+    const json = await save('[data-export]');
+    const b = JSON.parse(json.toString('utf8'));
+    b.datasets.priced.values[1][5] = '$1';
+    await dialog.locator('input[type=file]').setInputFiles({name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(b))});
+    await dialog.locator('[data-restore]').waitFor({state: 'visible'});
+    // A restore reloads the window, as it does in the app.
+    await Promise.all([page.waitForEvent('load'), dialog.locator('[data-restore]').click()]);
+    await ready();
+    assert.equal(await page.evaluate(() => window.bkBackup.isRestored()), true);
+    assert.equal((await exportNow()).datasets.priced.values[1][5], '$1');
+  });
+
+  await t.test('ZIP backup carries photos, restores them locally and survives a reload', async () => {
+    const zip = await save('[data-export-zip]');
+    const read = await page.evaluate(async (z) => { const r = await window.bkBackup.readArchive(new Uint8Array(z)); return {photos: r.photos.size, missing: r.missing.length}; }, [...zip]);
+    assert.ok(read.photos >= original.photos.ids.length - 2, read.photos + ' photos packed');
+    await dialog.locator('input[type=file]').setInputFiles({name: 'backup.zip', mimeType: 'application/zip', buffer: zip});
+    await dialog.locator('[data-restore]').waitFor({state: 'visible'});
+    await Promise.all([page.waitForEvent('load'), dialog.locator('[data-restore]').click()]);
+    await ready();
+    assert.match(await page.evaluate(() => window.bkPhotoUrl('/_blob/' + window.bkBackup.export().photos.ids[0])), /^blob:/);
+    // Closing and reopening the app keeps the restored data and photos.
+    await page.reload(); await ready();
+    assert.match(await page.evaluate(() => window.bkPhotoUrl('/_blob/' + window.bkBackup.export().photos.ids[0])), /^blob:/);
+    assert.equal((await exportNow()).datasets.priced.values[1][5], '$1');
+  });
+
+  await t.test('returning to published data clears the local collection and photos', async () => {
+    await page.evaluate(() => window.bkBackup.reset());
+    assert.equal(await page.evaluate(() => window.bkBackup.isRestored()), false);
+    assert.deepEqual((await exportNow()).datasets, original.datasets);
+    assert.match(await page.evaluate(() => window.bkPhotoUrl('/_blob/' + window.bkBackup.export().photos.ids[0])), /^data\/photos\//);
+    assert.deepEqual(await page.evaluate(() => window.__violations), []);
+    assert.deepEqual(outside, []);
+    assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
+  });
+});

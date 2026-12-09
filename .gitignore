@@ -4,3 +4,5 @@ desktop-dist/
 src-tauri/target/
 src-tauri/gen/
 src-tauri/icons/
+performance-results/
+visual-results/
