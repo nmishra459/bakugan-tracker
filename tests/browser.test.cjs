@@ -104,7 +104,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const toggle = page.locator('#bk-tier-compact');
       await toggle.scrollIntoViewIfNeeded();
       await page.waitForSelector(selector);
-      const visibleIds = () => page.$eval(selector, es => es.filter(e=>e.getClientRects().length).map(e=>e.dataset.id));
+      const visibleIds = () => page.locator(selector).evaluateAll(es => es.filter(e=>e.getClientRects().length).map(e=>e.dataset.id));
       const full = await visibleIds();
       const total = await page.locator(selector).count();
       assert.ok(total >= full.length && full.length > 0);
@@ -160,6 +160,22 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.setViewportSize({width:390,height:844});
     await page.waitForFunction(()=>!document.querySelector('#tier-list').classList.contains('compact'));
     assert.equal(await page.locator('#bk-tier-compact').isVisible(),false);
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+  });
+
+  await t.test('favicon resolves and dense Support prices use non-overlapping strips', async () => {
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    const icon=await page.locator('link[rel=icon]').getAttribute('href');
+    const response=await page.request.get(new URL(icon,url).href);
+    assert.equal(response.status(),200);
+    assert.match(await response.text(),/<svg/);
+    await page.locator('#all-pieces [data-iside=support]').click();
+    const strips=page.locator('[data-draw=supSwarm] .bk-strips');
+    await strips.waitFor();
+    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[7]).replace(/[$,]/g,''))>0).length;
+    assert.equal(await strips.locator('.bk-sdisc').count(),expected);
+    assert.ok(await strips.evaluate(el=>{const bounds=el.getBoundingClientRect();return [...el.querySelectorAll('.bk-sdisc')].every(e=>{const r=e.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;});}));
     assert.deepEqual(errors,[]);
     await ctx.close();
   });
