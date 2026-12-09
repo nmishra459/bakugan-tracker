@@ -1029,7 +1029,7 @@ if (extra) { const sm = document.createElement('small'); sm.textContent = extra;
 const pr = document.createElement('span'); pr.className = 'pr'; pr.dataset.source = 'attrTop'; pr.dataset.field = 'value';
 pr.dataset.where = 'attribute=' + encodeURIComponent(a) + '&rank=' + r.rank; pr.textContent = money(r.value);
 const bar = document.createElement('div'); bar.className = 'bk-bar';
-const fill = document.createElement('i'); fill.dataset.w = (r.value / max * 100).toFixed(1) + '%'; fill.style.background = `linear-gradient(90deg,${C[a]}55,${C[a]})`; bar.append(fill);
+const fill = document.createElement('i'); fill.dataset.w = (r.value / max * 100).toFixed(1) + '%'; fill.style.background = C[a]; bar.append(fill);
 li.append(rk, nm, pr, document.createElement('span'), bar); if (r.id) li.addEventListener('click', (ev) => openCard(r, ev)); ol.append(li);
 });
 card.append(head, ol); return card;
