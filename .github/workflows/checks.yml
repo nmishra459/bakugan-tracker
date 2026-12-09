@@ -20,7 +20,7 @@ jobs:
       - name: Check out pinned visual reference
         uses: actions/checkout@v4
         with:
-          ref: 26e0cc5bbf6d068e7743887b8f9107b6f4390381
+          ref: 65af3507e5a268b448b46a48916e3c21b52ce72b # Approved backup, icon labels, Showcase and flat Wishlist UI
           path: .visual-reference
       - name: Compare visual states
         env:
