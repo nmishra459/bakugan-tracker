@@ -5,19 +5,20 @@ const sec = document.getElementById('all-pieces'); if (!sec) return;
 const btns = [...sec.querySelectorAll('.bk-pvsw button')], views = [...sec.querySelectorAll('.bk-pv')];
 const toggle = sec.querySelector('#bk-tier-compact'), tier = sec.querySelector('#tier-list');
 let compact = false; try { compact = localStorage.getItem('bk-tier-compact') === '1'; } catch (e) {}
+const phone = window.matchMedia('(max-width:600px)');
 let animations = [];
 const setCompact = (next, animate = false) => {
   if (!tier || !toggle) return;
   animations.forEach(a => a.cancel()); animations = [];
   const list = tier.querySelector('.bk-tl');
-  const motion = animate && list && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof list.animate === 'function';
+  const motion = animate && !phone.matches && list && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof list.animate === 'function';
   const visible = e => e.getClientRects().length > 0;
   const before = new Map();
   const oldHeight = motion ? list.getBoundingClientRect().height : 0;
   if (motion) list.querySelectorAll('.bk-chip .dot').forEach(e => { if (visible(e)) before.set(e, e.getBoundingClientRect()); });
   compact = next;
-  tier.classList.toggle('compact', compact);
-  toggle.setAttribute('aria-pressed', String(compact));
+  tier.classList.toggle('compact', compact && !phone.matches);
+  toggle.setAttribute('aria-pressed', String(compact && !phone.matches));
   toggle.title = compact ? 'Show full tier view' : 'Compact tier view';
   if (list) list.querySelectorAll('.bk-chip').forEach(e => { e.tabIndex = visible(e) ? 0 : -1; });
   if (motion) {
@@ -32,13 +33,14 @@ const setCompact = (next, animate = false) => {
         if (Math.abs(dx)+Math.abs(dy)>1 || Math.abs(scale-1)>.01) animations.push(e.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',transformOrigin:'top left'},{transform:'none',transformOrigin:'top left'}],{duration,easing}));
       } else animations.push(e.animate([{opacity:0},{opacity:1}],{duration:220,easing}));
     });
-    if (!compact) list.querySelectorAll('.bk-tlbadge,.bk-chip > span,.bk-chip > b').forEach(e => { if(visible(e)) animations.push(e.animate([{opacity:0},{opacity:1}],{duration:220,easing})); });
+    list.querySelectorAll(compact ? '.bk-compact-head' : '.bk-tlbadge,.bk-chip > span,.bk-chip > b').forEach(e => { if(visible(e)) animations.push(e.animate([{opacity:0},{opacity:1}],{duration:220,easing})); });
   }
 };
 if (toggle && tier) {
   setCompact(compact);
-  toggle.addEventListener('click', () => { setCompact(!compact, true); try { localStorage.setItem('bk-tier-compact', compact ? '1' : '0'); } catch(e) {} });
+  toggle.addEventListener('click', () => { if (phone.matches) return; setCompact(!compact, true); try { localStorage.setItem('bk-tier-compact', compact ? '1' : '0'); } catch(e) {} });
   window.addEventListener('resize', () => { animations.forEach(a=>a.cancel()); animations=[]; });
+  phone.addEventListener('change', () => setCompact(compact));
 }
 const show = (v, quiet) => { 
 if (toggle) toggle.hidden = v !== 'tiers';
