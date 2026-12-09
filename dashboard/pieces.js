@@ -6,124 +6,96 @@ const btns = [...sec.querySelectorAll('.bk-pvsw button')], views = [...sec.query
 const toggle = sec.querySelector('#bk-tier-compact'), tier = sec.querySelector('#tier-list');
 let compact = false; try { compact = localStorage.getItem('bk-tier-compact') === '1'; } catch (e) {}
 const phone = window.matchMedia('(max-width:600px)');
-// Rasterize each distinct ball once, outside the click path. The transition paints
-// one viewport-sized overlay from cached bitmaps; live DOM receives no per-frame writes.
-const art = new Map(), DURATION = 450, MAX_TRACKS = 240;
-let animation = null, warmTimer = 0;
-const uri = dot => (dot.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)||[])[1];
-const warm = () => {
-  if (!tier || phone.matches) return;
-  for (const dot of tier.querySelectorAll('.bk-chip .dot')) {
-    const key=uri(dot); if(!key || art.has(key))continue;
-    const entry={bitmap:null}; art.set(key,entry);
-    const img=new Image();
-    img.onload=()=>{
-      try {
-        const c=document.createElement('canvas'); c.width=c.height=64;
-        const ctx=c.getContext('2d'); if(!ctx)return;
-        ctx.drawImage(img,0,0,64,64);entry.bitmap=c;
-      }catch(e){art.delete(key);}
-    };
-    img.onerror=()=>art.delete(key);img.src=key;
-  }
+// The balls move by FLIP: measure where each visible ball is, switch layouts, measure again, then let every
+// ball glide from its old spot to its new one with a CSS transform transition. Transforms run on the
+// compositor, so the motion stays smooth while the page settles, and scrolling mid-move is fine.
+// Off-screen balls are not measured or moved.
+const DURATION = 500, MAX_TRACKS = 400;
+let flip = null;
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+const finish = (reason = 'cancelled') => {
+  if (!flip) return;
+  const f = flip; flip = null;
+  clearTimeout(f.timer); cancelAnimationFrame(f.frame);
+  f.list.classList.remove('bk-flip', 'bk-flip-run');
+  for (const d of f.moved) { d.style.transform = ''; d.style.opacity = ''; }
+  f.ghosts.remove();
+  const gaps = f.gaps.slice().sort((a, b) => a - b);
+  window.bkTierMotionStats = {mode: 'compositor', duration: DURATION, setupMs: +f.setup.toFixed(1), tracks: f.moved.length, exits: f.exits,
+    frames: gaps.length, p95FrameMs: gaps.length ? +gaps[Math.ceil(gaps.length * .95) - 1].toFixed(1) : null, maxFrameMs: gaps.length ? +gaps.at(-1).toFixed(1) : null,
+    framesOver25ms: gaps.filter((x) => x > 25).length, reason};
 };
-const queueWarm=()=>{clearTimeout(warmTimer);warmTimer=setTimeout(warm,120);};
-const cancelAnimation = (reason='cancelled') => {
-  if (!animation) return;
-  const st=animation;animation=null;
-  cancelAnimationFrame(st.frame);
-  st.canvas.remove();st.list.classList.remove('bk-motion-active');
-  for(const dot of st.hidden)dot.classList.remove('bk-motion-hidden');
-  const gaps=st.gaps.slice().sort((a,b)=>a-b);
-  window.bkTierMotionStats={duration:DURATION,setupMs:st.setup,tracks:st.tracks.length,frames:gaps.length,
-    p95FrameMs:gaps.length?gaps[Math.ceil(gaps.length*.95)-1]:null,maxFrameMs:gaps.at(-1)??null,
-    framesOver25ms:gaps.filter(x=>x>25).length,reason};
+// Rows first, so whole off-screen rows are skipped before any ball is read.
+const snapshot = (list) => {
+  const out = new Map(), vh = innerHeight, vw = innerWidth;
+  for (const row of list.querySelectorAll('.bk-tlrow')) {
+    const rr = row.getBoundingClientRect();
+    if (rr.bottom < -60 || rr.top > vh + 60) continue;
+    for (const dot of row.querySelectorAll('.bk-chip .dot')) {
+      const r = dot.getBoundingClientRect();
+      if (r.width && r.bottom >= -60 && r.top <= vh + 60 && r.right >= 0 && r.left <= vw) out.set(dot, r);
+      if (out.size >= MAX_TRACKS) return out;
+    }
+  }
+  return out;
 };
 const setCompact = (next, animate = false) => {
   if (!tier || !toggle) return;
-  cancelAnimation();
-  const started=performance.now(),list=tier.querySelector('.bk-tl');
-  const active=next&&!phone.matches;
-  const motion=animate&&list&&!phone.matches&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const before=new Map(),after=new Map();
-  const vw=innerWidth,vh=innerHeight;
-  const snapshot=out=>{
-    // Skip whole offscreen rows before reading individual icons.
-    for(const row of list.querySelectorAll('.bk-tlrow')){
-      const rr=row.getBoundingClientRect();
-      if(rr.bottom<-80||rr.top>vh+80)continue;
-      for(const dot of row.querySelectorAll('.bk-chip .dot')){
-        const r=dot.getBoundingClientRect();
-        if(r.width&&r.height&&r.bottom>=-80&&r.top<=vh+80&&r.right>=0&&r.left<=vw){
-          const bitmap=art.get(uri(dot))?.bitmap;
-          if(bitmap)out.set(dot,{x:r.left,y:r.top,w:r.width,h:r.height,bitmap,alpha:dot.classList.contains('clear')?.6:1});
-        }
-      }
-    }
-  };
-  if(motion)snapshot(before);
-  compact=next;
-  tier.classList.toggle('compact',active);
-  toggle.setAttribute('aria-pressed',String(active));
-  toggle.title=active?'Show full tier view':'Compact tier view';
-  if(!list)return;
+  finish();
+  const started = performance.now(), list = tier.querySelector('.bk-tl');
+  const active = next && !phone.matches;
+  const motion = animate && list && !phone.matches && !reduced.matches;
+  const before = motion ? snapshot(list) : null;
+  compact = next;
+  tier.classList.toggle('compact', active);
+  toggle.setAttribute('aria-pressed', String(active));
+  toggle.title = active ? 'Show full tier view' : 'Compact tier view';
+  if (!list) return;
   list.classList.remove('bk-pop');
-  if(!motion)return;
-  snapshot(after);queueWarm();
-  const tracks=[];
-  for(const [dot,to] of after){
-    const from=before.get(dot);
-    if(from)tracks.push({dot,from,to,a:1,b:1});
+  if (!motion || !before.size) return;
+  const after = snapshot(list);
+  // Balls that leave the layout (extra chips folding away) fade out where they were, as stand-ins.
+  const ghosts = document.createElement('div'); ghosts.className = 'bk-flip-ghosts'; ghosts.setAttribute('aria-hidden', 'true');
+  let exits = 0;
+  for (const [dot, r] of before) {
+    if (after.has(dot) || exits >= 60) continue;
+    const g = document.createElement('i');
+    g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background-image:${dot.style.backgroundImage}`;
+    ghosts.append(g); exits++;
   }
-  for(const [dot,from] of before)if(!after.has(dot))tracks.push({dot:null,from,to:{...from,w:from.w*.85,h:from.h*.85},a:1,b:0});
-  for(const [dot,to] of after)if(!before.has(dot))tracks.push({dot,from:{...to,w:to.w*.85,h:to.h*.85},to,a:0,b:1});
-  tracks.length=Math.min(MAX_TRACKS,tracks.length);
-  if(!tracks.length)return;
-  const canvas=document.createElement('canvas'),dpr=Math.min(devicePixelRatio||1,2);
-  canvas.className='bk-tier-motion-canvas';canvas.setAttribute('aria-hidden','true');
-  canvas.width=Math.ceil(vw*dpr);canvas.height=Math.ceil(vh*dpr);
-  const ctx=canvas.getContext('2d');if(!ctx)return;
-  ctx.scale(dpr,dpr);
-  const hidden=tracks.filter(t=>t.dot).map(t=>t.dot);
-  document.body.append(canvas);
-  for(const dot of hidden)dot.classList.add('bk-motion-hidden');
-  list.classList.add('bk-motion-active');
-  const st={canvas,list,tracks,hidden,frame:0,gaps:[],setup:performance.now()-started};
-  animation=st;
-  // Start timing on the first rendered frame, not during layout/bitmap preparation.
-  let start=null,last=null;
-  const draw=p=>{
-    const ease=p*p*(3-2*p);
-    ctx.clearRect(0,0,vw,vh);
-    for(const t of tracks){
-      const f=t.from,g=t.to;
-      ctx.globalAlpha=(t.a+(t.b-t.a)*ease)*f.alpha;
-      ctx.drawImage(f.bitmap,f.x+(g.x-f.x)*ease,f.y+(g.y-f.y)*ease,f.w+(g.w-f.w)*ease,f.h+(g.h-f.h)*ease);
-    }
-    ctx.globalAlpha=1;
-  };
-  const tick=now=>{
-    if(animation!==st)return;
-    if(start===null)start=now;
-    if(last!==null)st.gaps.push(now-last);last=now;
-    const p=Math.min(1,(now-start)/DURATION);draw(p);
-    if(p<1)st.frame=requestAnimationFrame(tick);else cancelAnimation('completed');
-  };
-  draw(0);st.frame=requestAnimationFrame(tick);
+  // Start: every ball drawn back where it was, before any transition is allowed. Only the balls' own
+  // inline transforms change here, so the forced style pass stays small.
+  const moved = [];
+  for (const [dot, to] of after) {
+    const from = before.get(dot);
+    if (from) dot.style.transform = `translate(${(from.left - to.left).toFixed(1)}px,${(from.top - to.top).toFixed(1)}px) scale(${(from.width / to.width).toFixed(3)})`;
+    else { dot.style.transform = 'scale(.6)'; dot.style.opacity = '0'; }
+    moved.push(dot);
+  }
+  if (exits) document.body.append(ghosts);
+  void list.offsetWidth;
+  // Go: one class turns the transition on and every ball heads for its new spot together.
+  list.classList.add('bk-flip', 'bk-flip-run');
+  for (const dot of moved) { dot.style.transform = ''; dot.style.opacity = ''; }
+  if (exits) requestAnimationFrame(() => ghosts.classList.add('go'));
+  const st = {list, moved, ghosts, exits, gaps: [], frame: 0, setup: performance.now() - started, timer: 0};
+  flip = st;
+  // Main-thread frame gaps are recorded only to report how free the page stays while the balls move.
+  let last = null;
+  const tick = (now) => { if (flip !== st) return; if (last !== null) st.gaps.push(now - last); last = now; st.frame = requestAnimationFrame(tick); };
+  st.frame = requestAnimationFrame(tick);
+  st.timer = setTimeout(() => finish('completed'), DURATION + 80);
 };
 if (toggle && tier) {
   setCompact(compact);
-  new MutationObserver(queueWarm).observe(tier,{childList:true,subtree:true});
-  queueWarm();
   toggle.addEventListener('click', () => { if (phone.matches) return; setCompact(!compact, true); try { localStorage.setItem('bk-tier-compact', compact ? '1' : '0'); } catch(e) {} });
-  window.addEventListener('resize', ()=>{cancelAnimation('resize');queueWarm();});
-  window.addEventListener('scroll', ()=>cancelAnimation('scroll'), {passive:true});
-  sec.addEventListener('input', cancelAnimation);
-  sec.addEventListener('click', e => { if(e.target.closest('[data-iside],.bk-af,.bk-more')) cancelAnimation(); });
+  window.addEventListener('resize', () => finish('resize'));
+  sec.addEventListener('input', () => finish('filter'));
+  sec.addEventListener('click', e => { if (e.target.closest('[data-iside],.bk-af,.bk-more')) finish('filter'); });
   phone.addEventListener('change', () => setCompact(compact));
 }
 const show = (v, quiet) => {
-cancelAnimation(); 
+finish('view');
 if (toggle) toggle.hidden = v !== 'tiers';
 btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pv === v)));
 views.forEach((x) => { x.hidden = x.dataset.pv !== v; });

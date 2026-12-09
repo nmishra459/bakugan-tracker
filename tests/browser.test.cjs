@@ -112,16 +112,21 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       if(motion==='no-preference')await page.waitForTimeout(500);
       await toggle.click();
       await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
-      const moving = await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count();
-      assert.ok(moving <= 96, 'Animation work must remain bounded');
-      if (motion === 'reduce') assert.equal(moving,0);
+      // Balls move by compositor transforms (FLIP); only on-screen balls are measured and moved.
+      const movingDots = () => page.locator('#tier-list .bk-chip .dot').evaluateAll(es => es.filter(e => e.style.transform || getComputedStyle(e).transform !== 'none').length);
+      const moving = await movingDots();
+      const running = await page.locator('#tier-list .bk-flip-run').count();
+      assert.ok(moving <= 400, 'Animation work must remain bounded');
+      if (motion === 'reduce') assert.equal(running,0);
       await page.waitForTimeout(600);
-      assert.equal(await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count(),0);
-      assert.equal(await page.locator('.bk-tier-motion-canvas,.bk-motion-hidden').count(),0);
+      assert.equal(await movingDots(),0);
+      assert.equal(await page.locator('#tier-list .bk-flip,.bk-flip-ghosts').count(),0);
       if(motion==='no-preference'){
         const stats=await page.evaluate(()=>window.bkTierMotionStats);
-        assert.ok(stats && stats.tracks>0 && stats.tracks<=240,'Canvas transition must actually run');
-        assert.equal(stats.duration,450);
+        assert.ok(stats && stats.tracks>0 && stats.tracks<=400,'The transition must actually move balls');
+        assert.equal(stats.mode,'compositor');
+        assert.equal(stats.duration,500);
+        assert.equal(stats.reason,'completed');
         console.log('Compact motion:',JSON.stringify(stats));
       }
       const compact = await visibleIds();
