@@ -142,3 +142,7 @@ The sheet also has a **Seasons** tab mapping each mold to the season it debuted 
 Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
 
 Universal search (`/` or Ctrl/Cmd+K) indexes owned Bakugan, Support and Wishlist entries including cards. Search names, attributes, finishes, seasons, notes, IDs and Wishlist categories; results open the existing piece or photo viewer. Unnamed photos are indexed by their recorded category and ID, not inferred from their image.
+
+### Performance measurements
+
+Run `node tests/performance.cjs` after installing Playwright and Chromium. The benchmark measures startup, warm compact-tier filter changes, full-transition frame gaps, artwork cache usage, and search query time. Reports are uploaded by CI as `performance-results/report.json`. It checks that all matching pieces remain rendered and reuse their nodes; timings are informational until repeated runs establish a reliable baseline. No fixed animation count or FPS-driven visual degradation is used.
