@@ -1,8 +1,8 @@
 # Dashboard improvements: engineering handoff
 
-> **Historical.** This records the `dashboard-improvements` work and the owner's inventory corrections. The current
-> state, including what superseded the open items below (backup, model, tests, compact tiers, planner), is in
-> `HANDOFF-COMPACT-VIEW.md`. Where the two disagree, that document wins.
+> **Historical.** This records the `dashboard-improvements` work of 8 December 2026 and the owner's inventory
+> corrections. The Vercel staging project, open tasks and branch names below are out of date. The current state is in
+> `HANDOFF-COMPACT-VIEW.md`; where the two disagree, that document wins.
 
 ## Scope and release status
 

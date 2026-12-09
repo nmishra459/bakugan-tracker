@@ -4,6 +4,7 @@ A dashboard for my Bakugan collection. There are two ways to run it:
 
 - **Static site (this repo on its own).** `index.html` at the top of the repo runs the page from a snapshot of the sheet committed in `data/`. No accounts, connectors or network calls are needed.
 - **Live dashboard.** `dashboard/` is the same page as it runs inside a dashboard runtime, reading straight from my Bakugan Inventory Google Sheet, with editing in place.
+- **Windows app.** The static site packaged as a desktop app that works offline. See `DESKTOP.md`.
 
 ## Running the static site
 
@@ -20,12 +21,12 @@ The static copy shows the Collection, Wishlist and Edit pages: the piece cards, 
 
 ### Backup and restore (static site)
 
-**Backup** in the top bar offers two exports:
+**Backup** in the top bar opens three tiles: **JSON**, **ZIP + photos** and **Import**.
 
 - **JSON**: the four collection datasets, the Wishlist (including Cards) and dashboard preferences. Photos are listed by ID and still come from the published `data/photos/`.
 - **ZIP with photos**: the same `backup.json`, a `photos.json` manifest and every Wishlist photo this browser can read. Identical photos are stored once (by SHA-256). Restoring a ZIP keeps its photos in this browser (IndexedDB), so they show even if the published copies change or go away.
 
-Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist.
+Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist, and backups made before the Support tab lost its Diecast column are converted on restore (a ticked box becomes "Diecast" in the piece's notes).
 
 A restore affects this browser only, never the published site or the sheet, and it persists across reloads, so it can hide later published updates. **Return to published data** in the same dialog drops the local collection and photos and keeps preferences.
 
@@ -34,10 +35,10 @@ A restore affects this browser only, never the published site or the sheet, and 
 Download each tab of the sheet as CSV (File > Download > Comma-separated values) and run:
 
 ```
-python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
+python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 ```
 
-This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/support.json`. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit them and the site updates.
+This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json`, `data/support.json` and `data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit them and the site updates.
 
 Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
 
@@ -56,7 +57,7 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
   - a sortable table; tapping a row opens its card
 - **Export**: the CSV button downloads the inventory as shown, with a total row. The camera button on each section, and "Save as image" on each piece card, saves what's on screen as a PNG
 - **Piece cards**: tap any ball, chip or row to open a trading card with value, rank, tier, copies owned, which attribute versions of that mold you have, and an eBay sold-listings price check
-- **Find** (`/`): jump to any piece by name
+- **Search** (`/` or Ctrl/Cmd+K): one search across Bakugan, Support, the Wishlist and Cards, by name, attribute, finish, season, notes or ID; a result opens its card or photo
 - **Open the ball**: on a piece card, drag the ball to spin it, or click it to open it: it snaps upright and splits along its own panel lines, each piece swinging out with a mirrored twin on the other side. Click again to fold it back
 
 ### Edit
@@ -71,7 +72,7 @@ On the hosted dashboard, **Got it** marks the Wishlist row and adds the piece to
 
 - Light and dark themes, remembered per browser
 - Works on phones: compact top bar, one strip per price band
-- On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). The balls glide to their new places; reduced motion switches instantly. The choice is remembered and set aside on phones.
+- On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). Every ball on screen glides to its new place; balls the full view folds away fly into their tier's "Show all" button, and come back out of it. Filtering in compact view moves the balls the same way. Reduced motion switches instantly. The choice is remembered and set aside on phones.
 
 Brawl mode and Bakugan of the day are built but hidden for now (`hidden` on `#brawl` and `#spotlight` in `index.html`).
 
@@ -118,18 +119,22 @@ dashboard/
   reveal.js         sections fade in as they scroll into view
   config.js         the Edit tab
   wishdata.js       Wishlist loaders and photo sizes
-  wish.js           the Wishlist: subpages, viewer, planner, drag to reorder, Got it
+  wish.js           the Wishlist: subpages, viewer, drag to reorder, Got it
+  search.js         universal search
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
   snap.js           the save-as-image buttons
   meta.json         dashboard title
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
 index.html          the static site: loads d3, the runtime stand-in and the page above
-standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups), archive.js
-                    (the ZIP format), backup.js (the Backup dialog) and page chrome
+standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups, migrations),
+                    archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
+                    IndexedDB), desktop.js (the desktop app's snapshot button) and page chrome
+src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
 tools/              update_data.py: rebuild data/ from CSV exports
-tests/              node --test tests/*.test.cjs (the browser tests need Playwright and Chromium)
+tests/              node --test tests/*.test.cjs (the browser tests need Playwright and Chromium);
+                    visual.cjs compares screenshots with a pinned reference, performance.cjs measures timings
 vendor/             d3 7.9.0 (ISC license)
 ```
 
@@ -142,6 +147,10 @@ The sheet also has a **Seasons** tab mapping each mold to the season it debuted 
 Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
 
 Universal search (`/` or Ctrl/Cmd+K) indexes owned Bakugan, Support and Wishlist entries including cards. Search names, attributes, finishes, seasons, notes, IDs and Wishlist categories; results open the existing piece or photo viewer. Unnamed photos are indexed by their recorded category and ID, not inferred from their image.
+
+### Tests and CI
+
+Every push runs **Collection checks**: the unit and browser tests, `update_data.py --check`, the performance benchmark, and a screenshot comparison of every page, theme and width against a reviewed commit pinned in `.github/workflows/checks.yml`. Small paint differences pass; anything above 2.5% of a screen fails, and the reference, actual and difference images are uploaded. Move the pinned commit only after reviewing an intentional change. Pushes to `main` also build the Windows installer.
 
 ### Performance measurements
 
