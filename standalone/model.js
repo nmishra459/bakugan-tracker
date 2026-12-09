@@ -86,6 +86,6 @@ const set=(id,snapshot,data)=>{snapshots[id]=validate(id,snapshot);Object.assign
 const fail=(id,error)=>Object.assign(state(id),{status:'error',data:null,error:String(error)});
 return {state,set,fail,snapshots:()=>clone(snapshots),get:(id)=>state(id)};
 }
-const api={names,allNames,validate,validateBackup,migrate,photoIds,diff,createStore};
+const api={names,allNames,supportTypes:Object.freeze([...types]),validate,validateBackup,migrate,photoIds,diff,createStore};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.bkModel=api;
 })(typeof window==='object'?window:globalThis);
