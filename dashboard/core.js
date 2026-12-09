@@ -83,7 +83,7 @@ ERA_PAIRS.MS = Object.fromEntries(Object.entries(ERA_PAIRS.GI).map(([g, p]) => [
 const eraOf = (r) => (r.season === 'Gundalian Invaders' ? 'GI' : r.season === 'Mechtanium Surge' ? 'MS' : 'BB');
 // Rainbow pieces: the shell around the middle is split into six sections, one per attribute colour, with silver
 // plates. The centre is red on rainbow #1 and blue on #2, and the sections run in a different order on each.
-const RB_ORDERS = [['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'], ['Aquos', 'Ventus', 'Subterra', 'Pyrus', 'Haos', 'Darkus']];
+const RB_ORDERS = [[...window.bkSchema.attributes], ['Aquos', 'Ventus', 'Subterra', 'Pyrus', 'Haos', 'Darkus']];
 const RB_CORE = ['#c42a1c', '#2563c4'];
 const wedges = (cols) => cols.map((c, i) => { const a0 = (-90 + i * 60) * Math.PI / 180, a1 = (-30 + i * 60) * Math.PI / 180;
 return `<path d="M50,50 L${(50 + 48 * Math.cos(a0)).toFixed(2)},${(50 + 48 * Math.sin(a0)).toFixed(2)} A48,48 0 0 1 ${(50 + 48 * Math.cos(a1)).toFixed(2)},${(50 + 48 * Math.sin(a1)).toFixed(2)} Z" fill="${c}" stroke="#1b100b" stroke-width="1.6"/>`; }).join('');
@@ -137,7 +137,7 @@ if (k === 'rainbow') { const o = rbOrder(r); return {b: RB_CORE[o], a: '#c3ccd8'
 return {...base, p: base.p || (g === 'Attribute-less' ? '#7d8695' : base.a)};
 };
 const INK = '#1b100b';
-const SIX6 = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const SIX6 = [...window.bkSchema.attributes];
 // A split piece ("Haos / Darkus") is drawn top half in the first attribute, bottom half in the second.
 const splitOf = (r) => { const ps = String(r.attribute || '').split('/').map((x) => x.trim()); return ps.length === 2 && ps.every((x) => SIX6.includes(x)) ? ps : null; };
 // A piece noted "bottom half translucent" (or top) gets that half see-through.
@@ -246,7 +246,7 @@ const ball = (p, r, cx, cy, rad) => {
 if (rad < 3) return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${palette(r, p + 'rainbow').b}" stroke="${INK}" stroke-width=".5" opacity="${clear(r) ? .6 : 1}"/>`;
 return `<g transform="translate(${cx},${cy}) scale(${rad / 50}) translate(-50,-50)">${armorBody(r, {clip: p + 'clip', shade: p + 'shade', rb: p + 'rainbow'})}</g>`;
 };
-const SIXA = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const SIXA = [...window.bkSchema.attributes];
 // Attribute icons: each attribute's own armoured ball (the same six designs as the champions).
 const attrBall = (g) => BASE7.includes(g) ? {group: g, variant: BASE7.indexOf(g)} : {group: g, bakugan: g};
 const attrIcon = (g, size) => { const i = document.createElement('i'); i.className = 'bk-aico'; i.style.setProperty('--c', C[g] || C.Other); i.style.background = ballBg(attrBall(g)); if (size) { i.style.width = i.style.height = size + 'px'; } i.setAttribute('aria-hidden', 'true'); return i; };
@@ -262,7 +262,7 @@ if (t) t.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'});
 });
 
 // One filter bar (search, attribute, season, and B1/B2, 32/36 or Arc 1/Arc 2 within a season), used by All Pieces and the Tier List.
-const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const SIX = [...window.bkSchema.attributes];
 let tierF = null; // the Prices filter bar, shared by the price chart and the tier list
 const filterBar = (root, rerun) => {
 const f = {attrs: new Set(), seasons: new Set(), size: '', sizes: {}};
@@ -873,7 +873,7 @@ unmount: () => {}
 });
 
 // Seasons live inside Value by Attribute: chips pick a season; bars are split by season.
-const SEAS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech', ''];
+const SEAS = [...window.bkSchema.seasons, ''];
 // Sizes and arcs inside a season (see bkSub): their own sides of the season's cluster, and lines under its row.
 const subOf = (code) => ({label: window.bkSubName[code], code, test: (r) => window.bkSub(r) === code});
 const SUBS = {'Battle Brawlers': [subOf('B1'), subOf('B2')], 'Mechtanium Surge': [subOf('A1'), subOf('A2')], BakuTech: [subOf('32'), subOf('36')]};
@@ -1270,13 +1270,13 @@ if (motion && !st.p) el.classList.add('bk-pop'); else el.classList.remove('bk-po
 st.p = true;
 // Most valuable attribute first (by the attribute's total value).
 const totOf = (a) => (ba.data.find((r) => r.attribute === a) || {}).value || 0;
-const attrs = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => d.data.some((r) => r.attribute === a)).sort((x, y) => totOf(y) - totOf(x));
+const attrs = [...window.bkSchema.attributes].filter((a) => d.data.some((r) => r.attribute === a)).sort((x, y) => totOf(y) - totOf(x));
 el.replaceChildren(...attrs.map((a, ai) => {
 const rows = d.data.filter((r) => r.attribute === a), tot = ba.data.find((r) => r.attribute === a);
 const card = document.createElement('article'); card.className = 'bk-champ'; card.style.setProperty('--c', C[a]); card.style.setProperty('--d', (ai * 90) + 'ms');
 const head = document.createElement('header');
 const orb = document.createElement('div'); orb.className = 'orb'; orb.style.setProperty('--fd', (-ai * .5) + 's');
-const champ = {finish: rows[0].finish, notes: rows[0].notes, group: a, bakugan: rows[0].bakugan, variant: ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].indexOf(a)};
+const champ = {finish: rows[0].finish, notes: rows[0].notes, group: a, bakugan: rows[0].bakugan, variant: [...window.bkSchema.attributes].indexOf(a)};
 // A one-off solid-gold piece is shown in its attribute's normal colours here.
 if (kind(champ) === 'metalgold') champ.finish = '';
 const b = cssBall(champ);

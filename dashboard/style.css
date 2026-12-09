@@ -1392,3 +1392,19 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 @media(prefers-reduced-motion:reduce){#tier-list.compact .bk-chip{transition:none}}
 
 .bk.light #tier-list.compact .bk-compact-head b{color:#171717}
+
+/* Compact switch: balls glide on the compositor (FLIP). Rows stop clipping while balls cross them. */
+#tier-list .bk-chip .dot{transform-origin:0 0}
+#tier-list .bk-flip .bk-tlrow{overflow:visible}
+#tier-list .bk-flip .bk-chip{transition:none;transform:none}
+#tier-list .bk-flip-run .bk-chip .dot{transition:transform .5s cubic-bezier(.22,.61,.36,1),opacity .35s ease}
+/* Names and prices wait for their balls to land; aggregate headers fade in with the move. */
+#tier-list .bk-flip .bk-chip>span,#tier-list .bk-flip .bk-chip>b{visibility:hidden}
+#tier-list .bk-flip .bk-compact-head,#tier-list .bk-flip .bk-tlbadge,#tier-list .bk-flip .bk-more{animation:bkTierLabels .5s ease both}
+.bk-flip-ghosts{position:fixed;inset:0;pointer-events:none;z-index:45}
+.bk-flip-ghosts i{position:fixed;border-radius:50%;background-size:cover;transition:opacity .3s ease,transform .3s ease}
+.bk-flip-ghosts.go i{opacity:0;transform:scale(.8)}
+@keyframes bkTierLabels{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#tier-list .bk-flip *{animation:none!important}}
+
+#wish-gallery .bk-wtile[hidden]{display:none}

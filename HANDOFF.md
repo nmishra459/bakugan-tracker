@@ -1,5 +1,9 @@
 # Dashboard improvements: engineering handoff
 
+> **Historical.** This records the `dashboard-improvements` work and the owner's inventory corrections. The current
+> state, including what superseded the open items below (backup, model, tests, compact tiers, planner), is in
+> `HANDOFF-COMPACT-VIEW.md`. Where the two disagree, that document wins.
+
 ## Scope and release status
 
 Work is on `dashboard-improvements`. Keep `main` and the published GitHub Pages collection unchanged until the owner approves the preview. Do not change collection records as part of the engineering work; the separately documented inventory reconciliation requires owner approval before updating snapshots.
@@ -83,9 +87,9 @@ The owner approved the rendered design on staging; independent browser regressio
 
 The version 1 backup format contains `format: "bakugan-tracker"`, `version: 1`, all four raw datasets, and dashboard settings. Export is intended to preserve source data rather than only derived chart totals. Restore validates every dataset before applying, displays per-dataset added/removed/changed counts and requires an explicit restore action. Restored snapshots persist locally under `bk-collection-restore-v1`; settings are stored under existing `bk-*` keys. Restoration reloads the page so stored preferences can be applied.
 
-This implementation is for the standalone site and browser-local data only. It does not restore Google Sheet rows, uploaded images, or deferred Wishlist/Card datasets. Do not describe it as a full account backup.
+This implementation is for the standalone site and browser-local data only. It never restores Google Sheet rows. (Superseded: version 2 backups now include the Wishlist and Cards, and a ZIP format carries the photos; see `HANDOFF-COMPACT-VIEW.md`.)
 
-Review the restore path for storage quota failures, reserved keys, malformed settings, repeated restore, and stale locally restored snapshots masking newer published inventory. Provide a deliberate way to return to published snapshots if needed, using the existing backup dialog rather than adding another prominent dashboard control. Check that errors surface appropriately and that validation failures never partially replace data. The CSV importer validates before writes but does not provide a multi-file filesystem transaction if an I/O failure occurs during the final replacement phase.
+Review the restore path for storage quota failures, reserved keys, malformed settings, repeated restore, and stale locally restored snapshots masking newer published inventory. Provide a deliberate way to return to published snapshots if needed, using the existing backup dialog rather than adding another prominent dashboard control. Check that errors surface appropriately and that validation failures never partially replace data. (Resolved: the CSV importer now stages every file and puts back any it already swapped if a later write fails.)
 
 ## Remaining engineering work (priority order)
 

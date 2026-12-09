@@ -20,9 +20,14 @@ The static copy shows the Collection, Wishlist and Edit pages: the piece cards, 
 
 ### Backup and restore (static site)
 
-Use **Backup** in the top bar to export the four collection datasets, Wishlist (including Cards), and dashboard preferences. Version 2 JSON backups contain the Wishlist photo ID manifest, not the image files themselves; the photos still need to exist in the published `data/photos/` directory. Keep that directory separately if you need a portable archive.
+**Backup** in the top bar offers two exports:
 
-Before restoring, review additions, removals and changes by dataset. Version 1 backups are supported and preserve the currently loaded Wishlist. Restore only affects the current browser, never the published repository or live sheet. The restored snapshot persists across reloads and can mask subsequent published updates. Use **Return to published data** in the Backup dialog to discard the local override after confirmation; this preserves dashboard preferences. Export first if you need to retain local changes.
+- **JSON**: the four collection datasets, the Wishlist (including Cards) and dashboard preferences. Photos are listed by ID and still come from the published `data/photos/`.
+- **ZIP with photos**: the same `backup.json`, a `photos.json` manifest and every Wishlist photo this browser can read. Identical photos are stored once (by SHA-256). Restoring a ZIP keeps its photos in this browser (IndexedDB), so they show even if the published copies change or go away.
+
+Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist.
+
+A restore affects this browser only, never the published site or the sheet, and it persists across reloads, so it can hide later published updates. **Return to published data** in the same dialog drops the local collection and photos and keeps preferences.
 
 ### Updating the data
 
@@ -32,7 +37,9 @@ Download each tab of the sheet as CSV (File > Download > Comma-separated values)
 python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv
 ```
 
-This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/support.json`. Commit them and the site updates.
+This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json` and `data/support.json`. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit them and the site updates.
+
+Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
 
 The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data/photos/`, one file per photo, named by the dashboard's photo id.
 
@@ -56,10 +63,15 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 
 Edit the B2, B1, BakuTech and Support tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
 
+### Wishlist Got it
+
+On the hosted dashboard, **Got it** marks the Wishlist row and adds the piece to the B2, B1, BakuTech or Support tab you choose. It checks the row first and remembers an unfinished add, so a retry after a failure never adds the piece twice.
+
 ### Also
 
 - Light and dark themes, remembered per browser
 - Works on phones: compact top bar, one strip per price band
+- On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). The balls glide to their new places; reduced motion switches instantly. The choice is remembered and set aside on phones.
 
 Brawl mode and Bakugan of the day are built but hidden for now (`hidden` on `#brawl` and `#spotlight` in `index.html`).
 
@@ -92,25 +104,30 @@ dashboard/
   light.css         light theme overrides (scoped to .bk.light)
   extra.css         the header figures, filter layout and Bakugan / Support switches; loaded last
   theme.js          light / dark switch, run first so the page never flashes
+  schema.js         attributes, seasons, headers, accents, Support categories: the one definition everything reads
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   core.js           loaders, calcs, ball art, filters, Breakdown, Champions and Inventory
   facts.js          per-piece rank, tier and copies for the cards
   card.js           the trading card (and Brawl state)
   rows.js           evens out rows of cards and centres them
-  pieces.js         Inventory views (Tiers / Table) and redraws for views shown after being hidden
+  pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
   champs.js         Champions: switching between per-attribute and the overall shelf
   support.js        Support pieces: their shapes, the header figure, their Breakdown and Champions views, and the Inventory's Support side
   reveal.js         sections fade in as they scroll into view
   config.js         the Edit tab
+  wishdata.js       Wishlist loaders and photo sizes
+  wish.js           the Wishlist: subpages, viewer, planner, drag to reorder, Got it
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
   snap.js           the save-as-image buttons
   meta.json         dashboard title
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
 index.html          the static site: loads d3, the runtime stand-in and the page above
-standalone/         runtime.js (a small stand-in for the dashboard runtime) and page chrome
+standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups), archive.js
+                    (the ZIP format), backup.js (the Backup dialog) and page chrome
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
 tools/              update_data.py: rebuild data/ from CSV exports
+tests/              node --test tests/*.test.cjs (the browser tests need Playwright and Chromium)
 vendor/             d3 7.9.0 (ISC license)
 ```
 

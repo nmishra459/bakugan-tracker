@@ -1,51 +1,83 @@
-# Compact Tier View and follow-up engineering handoff
+# Current engineering handoff
 
-## Scope and baseline
+Branch: `engineering-backup-reliability` (from `3792fa1`). `main` and the published GitHub Pages site are unchanged; nothing here is merged. `HANDOFF.md` is kept as history; where it disagrees with this document, this one is current.
 
-New working branch: `compact-tier-view`, based on `dashboard-improvements` at `55906308f2ca06d864119897028a41ade84a6e8f` (December 8, 2026). The base includes the three Wishlist subpages, static read-only Edit page, Mechtogan support, actual collection snapshots, approved hybrid Support layout, page crossfades and Playwright checks. Collection checks passed at the base commit. This document is the actionable follow-up; retain `HANDOFF.md` as historical context, not as a reason to repeat completed work. Compact Tier View is now implemented on this branch; the remaining engineering priorities below are still open.
+Commits on this branch since `3792fa1`:
 
-Keep `main` and `dashboard-improvements` unchanged. Use ordinary descriptive commit messages and the repository owner's authorized identity (`nmishra459` as author and committer). No attribution footers or generated-work labels in source, documentation or commits. Do not merge or publish to the original GitHub Pages site without owner approval.
+| Commit | What |
+|---|---|
+| `79b6abe` | Compact tier balls move with compositor transforms instead of a canvas |
+| `dfefa78` | Ignore Python caches |
+| `a29925f` | Wishlist planner (sorting, picks and hints later removed at the owner's request), safer Got it |
+| `223fdfb` | One shared schema for the page, the standalone model and the CSV importer; atomic importer |
+| `efd9120` | Portable ZIP backup with photos; settings whitelist; backup failure tests |
+| `c758879` | Support layout guard, documentation |
 
-## Priority 1: Compact Tier View (implemented; desktop-only revision)
+## Compact tier view (desktop only)
 
-The owner clarified that Compact View should look like the existing mobile Price Spread strips, not a separate unlabeled gallery design. The feature is unavailable on mobile to avoid redundancy. This supersedes the initial balls-only proposal: retain the mobile strip's band headers (price range, count, value/share and median marker where applicable), but no individual piece names or prices. Match the existing strip typography, 15px ball size, 3px wrapping gap, 14px band spacing and transparent backgrounds; preserve descending tier order, artwork and interactions. The existing Price Spread chart is unchanged.
+Unchanged in look: 15px balls, 3px gap, 14px band spacing, the phone Price Spread strip headers (range, count, share, value, median), no names or prices. The nine-dot toggle is hidden at 600px and below; the choice is stored in `bk-tier-compact`, set aside on phones and restored on desktop.
 
-Implementation:
-- `dashboard/core.js` retains all tier icon nodes, adds a strip-style header per tier based on the same filtered data, and preserves the full mode's Show all/fewer state. Each ball remains keyboard/click accessible.
-- `dashboard/style.css` shares the phone Price Spread header rules with the compact tier headers; the compact layout matches the strip's spacing, size and density. The nine-dot toggle is hidden at viewport widths of 600px or less.
-- `dashboard/pieces.js` persists the desktop choice in `bk-tier-compact`, suspends it on mobile and restores it when returning to desktop. It retains the 280ms height and FLIP-style ball transition, with reduced-motion support. Compact headers fade in; full metadata returns when toggled off.
-- `tests/browser.test.cjs` covers desktop normal/reduced motion, visible strip headers, icon size, stable nodes, all matching pieces, keyboard activation, persistence, full restoration and mobile preference suspension on resize/reload.
+**Motion.** The earlier version drew the move on a canvas, which repainted every frame. It now uses FLIP on the real ball nodes (`dashboard/pieces.js`):
 
-Acceptance: visually match the mobile Price Spread strip treatment on desktop, keep the normal mobile tier list unchanged, preserve filters and existing interactions, and verify no overflow or unwanted redraws. Review desktop appearance and animation in a browser before merge. Existing compact implementation and follow-up changes are in this branch; do not recreate the feature or reinstate the mobile toggle.
+1. Read each visible ball's position, row by row (at most 400 tracked balls).
+2. Toggle `.compact`, read the new positions.
+3. Give each ball an inline `translate`/`scale` from new to old, force one layout, then add `.bk-flip-run` so CSS transitions `transform` to none over 500ms (`cubic-bezier(.22,.61,.36,1)`).
+4. Balls that leave the visible set (Show all/fewer) fade from fixed-position copies; headers and badges fade in.
 
-## Priority 2: Outstanding backup and model work
+Only `transform` and `opacity` animate, so the browser composites the motion without layout or paint per frame. Any resize, filter, search or view change finishes the motion at once. With reduced motion the switch is instant. `window.bkTierMotionStats` records the last run (mode, setup time, tracked and exiting balls, frame timings, how it ended).
 
-The current public site includes `data/wishlist.json` (251 records at base, including Cards) and `data/photos/` (251 committed images). However, `standalone/model.js` still exports version 1 backups of exactly four datasets (`priced`, `b1`, `bakutech`, `support`); runtime explicitly excludes Wishlist from export and restore. Wishlist validation currently checks headers and string rows only. The public Edit view is read-only by design; do not enable hosted sheet writes from static mode.
+**Measured** (headless Chromium, software rendering, so slower than a real GPU; treat as upper bounds):
 
-- Inspect the real Wishlist schema (`ID, Section, Group, Kind, Tag, Photo, Status, Name`), photo resolver and existing hosted workflows. Cards are represented within Wishlist, not a separate confirmed dataset. Do not fabricate a Cards schema.
-- Design a versioned expanded backup for collection, Wishlist/Card records and applicable settings/metadata, with explicit photo handling. Decide whether to embed photo bytes or export a manifest referencing shipped images; document limitations and avoid claiming a complete portable photo backup if images are not included. Keep static site restore browser-local and distinguish it from persistent hosted sheet changes. Do not introduce unauthorized write access.
-- Maintain compatibility with legacy version 1 backups; missing Wishlist/Card data must preserve existing newer data, never silently erase it. Define migration and stable record identities (Wishlist IDs are strings, unlike numeric collection IDs). Extend validation, diff, preview and atomic restore consistently.
-- Exercise complete export/import/preview/cancel/confirmed restore/reload, malformed data, duplicate or missing IDs, reserved keys, invalid settings, repeated restore, quota/storage failures and rollback. Use disposable browser contexts and fixture data.
-- Add a deliberate return-to-published-snapshots/reset path inside the existing Backup dialog; avoid another prominent dashboard control. Ensure locally restored snapshots do not unknowingly mask newer published inventory. Review importer batch atomicity and test invalid batch rejection without modifying valid snapshots.
-- Centralize Support categories across browser views, standalone validation and Python CSV importer. `BK_SUP` in `dashboard/mold.js` is shared by views, but `standalone/model.js` and `tools/update_data.py` still carry separate literal type sets. Prefer a shared schema or generated definitions with parity tests rather than incompatible lists. Preserve six types including Mechtogan, existing stable IDs, legal empty prices/attributes and unusual size metadata.
+- Earlier canvas version: 5 to 12 dropped compositor frames per toggle that affected smoothness, plus about 24 partial frames.
+- Current version: 1 to 2 dropped frames per toggle. Setup (both layout reads and the one forced layout) about 2ms at 1x scale and 24 to 50ms at 2x scale with 59 tracked and 60 exiting balls.
 
-## Priority 3: Regression and documentation cleanup
+Not verified on real hardware or Safari/Firefox. Check by eye on a desktop before merging.
 
-Existing `tests/browser.test.cjs` runs Chromium at desktop and phone sizes, checks initial load, Support zoom, Champions/Inventory switches, Wishlist photos/subpages, read-only Edit, light theme and export. It always requests reduced motion, so it does not verify animated crossfades. Extend rather than replace it.
+## Wishlist
 
-- Add normal-motion tests for page, Wishlist and Edit crossfades, rapid switching, hidden page accessibility, actual DOM retention and scroll/height behavior. Verify no unrelated redraws, including switching Inventory Tiers/Table while Support Champions are visible.
-- Verify multi-select Breakdown filter semantics and totals (OR within dimension, AND across dimensions), season subdivisions, labels, empty/unpriced data and offscreen rendering. Test representative ball opening/closing hinges, synchronized panels, spin/drag, rapid clicks and reduced motion. Capture visual regression screenshots for both themes and mobile/desktop. Review cache keys, observer lifetimes and error handling before optimizing further.
-- Preserve owner-approved hybrid Support Breakdown (rectangular adaptive regions, organic collision-aware price-scaled icons), including six-category row balancing and hiding neighboring regions during zoom. Do not revert to nested circular clusters or rigid rows. Preserve the existing mobile Price Spread fallback and all three Wishlist subpages.
-- Reconcile historical contradictions in `HANDOFF.md`: public site now includes Wishlist and read-only Edit; hosted code uses B2 sheet name while internal snapshot ID/file remains `priced`; Mechtogan integration is implemented; expanded backup remains incomplete; browser tests exist and pass but coverage is incomplete. Actual Google Sheet contents and hosted write operations were not independently verified in the review. Do not claim otherwise.
-- Preserve actual inventory and all variants, including the new Commandix Dragonoid, Beambrak, Os Press and Sech Tavanel. No repricing or classification changes unless separately authorized.
+- The owner removed all wishlist planning: the planner bar (search, filters, sorting), budget picks, the "possibly owned" hint, and per-photo priority and target price with their badges. Backups that still carry `bk-wishlist-plan-v1` or `bk-wishlist-budget-v1` restore with those keys skipped.
+- Hosted **Got it**: a destination select (B2, B1, BakuTech; Support goes to Support), a pending marker in `bk-wish-got-pending` so a retry never adds twice, and a check of the row's Status column before adding. The static site stays read-only.
 
-## Priority 4: Test and deploy
+## Support tab: no Diecast column
 
-- Run `node --test tests/*.test.cjs` with Playwright/Chromium installed (CI installs it), and `python3 tools/update_data.py --check`. Verify the workflow result for the exact final commit, not an older SHA. Perform an actual browser smoke/visual check, including normal-motion compact toggling.
-- Before Compact View implementation, the verified Vercel preview alias `https://bakugan-tracker-preview.vercel.app` served `259e4e0967825976365ff4db0ee64a1bc608eea4`, which includes all integrated pages but not Compact View. Verify the new exact SHA after deployment.
-- Deploy the final tested `compact-tier-view` SHA to the dedicated staging project `bakugan-tracker-preview` (project `prj_RYF3nkUUd4UAWcSAhxY4QyDsyLN1`, team `team_EeXksXqJahC0cpaRgHUx0XfF`). Static settings: no framework, no build/install command, output root. Verify READY, alias, exact SHA and browser smoke test. Keep original GitHub Pages production and both existing branches untouched.
-- Update this document with implementation decisions, test outcomes, deployment status and any remaining blockers. Do not mark a task complete solely because code exists or CI passed a narrower test.
+The Support tab's Diecast checkbox column is gone; the one diecast piece (#6 Falcon Fly) says "Diecast" in its notes. The Support loader finds columns by header and treats a piece as diecast when its notes say so, so the rivet artwork and "Diecast" labels still appear. Columns are now `#, Name, Type, Season, Attribute, Accent, Est. Value (USD), Notes`.
 
-## Definition of done
+## Sheet dropdowns
 
-Compact mode is smooth, visually clean, responsive, persistent, accessible and reversible; full mode, artwork, ordering, filters and interactions are preserved. Outstanding backup/model improvements, regression tests and documentation cleanup are completed or explicitly documented as blocked with evidence. Latest exact tested commit is deployed to staging and reviewed by the owner before any production merge.
+Repeated values are picked from dropdowns in the sheet: Attribute and Finish / Edition on B2, B1 and BakuTech, Confidence on B1 and BakuTech, Type, Season, Attribute and Accent on Support, and Section, Group, Kind, Tag and Status on the Wishlist. Lists that can need a new value (finishes, sections, tags, split attributes) warn rather than reject.
+
+## Shared schema
+
+`dashboard/schema.js` holds a JSON block between `/*SCHEMA*/` and `/*END*/`: attributes, seasons, accents, Support categories (type, plural, colour), Support seasons, sheet headers, Wishlist kinds and statuses. It is deep-frozen and exposed as `window.bkSchema` (or `module.exports`). The dashboard scripts, `standalone/model.js` and `tools/update_data.py` read it; the importer parses the JSON without running JavaScript. `tests/schema.test.cjs` checks that browser and Python see the same values, that snapshots match the headers, that `schema.js` loads before its readers, and that no dashboard script keeps its own copy of these lists.
+
+The importer validates every CSV, then stages each new file, keeps a copy of each old one, and swaps them in; if any swap fails, the swapped files are put back. Tests cover a bad batch and a write that fails halfway.
+
+## Backups
+
+- **JSON (version 2):** the four collection datasets, Wishlist with Cards, settings, and a list of photo IDs. Version 1 still restores and keeps the current Wishlist.
+- **ZIP:** `backup.json`, `photos.json` (`{format: "bakugan-tracker-photos", version: 1, files: {id: {path, sha256, bytes, type}}, missing: [...]}`) and `photos/<sha256>.<webp|png|jpg>`, each distinct photo once. Written uncompressed; deflated entries are accepted so an OS re-zip still restores. Full export of the current collection: 251 photos, 3.2 MB, under a second in headless Chromium.
+- **Checks before use:** names limited to those three forms (no absolute paths, `..`, backslashes or other folders), no duplicates, no encryption, no ZIP64; at most 5,000 files, 300 MB archive, 400 MB unpacked, 20 MB per JSON, 15 MB per photo; CRC-32 per entry; magic bytes must match the extension; SHA-256 must match the manifest; every photo file must be listed and every listed ID must be one the backup uses.
+- **Settings:** only known preferences with their allowed values (`bk-theme`, `bk-pview`, `bk-spview`, `bk-iside`, `bk-cview`, `bk-ckind`, `bk-bkind`, `bk-wsub`, `bk-wsize`, `bk-tier-compact`). Reserved keys and anything outside `bk-` are refused; caches (`bk-swarm`) and hosted-only state (`bk-wish-got-pending`) and unknown keys are skipped, and the preview says how many.
+- **Restore:** datasets are parsed first; ZIP photos go into IndexedDB (`bk-photos`, blobs keyed by SHA-256, plus an ID map); the map is switched, then local storage is written in one transaction. If storage fails, both go back. One operation at a time. Unreferenced blobs are cleaned up afterwards.
+- **Return to published data:** fetches every published dataset first, then drops the restored snapshot and the local photo map. Preferences stay.
+- Tests (`tests/archive.test.cjs`, `tests/model.test.cjs`, browser tests) cover: round trip with duplicate photos, compressed archives, unsafe paths, damaged, truncated, duplicated, oversized, crowded and encrypted archives, fake images, checksum mismatch, manifest errors, invalid settings, reserved keys, duplicate and missing IDs, quota failure with rollback, two operations at once, repeated restore, reload persistence, a failed reset fetch, reset keeping preferences, legacy restore keeping the Wishlist, malformed file and cancel in the dialog.
+
+## Support Breakdown
+
+Unchanged from `e9e2aa7`. A unit test now checks the real Support data packs at 840px wide in no more than 500px. On the page the container is narrower than 840 at most widths (about 765px at a 900px window, 672px at 1280); at those widths it measured 455 and 442px tall.
+
+## Tests
+
+```sh
+node --test tests/*.test.cjs        # 51 tests; browser tests need Playwright and Chromium (CI installs them)
+python3 tools/update_data.py --check
+```
+
+The planner's "no photo reloaded" check now watches the DOM for replaced images or changed sources instead of counting network entries, which counted photos still arriving lazily when the machine was busy.
+
+## Not done
+
+- **Staging deploy.** The Vercel project `bakugan-tracker-preview` (`prj_RYF3nkUUd4UAWcSAhxY4QyDsyLN1`, team `team_EeXksXqJahC0cpaRgHUx0XfF`) was not deployed: no Vercel access from this environment. Static settings stay: no framework, no build or install command, output at the repository root.
+- **CI on this branch.** Run on push; the branch has not been pushed yet.
+- **Real-device check** of the compact motion and the planner, and Safari/Firefox.
+- Out of scope by the owner's decision: mold completion matrix, valuation history, a custom Bakugan designer, a virtual display cabinet.

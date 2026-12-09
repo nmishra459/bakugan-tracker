@@ -8,7 +8,7 @@ const path = require('node:path');
 let chromium = null;
 try { ({chromium} = require('playwright')); } catch (e) {}
 const ROOT = path.join(__dirname, '..');
-const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png'};
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'};
 
 const serve = () => new Promise((res) => {
   const s = http.createServer((req, rsp) => {
@@ -109,13 +109,26 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const total = await page.locator(selector).count();
       assert.ok(total >= full.length && full.length > 0);
       await page.evaluate(() => { window.__tierNode=document.querySelector('#tier-list .bk-chip'); window.__tierAnimations=[]; const original=Element.prototype.animate; Element.prototype.animate=function(...args){ if(this.closest('#tier-list')) window.__tierAnimations.push(this.className); return original.apply(this,args); }; });
+      if(motion==='no-preference')await page.waitForTimeout(500);
       await toggle.click();
       await page.waitForFunction(() => document.querySelector('#tier-list').classList.contains('compact'));
-      const moving = await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count();
-      assert.ok(moving <= 96, 'Animation work must remain bounded');
-      if (motion === 'reduce') assert.equal(moving,0);
-      await page.waitForTimeout(350);
-      assert.equal(await page.locator('#tier-list .bk-chip .dot[style*="will-change"]').count(),0);
+      // Balls move by compositor transforms (FLIP); only on-screen balls are measured and moved.
+      const movingDots = () => page.locator('#tier-list .bk-chip .dot').evaluateAll(es => es.filter(e => e.style.transform || getComputedStyle(e).transform !== 'none').length);
+      const moving = await movingDots();
+      const running = await page.locator('#tier-list .bk-flip-run').count();
+      assert.ok(moving <= 400, 'Animation work must remain bounded');
+      if (motion === 'reduce') assert.equal(running,0);
+      await page.waitForTimeout(600);
+      assert.equal(await movingDots(),0);
+      assert.equal(await page.locator('#tier-list .bk-flip,.bk-flip-ghosts').count(),0);
+      if(motion==='no-preference'){
+        const stats=await page.evaluate(()=>window.bkTierMotionStats);
+        assert.ok(stats && stats.tracks>0 && stats.tracks<=400,'The transition must actually move balls');
+        assert.equal(stats.mode,'compositor');
+        assert.equal(stats.duration,500);
+        assert.equal(stats.reason,'completed');
+        console.log('Compact motion:',JSON.stringify(stats));
+      }
       const compact = await visibleIds();
       assert.equal(compact.length,total);
       assert.equal(new Set(compact).size,total);
@@ -131,12 +144,12 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal(await page.evaluate(()=>window.__opened),compact[0]);
       await page.keyboard.press('Escape');
       await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(600);
       assert.deepEqual(await visibleIds(),full);
       const animations=await page.evaluate(()=>window.__tierAnimations);
       assert.equal(animations.length,0,'Do not allocate independent Web Animations per ball');
       await toggle.click();
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(600);
       await page.locator('#all-pieces .bk-pvsw [data-pv=table]').click();
       assert.equal(await toggle.isVisible(),false);
       await page.locator('#all-pieces .bk-pvsw [data-pv=tiers]').click();
@@ -181,7 +194,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.setViewportSize({width:390,height:844});
     const strips=page.locator('[data-draw=supSwarm] .bk-strips');
     await strips.waitFor();
-    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[7]).replace(/[$,]/g,''))>0).length;
+    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[6]).replace(/[$,]/g,''))>0).length;
     assert.equal(await strips.locator('.bk-sdisc').count(),expected);
     assert.ok(await strips.evaluate(el=>{const bounds=el.getBoundingClientRect();return [...el.querySelectorAll('.bk-sdisc')].every(e=>{const r=e.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;});}));
     assert.deepEqual(errors,[]);
@@ -237,6 +250,83 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
+  await t.test('portable archive: photos restore into this browser and failures change nothing', async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    const ready=()=>page.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+    await ready();
+    const exportNow=()=>page.evaluate(()=>window.bkBackup.export());
+    const original=await exportNow();
+    // Export: every published photo the Wishlist uses travels in the archive.
+    const exported=await page.evaluate(async()=>{const blob=await window.bkBackup.exportArchive();const r=await window.bkBackup.readArchive(new Uint8Array(await blob.arrayBuffer()));return {size:blob.size,photos:r.photos.size,missing:r.missing.length,type:blob.type};});
+    assert.equal(exported.type,'application/zip');
+    assert.equal(exported.photos+exported.missing,original.photos.ids.length);
+    assert.ok(exported.photos>=original.photos.ids.length-2,'nearly every photo is packed');
+    // An archive whose first photo is swapped for the second: restoring it serves the local copy.
+    const [a,b]=original.photos.ids;
+    const prefs={'bk-theme':'light','bk-wsize':'l','bk-tier-compact':'1'};
+    const zip=await page.evaluate(async([a,b,prefs])=>{const bk=window.bkBackup.export();bk.settings=prefs;
+      const bytes=async id=>new Uint8Array(await (await fetch('data/photos/'+id+'.webp')).arrayBuffer());
+      return Array.from(await window.bkArchive.pack(bk,[{id:a,bytes:await bytes(b)},{id:b,bytes:await bytes(b)}]));},[a,b,prefs]);
+    const restoreZip=()=>page.evaluate(async z=>{const r=await window.bkBackup.readArchive(new Uint8Array(z));await window.bkBackup.restore(r.backup,r.photos);},zip);
+    await restoreZip();
+    const local=()=>page.evaluate(([a,b])=>[window.bkPhotoUrl('/_blob/'+a),window.bkPhotoUrl('/_blob/'+b)],[a,b]);
+    assert.ok((await local()).every(u=>u.startsWith('blob:')));
+    assert.equal(await page.evaluate(()=>localStorage.getItem('bk-wsize')),'l');
+    // Restoring the same archive again lands in the same place.
+    const once=await exportNow();await restoreZip();assert.deepEqual(await exportNow(),once);
+    // Survives a reload, photos included.
+    await page.reload();await ready();
+    assert.ok((await local()).every(u=>u.startsWith('blob:')));
+    assert.deepEqual(await exportNow(),once);
+    // Two operations at once: one runs, the other is refused.
+    const both=await page.evaluate(async z=>{const r=await window.bkBackup.readArchive(new Uint8Array(z));const s=await Promise.allSettled([window.bkBackup.restore(r.backup,r.photos),window.bkBackup.restore(r.backup,r.photos)]);return s.map(x=>x.status+':'+(x.reason?x.reason.message:''));},zip);
+    assert.deepEqual(both.map(x=>x.split(':')[0]).sort(),['fulfilled','rejected']);
+    assert.ok(both.some(x=>/already running/.test(x)));
+    // Storage full partway through: nothing changes, including which photos are local.
+    const stamp=async()=>({data:await exportNow(),store:await page.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k);}return o;}),photos:await local()});
+    const before=await stamp();
+    const quota=await page.evaluate(async b=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='bk-theme'&&v==='dark')throw new DOMException('full','QuotaExceededError');return set.call(this,k,v);};
+      try{await window.bkBackup.restore(b);return 'restored';}catch(e){return e.name+' '+e.message;}finally{Storage.prototype.setItem=set;}},{...original,settings:{'bk-theme':'dark'}});
+    assert.match(quota,/QuotaExceeded/);
+    assert.deepEqual(await stamp(),before);
+    // Bad settings, a duplicate ID and a missing ID are refused before anything is touched.
+    for(const bad of [
+      {...original,settings:{'bk-theme':'purple'}},
+      {...original,settings:{'bk-collection-restore-v2':'{}'}},
+    ])await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),bad));
+    const dupe=JSON.parse(JSON.stringify(original));dupe.datasets.priced.values.push(dupe.datasets.priced.values[1]);
+    const noid=JSON.parse(JSON.stringify(original));noid.datasets.wishlist.values[2][0]='';
+    for(const bad of [dupe,noid])await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),bad));
+    assert.deepEqual(await stamp(),before);
+    // The dialog: a malformed file is reported, a good archive previews, and closing it changes nothing.
+    const dialog=page.locator('.bk-backup-dialog');
+    await page.getByRole('button',{name:'Collection backup'}).click();
+    await dialog.locator('input[type=file]').setInputFiles({name:'broken.zip',mimeType:'application/zip',buffer:Buffer.from('PK\x03\x04 this is not really a zip')});
+    await page.waitForFunction(()=>/Damaged archive/.test(document.querySelector('.bk-backup-dialog [data-status]').textContent));
+    assert.equal(await dialog.locator('[data-restore]').isHidden(),true);
+    await dialog.locator('input[type=file]').setInputFiles({name:'backup.zip',mimeType:'application/zip',buffer:Buffer.from(zip)});
+    await page.waitForFunction(()=>/2 photos included/.test(document.querySelector('.bk-backup-dialog [data-status]').textContent));
+    await dialog.locator('[data-close]').click();
+    assert.deepEqual(await stamp(),before);
+    // Back to published data: the fetch fails first and nothing moves; then it works, photos return to the
+    // published ones, and preferences stay.
+    await page.route('**/data/priced.json',r=>r.fulfill({status:500,body:'down'}));
+    await assert.rejects(page.evaluate(()=>window.bkBackup.reset()));
+    assert.deepEqual(await stamp(),before);
+    await page.unroute('**/data/priced.json');
+    await page.evaluate(()=>window.bkBackup.reset());
+    assert.equal(await page.evaluate(()=>window.bkBackup.isRestored()),false);
+    assert.deepEqual((await exportNow()).datasets,original.datasets);
+    assert.deepEqual(await local(),['data/photos/'+a+'.webp','data/photos/'+b+'.webp']);
+    for(const [k,v] of Object.entries(prefs))assert.equal(await page.evaluate(k=>localStorage.getItem(k),k),v);
+    // A legacy (version 1) backup restored now keeps the current Wishlist.
+    const legacy={...original,version:1,datasets:{...original.datasets}};delete legacy.datasets.wishlist;
+    await page.evaluate(b=>window.bkBackup.restore(b),legacy);
+    assert.deepEqual((await exportNow()).datasets.wishlist,original.datasets.wishlist);
+    await page.evaluate(()=>window.bkBackup.reset());
+    assert.deepEqual(errors.filter(e=>!/500|priced\.json/.test(e)),[]);await ctx.close();
+  });
+
   await t.test('rapid normal-motion page switching settles one interactive page',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
     await page.evaluate(()=>{for(const name of ['wishlist','config','collection','wishlist','config'])document.querySelector('.bk-tab[data-tab="'+name+'"]').click();});
@@ -244,6 +334,35 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.equal(await page.locator('.bk-tab[data-tab=config]').getAttribute('aria-selected'),'true');
     await page.locator('.bk-tab[data-tab=collection]').click();
     await page.waitForFunction(()=>!document.querySelector('.bk-ghost,.bk-enter,.bk-leave'));
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
+  await t.test('wishlist has no planning controls and keeps its photos in place',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    await page.click('.bk-tab[data-tab=wishlist]');
+    const tiles=page.locator('#wish-gallery .bk-wsv.on .bk-wtile');
+    await tiles.first().waitFor();
+    const a=await tiles.first().getAttribute('data-id');
+    await page.evaluate(()=>{window.__nodes=[...document.querySelectorAll('#wish-gallery .bk-wtile')];});
+    assert.equal(await page.locator('#bk-wplanner, [data-draw=wPlan], .bk-wplan-tag').count(),0);
+    await page.locator(`#wish-gallery .bk-wtile[data-id="${a}"]`).click();
+    await page.waitForSelector('.bk-wv.open');
+    assert.equal(await page.locator('.bk-wv.open .bk-wplan-edit, .bk-wv.open [aria-label="Target price in dollars"]').count(),0);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>!document.querySelector('.bk-wv.open'));
+    assert.ok(await page.evaluate(()=>window.__nodes.every(t=>t.isConnected)));
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#wish-gallery .bk-wsv:not(.on)')].every(v=>v.inert)));
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
+  await t.test('wishlist fits a phone and the light theme',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
+    await page.click('.bk-tab[data-tab=wishlist]');
+    await page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first().waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.click('#bk-theme');
+    assert.ok(await page.evaluate(()=>document.querySelector('.bk').classList.contains('light')));
     assert.deepEqual(errors,[]);await ctx.close();
   });
 

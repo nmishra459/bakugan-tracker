@@ -27,7 +27,7 @@ const copy=s.snapshots();copy.priced.values.pop();assert.deepEqual(s.snapshots()
 s.fail('support',Error('offline'));assert.equal(s.state('support').status,'error');
 });
 test('mold normalization and size classification',()=>{
-const window={};const dash={loader(){},calc(){}};
+const window={bkSchema:require('../dashboard/schema.js')};const dash={loader(){},calc(){}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/mold.js'),'utf8'),{window,dash});
 for(const [name,expected] of [['Blue Neo Dragonoid (Diecast)','Neo Dragonoid'],['Mercury Dragonoid?','Mercury Dragonoid'],['Helios MK2','Helios MK2'],['','']])assert.equal(window.bkMold(name),expected);
 assert.equal(window.bkSub({tab:'B1'}),'B1');assert.equal(window.bkSub({tab:'BakuTech',notes:'32mm'}),'32');assert.equal(window.bkSub({season:'Mechtanium Surge',bakugan:'Mercury Dragonoid'}),'A1');
@@ -58,4 +58,13 @@ b=>b.datasets.wishlist.values[1][0]='',b=>b.datasets.wishlist.values[1][5]='java
 b=>b.datasets.wishlist.values[1][6]='Unknown',b=>b.settings['bk-collection-restore-v2']='bad',
 b=>b.settings['bk-collection-restore-v1']='bad',b=>b.settings=null
 ]){const b=v2();mutate(b);assert.throws(()=>model.validateBackup(b));}
+});
+test('settings keep known preferences, skip caches and unknown or retired keys, and refuse bad values',()=>{
+const ok=model.checkSettings({'bk-theme':'light','bk-tier-compact':'1','bk-wishlist-plan-v1':'{}','bk-wishlist-budget-v1':'{}','bk-swarm':'{"k":1}','bk-wish-got-pending':'{}','bk-future-thing':'x'});
+assert.deepEqual(ok.settings,{'bk-theme':'light','bk-tier-compact':'1'});
+assert.deepEqual(ok.ignored.sort(),['bk-future-thing','bk-swarm','bk-wish-got-pending','bk-wishlist-budget-v1','bk-wishlist-plan-v1']);
+const b=v2();b.settings={'bk-swarm':'cache','bk-theme':'dark'};assert.deepEqual(model.validateBackup(b).settings,{'bk-theme':'dark'});
+for(const bad of [{'bk-theme':'purple'},{'bk-tier-compact':'yes'},{'bk-wsub':'nope'},{'bk-theme':1},{other:'x'},{'bk-collection-restore-v2':'{}'},{'bk-collection-restore-v1':'{}'}])
+assert.throws(()=>model.checkSettings(bad),undefined,JSON.stringify(bad));
+const proto=JSON.parse('{"__proto__":"x"}');assert.throws(()=>model.checkSettings(proto));
 });

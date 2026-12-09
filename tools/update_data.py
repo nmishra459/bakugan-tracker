@@ -17,15 +17,21 @@ import tempfile
 NAMES = ('priced', 'b1', 'bakutech', 'support')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
-ATTRIBUTES = {'Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'}
-SEASONS = {'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech'}
-TYPES = {'Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit', 'Mechtogan'}
-HEADERS = {
-    'priced': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Est. Value (USD)', 'Season'],
-    'b1': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Value (USD)'],
-    'bakutech': ['#', 'Bakugan', 'Attribute', 'Finish / Edition', 'Notes', 'Value (USD)'],
-    'support': ['#', 'Name', 'Type', 'Season', 'Attribute', 'Accent', 'Diecast', 'Est. Value (USD)', 'Notes'],
-}
+# The canonical schema is a JSON object between markers in the shared JavaScript module; no JavaScript runs.
+def load_schema(path=os.path.join(HERE, '..', 'dashboard', 'schema.js')):
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    match = re.search(r'/\*SCHEMA\*/(.*?)/\*END\*/', text, re.S)
+    if not match:
+        raise SystemExit('dashboard/schema.js: schema markers not found')
+    return json.loads(match.group(1))
+
+SCHEMA = load_schema()
+ATTRIBUTES = set(SCHEMA['attributes'])
+SEASONS = set(SCHEMA['seasons'])
+ACCENTS = {''} | set(SCHEMA['accents'])
+TYPES = {row[0] for row in SCHEMA['support']}
+HEADERS = {name: SCHEMA['headers'][name] for name in NAMES}
 PRICE = re.compile(r'\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?')
 
 def validate(name, rows):
@@ -56,7 +62,7 @@ def validate(name, rows):
         attr = row[4 if support else 2]
         if attr and any(a.strip() not in ATTRIBUTES for a in attr.split('/')):
             error(f'unknown attribute {attr!r}')
-        price = row[7 if support else 5]
+        price = row[6 if support else 5]
         if price and not PRICE.fullmatch(price):
             error(f'invalid price {price!r}')
         if name == 'priced' and row[6] and row[6] not in SEASONS:
@@ -66,10 +72,8 @@ def validate(name, rows):
                 error(f'unknown support type {row[2]!r}')
             if row[3] and row[3] not in SEASONS:
                 error(f'unknown season {row[3]!r}')
-            if row[5] not in {'', 'Copper', 'Gold', 'Silver'}:
+            if row[5] not in ACCENTS:
                 error(f'unknown accent {row[5]!r}')
-            if row[6].lower() not in {'', 'true', 'false'}:
-                error(f'invalid diecast flag {row[6]!r}')
     return errors
 
 def check_snapshots():
@@ -116,19 +120,41 @@ def main(paths):
         print('\n'.join(errors), file=sys.stderr)
         print('No snapshots were changed.', file=sys.stderr)
         return 1
-    staged = {}
+    # Write every new file beside the old ones first, then swap them in. If any swap fails, the files already
+    # swapped are put back, so a batch is applied whole or not at all.
+    staged, saved, swapped = {}, {}, []
     try:
         for name, rows in pending.items():
-            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=OUT, delete=False) as f:
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=OUT, delete=False, suffix='.new') as f:
                 staged[name] = f.name
-                json.dump({'values': rows}, f, ensure_ascii=False, indent=0)
+                json.dump({'values': rows}, f, ensure_ascii=False, separators=(',', ':'))
+                f.write('\n')
+        for name in staged:
+            target = os.path.join(OUT, name + '.json')
+            if os.path.exists(target):
+                with open(target, 'rb') as src, tempfile.NamedTemporaryFile(dir=OUT, delete=False, suffix='.old') as dst:
+                    dst.write(src.read())
+                    saved[name] = dst.name
         for name, path in staged.items():
             os.replace(path, os.path.join(OUT, name + '.json'))
-            print('wrote data/%s.json (%d rows)' % (name, len(pending[name]) - 1))
+            swapped.append(name)
+    except OSError as e:
+        for name in swapped:
+            try:
+                if name in saved:
+                    os.replace(saved.pop(name), os.path.join(OUT, name + '.json'))
+                else:
+                    os.unlink(os.path.join(OUT, name + '.json'))
+            except OSError:
+                print(f'Could not restore data/{name}.json; recover it from git.', file=sys.stderr)
+        print(f'Writing failed ({e}); no snapshots were changed.', file=sys.stderr)
+        return 1
     finally:
-        for path in staged.values():
+        for path in list(staged.values()) + list(saved.values()):
             if os.path.exists(path):
                 os.unlink(path)
+    for name in swapped:
+        print('wrote data/%s.json (%d rows)' % (name, len(pending[name]) - 1))
     return 0
 
 if __name__ == '__main__':

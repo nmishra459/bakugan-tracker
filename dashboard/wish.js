@@ -1,7 +1,7 @@
 
 {
 const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', WISH_TAB = 1118291699, GS = 'Google Sheets';
-const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const SIX = [...window.bkSchema.attributes];
 const int = d3.format(',');
 const FIGCOL = ['--dk', '--ha', '--su', '--ve', '--py', '--aq', '--dk', '--ve', '--su'];
 const CARDCOL = {'Copper Gate Cards': '#d9814a', 'Silver Gate Cards': '#c9d1dc', 'Gold Gate Cards': '#f2c14e', 'Blue Ability Cards': 'var(--aq)', 'Green Ability Cards': 'var(--ve)', 'Red Ability Cards': 'var(--py)'};
@@ -18,9 +18,12 @@ const chipOf = (sec) => /Gate Cards$/.test(sec) ? {group: 'Gate', sym: '◆'} : 
 
 // ---- shared state for editing ----
 const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
+// Photos can't be dragged while a save is running.
+const dragOff = () => !!W.busy;
+const syncDrag = () => (window.bkWSorts || []).forEach((x) => x.option('disabled', dragOff()));
 const say = (text, bad) => { W.msg = text ? {text, bad: !!bad, at: Date.now()} : null; dash.draw('wToast'); };
 // Photos can't be dragged while a save is running.
-const redrawAll = () => { (window.bkWSorts || []).forEach((x) => x.option('disabled', !!W.busy)); dash.draw('wGallery'); dash.draw('wViewer'); };
+const redrawAll = () => { syncDrag(); dash.draw('wGallery'); dash.draw('wViewer'); };
 runtime.use('user').then((u) => (u ? u.canEdit() : false)).then((ok) => { W.canEdit = !!ok; redrawAll(); }).catch(() => {});
 
 let mcpP = null;
@@ -98,39 +101,67 @@ dash.refresh('wishlist');
 say(name ? 'Named ' + name + '.' : 'Name cleared.');
 });
 
-const SUP_SEASON = {Trap: 'New Vestroia', 'Battle Gear': 'Gundalian Invaders', 'Mobile Assault': 'Gundalian Invaders', BakuNano: 'Mechtanium Surge', 'Battle Suit': 'Mechtanium Surge', Mechtogan: 'Mechtanium Surge'};
+const SUP_SEASON = window.bkSchema.supportSeasons;
 const markGot = async (p, name) => { const row = await findRow(p.id); await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row + ':H' + row, values: [['Got', name]]}); };
 const gotCard = (p) => run('Marking as got', async () => {
 await markGot(p, p.name || '');
 window.dispatchEvent(new CustomEvent('bk:wclose')); dash.refresh('wishlist'); say('Marked as got.');
 });
 const gotSupport = (p, f) => run('Adding to your collection', async () => {
+const was = pending()[p.id];
+if (!was) {
+const row = await findRow(p.id);
+const g = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row}));
+if (g[0] && String(g[0][0]).trim() === 'Got') { dash.refresh('wishlist'); throw {code: 'gone', message: 'This photo is already marked got, so nothing was added'}; }
 const nums = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Support!A:A'})).map((r) => Number(r && r[0])).filter(Number.isFinite);
 const next = (nums.length ? Math.max(...nums) : 0) + 1;
-await call('append_values', {spreadsheetId: SHEET, range: 'Support!A1', values: [[next, f.bakugan, f.type, SUP_SEASON[f.type] || '', f.attr, f.accent, false, '$' + f.price, f.notes]]});
-try { await markGot(p, f.bakugan); } catch (e) {
-dash.refresh('support');
-throw {code: 'gone', message: f.bakugan + ' was added to Support, but the wishlist row wasn’t marked Got (' + why(e).replace(/\.$/, '') + ')'};
+await call('append_values', {spreadsheetId: SHEET, range: 'Support!A1', values: [[next, f.bakugan, f.type, SUP_SEASON[f.type] || '', f.attr, f.accent, '$' + f.price, f.notes]]});
+setPending(p.id, {tab: 'Support', num: next, name: f.bakugan});
 }
+const added = was || {tab: 'Support', num: null, name: f.bakugan};
+try { await markRow(p, added.name); } catch (e) {
+dash.refresh('support');
+throw {code: 'gone', message: added.name + ' is in Support' + (added.num ? ' as #' + added.num : '') + ', but the wishlist photo wasn’t marked got (' + why(e).replace(/\.$/, '') + '). Press Got it again to finish: it won’t be added twice'};
+}
+setPending(p.id, null);
 window.dispatchEvent(new CustomEvent('bk:wclose'));
 dash.refresh('wishlist'); dash.refresh('support');
-say(f.bakugan + ' is in your collection at $' + f.price + '.');
+say(added.name + ' is in Support' + (was ? '.' : ' at $' + f.price + '.'));
 });
 
-const gotItem = (p, f) => run('Adding to your collection', async () => {
-const nums = vals(await call('get_values', {spreadsheetId: SHEET, range: 'B2!A:A'})).map((r) => Number(r && r[0])).filter(Number.isFinite);
-const next = (nums.length ? Math.max(...nums) : 0) + 1;
-await call('append_values', {spreadsheetId: SHEET, range: 'B2!A1', values: [[next, f.bakugan, f.attr, f.treatment, f.notes, '$' + f.price]]});
-try {
+// Bakugan go to the tab that matches their section: B1 photos to B1, BakuTech to BakuTech, everything else to B2.
+const DEST = {priced: 'B2', b1: 'B1', bakutech: 'BakuTech'};
+const destOf = (p) => (/\(B1\)/.test(p.section) ? 'b1' : /bakutech/i.test(p.section) ? 'bakutech' : 'priced');
+// A piece that made it into the collection but whose wishlist row couldn't be marked is remembered here, so
+// pressing Got it again only finishes the marking instead of adding the piece a second time.
+const PENDING_KEY = 'bk-wish-got-pending';
+const pending = () => { try { const v = JSON.parse(localStorage.getItem(PENDING_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+const setPending = (id, v) => { const all = pending(); if (v) all[id] = v; else delete all[id]; try { localStorage.setItem(PENDING_KEY, JSON.stringify(all)); } catch (e) {} };
+const markRow = async (p, name) => {
 const row = await findRow(p.id);
-await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row + ':H' + row, values: [['Got', f.bakugan]]});
-} catch (e) {
-dash.refresh('priced');
-throw {code: 'gone', message: f.bakugan + ' was added to B2, but the wishlist row wasn’t marked Got (' + why(e).replace(/\.$/, '') + ')'};
+await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row + ':H' + row, values: [['Got', name]]});
+};
+const gotItem = (p, f) => run('Adding to your collection', async () => {
+const tab = DEST[f.dest] || 'B2', was = pending()[p.id];
+if (!was) {
+// Someone may have marked it already (another tab, the sheet itself): check before adding anything.
+const row = await findRow(p.id);
+const g = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row}));
+if (g[0] && String(g[0][0]).trim() === 'Got') { dash.refresh('wishlist'); throw {code: 'gone', message: 'This photo is already marked got, so nothing was added'}; }
+const nums = vals(await call('get_values', {spreadsheetId: SHEET, range: tab + '!A:A'})).map((r) => Number(r && r[0])).filter(Number.isFinite);
+const next = (nums.length ? Math.max(...nums) : 0) + 1;
+await call('append_values', {spreadsheetId: SHEET, range: tab + '!A1', values: [[next, f.bakugan, f.attr, f.treatment, f.notes, '$' + f.price]]});
+setPending(p.id, {tab, num: next, name: f.bakugan});
 }
+const added = was || {tab, num: null, name: f.bakugan};
+try { await markRow(p, added.name); } catch (e) {
+dash.refresh(f.dest);
+throw {code: 'gone', message: added.name + ' is in ' + added.tab + (added.num ? ' as #' + added.num : '') + ', but the wishlist photo wasn’t marked got (' + why(e).replace(/\.$/, '') + '). Press Got it again to finish: it won’t be added twice'};
+}
+setPending(p.id, null);
 window.dispatchEvent(new CustomEvent('bk:wclose'));
-dash.refresh('wishlist'); dash.refresh('priced');
-say(f.bakugan + ' is in your collection at $' + f.price + '.');
+dash.refresh('wishlist'); dash.refresh(f.dest);
+say(added.name + ' is in ' + added.tab + (was ? '.' : ' at $' + f.price + '.'));
 });
 
 // ---- drawings ----
@@ -187,7 +218,7 @@ const showSub = () => { clearTimeout(goneT);
 const vs = [...document.querySelectorAll('.bk-wsv')];
 vs.forEach((v) => { if (v.dataset.sub === W.sub) v.classList.remove('gone'); });
 requestAnimationFrame(() => { const g = document.getElementById('wish-gallery'); if (g) wLayout(g); });
-vs.forEach((v) => { const on = v.dataset.sub === W.sub; v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); });
+vs.forEach((v) => { const on = v.dataset.sub === W.sub; v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); v.inert=!on; });
 goneT = setTimeout(() => vs.forEach((v) => v.classList.toggle('gone', v.dataset.sub !== W.sub)), 320); };
 subBtns.forEach((b) => b.addEventListener('click', () => {
 const v = b.dataset.wsub; if (v === W.sub) return;
@@ -197,7 +228,7 @@ showSub(); dash.draw('wJump');
 }));
 // The three views inside a host, made once.
 const viewsOf = (host) => SUBS.map((sub) => { let v = host.querySelector(':scope>.bk-wsv[data-sub="' + sub + '"]');
-if (!v) { v = mk('div', 'bk-wsv' + (sub === W.sub ? '' : ' gone')); v.dataset.sub = sub; host.append(v); } v.classList.toggle('on', sub === W.sub); v.setAttribute('aria-hidden', String(sub !== W.sub)); return v; });
+if (!v) { v = mk('div', 'bk-wsv' + (sub === W.sub ? '' : ' gone')); v.dataset.sub = sub; host.append(v); } v.classList.toggle('on', sub === W.sub); v.setAttribute('aria-hidden', String(sub !== W.sub)); v.inert=sub!==W.sub; return v; });
 
 function chipsView(el, SUB) {
 const d = dash.data('wishSections'), wl = dash.data('wishlist');
@@ -286,7 +317,7 @@ if (got) t.append(mk('span', 'bk-wgot', p.name || 'Got'));
 else if (p.name) t.append(mk('span', 'bk-wcap', p.name));
 else if (p.tag && cat === undefined) t.append(mk('span', 'bk-wtag', p.tag));
 if (p.name) t.setAttribute('aria-label', p.name + (got ? ', got' : ''));
-t.addEventListener('click', (ev) => Date.now() - W.dragEnd < 350 || window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, cat, id: p.id, y: ev.clientY}})));
+t.addEventListener('click', (ev) => { if (Date.now() - W.dragEnd < 350) return; window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, cat, id: p.id, y: ev.clientY}})); });
 grid.append(t);
 });
 sec.append(head, grid.childElementCount || W.canEdit ? grid : mk('p', 'bk-wnone', 'No photos'));
@@ -322,6 +353,7 @@ el.classList.remove('dash-skeleton');
 if (d.status !== 'ok' || ss.status !== 'ok') { el.textContent = d.status === 'error' ? 'The wishlist could not load.' : '—'; return; }
 [...el.children].forEach((c) => { if (!c.classList.contains('bk-wsv')) c.remove(); });
 viewsOf(el).forEach((v) => galleryView(v, v.dataset.sub));
+syncDrag();
 }
 dash.draw('wGallery', galleryDraw);
 // ---- dragging photos ----
@@ -357,7 +389,7 @@ function wDrag(root) {
 sortables.splice(0).forEach((x) => x.destroy());
 if (!W.canEdit || !window.Sortable) return;
 root.querySelectorAll('.bk-wgrid').forEach((g) => sortables.push(window.Sortable.create(g, {
-group: 'w-' + root.dataset.sub, draggable: '.bk-wtile', disabled: !!W.busy, animation: 180, easing: 'cubic-bezier(.2,.7,.2,1)', delay: 180, delayOnTouchOnly: true,
+group: 'w-' + root.dataset.sub, draggable: '.bk-wtile', disabled: dragOff(), animation: 180, easing: 'cubic-bezier(.2,.7,.2,1)', delay: 180, delayOnTouchOnly: true,
 forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, ghostClass: 'bk-wdrag-ghost', chosenClass: 'bk-wdrag-chosen', dragClass: 'bk-wdrag',
 onStart: () => { W.dragging = true; root.classList.add('dragging'); root.querySelectorAll('.bk-wtile').forEach((k) => { k.style.marginLeft = k.style.marginRight = ''; }); root.querySelectorAll('.bk-wgrid').forEach((g) => { g._dirty = true; }); },
 onEnd: (ev) => { W.dragging = false; W.dragEnd = Date.now(); root.classList.remove('dragging');
@@ -379,15 +411,16 @@ moveItem(ev); }
 function wLayout(root) {
 (root || document).querySelectorAll('.bk-wgrid').forEach((g) => {
 const W = g.parentElement ? g.parentElement.clientWidth : 0; if (!W) return;
-if (g._lw === W && g._ln === g.childElementCount && !g._dirty) return; g._lw = W; g._ln = g.childElementCount; g._dirty = false;
+const kids=[...g.children].filter(k=>!k.hidden); if(!kids.length)return;
+if (g._lw === W && g._ln === kids.length && !g._dirty) return; g._lw = W; g._ln = kids.length; g._dirty = false;
 const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 12, min = parseFloat(cs.getPropertyValue('--min')) || 160;
 const cols = Math.max(1, Math.floor((W + gap) / (min + gap))), tw = Math.floor((W - (cols - 1) * gap) / cols * 10) / 10 - 0.5;
-const n = g.childElementCount, rows = Math.ceil(n / cols), per = Math.max(1, Math.ceil(n / rows));
+const n = kids.length, rows = Math.ceil(n / cols), per = Math.max(1, Math.ceil(n / rows));
 g.style.setProperty('--tw', tw + 'px');
 g.style.maxWidth = Math.ceil(per * tw + (per - 1) * gap + 2) + 'px';
 g.classList.add('bal');
 // Spread the photos evenly over the rows (13 at 6 across: 5 + 4 + 4). A short row gets half a gap's worth of margin at each end, so it still breaks there and stays centred.
-const kids = [...g.children]; kids.forEach((k) => { k.style.marginLeft = ''; k.style.marginRight = ''; });
+kids.forEach((k) => { k.style.marginLeft = ''; k.style.marginRight = ''; });
 if (rows > 1) { const base = Math.floor(n / rows), extra = n % rows; let at = 0;
 for (let r = 0; r < rows; r++) { const c = base + (r < extra ? 1 : 0);
 if (c < per && r < rows - 1) { const pad = ((per - c) * (tw + gap)) / 2 + 'px'; kids[at].style.marginLeft = pad; kids[at + c - 1].style.marginRight = pad; }
@@ -464,8 +497,10 @@ if (sup) { ty = mk('select'); ty.name = 'type'; S.types.forEach((t) => ty.append
 const at = mk('select'); at.name = 'attr';
 [['', 'Attribute-less'], ...SIX.map((a) => [a, a])].forEach(([v, t]) => at.append(new Option(t, v)));
 field('Attribute', at);
-if (sup) { ac = mk('select'); ac.name = 'accent'; ['', 'Gold', 'Silver', 'Copper'].forEach((a) => ac.append(new Option(a || 'No accent', a))); field('Accent', ac); }
+if (sup) { ac = mk('select'); ac.name = 'accent'; ['', ...window.bkSchema.accents].forEach((a) => ac.append(new Option(a || 'No accent', a))); field('Accent', ac); }
 else field('Treatment', Object.assign(mk('input'), {name: 'treatment', maxLength: 40, placeholder: 'e.g. BakuGold, Translucent', autocomplete: 'off'}));
+let dst = null;
+if (!sup) { dst = mk('select'); dst.name = 'dest'; Object.entries(DEST).forEach(([k, v]) => dst.append(new Option(v, k))); dst.value = destOf(p); field('Goes to', dst); }
 const pr = field('Price (USD)', Object.assign(mk('input'), {name: 'price', type: 'number', min: '0', step: '1', required: true, inputMode: 'numeric', placeholder: '0'}));
 field('Notes', Object.assign(mk('input'), {name: 'notes', maxLength: 120, autocomplete: 'off'}), true);
 const acts = mk('div', 'acts');
@@ -476,7 +511,7 @@ form.addEventListener('submit', (ev) => {
 ev.preventDefault();
 const clean = (v) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim();
 const f = {bakugan: clean(nm.value), attr: SIX.includes(at.value) ? at.value : '', treatment: sup ? '' : clean(form.elements.treatment.value), notes: clean(form.elements.notes.value), price: Math.round(Number(pr.value)),
-type: sup && S.types.includes(ty.value) ? ty.value : '', accent: sup && ['Gold', 'Silver', 'Copper'].includes(ac.value) ? ac.value : ''};
+type: sup && S.types.includes(ty.value) ? ty.value : '', accent: sup && ['Gold', 'Silver', 'Copper'].includes(ac.value) ? ac.value : '', dest: dst && DEST[dst.value] ? dst.value : 'priced'};
 if (!f.bakugan || !Number.isFinite(f.price) || f.price < 0) { form.reportValidity(); return; }
 if (/^[=+\-@]/.test(f.bakugan) || /^[=+\-@]/.test(f.treatment) || /^[=+\-@]/.test(f.notes)) { say('Names and notes can’t start with = + - or @.', true); return; }
 if (sup) gotSupport(p, f); else gotItem(p, f);
@@ -498,6 +533,7 @@ nmIn.addEventListener('change', save); nmIn.addEventListener('keydown', (e) => {
 status.append(nmIn);
 } else status.append(p.name ? mk('b', null, p.name) : 'Wanted');
 acts.append(status);
+
 if (W.canEdit && SUPSEC.test(p.section) && p.status !== 'Got') {
 const cats = mk('div', 'bk-wv-cats'); cats.setAttribute('role', 'group'); cats.setAttribute('aria-label', 'Category');
 S.types.forEach((t) => { const b = mk('button', 'bk-af'); b.type = 'button'; b.title = S.plural[t]; b.setAttribute('aria-label', S.plural[t]); b.setAttribute('aria-pressed', String(catOf(p) === t)); b.disabled = W.busy;

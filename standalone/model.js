@@ -3,19 +3,16 @@
 'use strict';
 const names = ['priced','b1','bakutech','support'];
 const allNames = [...names,'wishlist'];
-const headers = {
-priced: ['#','Bakugan','Attribute','Finish / Edition','Notes','Est. Value (USD)','Season'],
-b1: ['#','Bakugan','Attribute','Finish / Edition','Notes','Value (USD)'],
-bakutech: ['#','Bakugan','Attribute','Finish / Edition','Notes','Value (USD)'],
-support: ['#','Name','Type','Season','Attribute','Accent','Diecast','Est. Value (USD)','Notes']
-};
-const attributes = new Set(['Pyrus','Aquos','Darkus','Haos','Subterra','Ventus']);
-const seasons = new Set(['Battle Brawlers','New Vestroia','Gundalian Invaders','Mechtanium Surge','BakuTech']);
-const types = new Set(['Trap','Battle Gear','Mobile Assault','BakuNano','Battle Suit','Mechtogan']);
+const schema = typeof module==='object'&&module.exports ? require('../dashboard/schema.js') : root.bkSchema;
+const headers = Object.fromEntries(names.map(n=>[n,schema.headers[n]]));
+const attributes = new Set(schema.attributes);
+const seasons = new Set(schema.seasons);
+const accents = new Set(['',...schema.accents]);
+const types = new Set(schema.support.map(x=>x[0]));
 const price = /^\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // Wishlist and Cards share the same snapshot; IDs are opaque strings.
-const extra = {wishlist: ['ID','Section','Group','Kind','Tag','Photo','Status','Name']};
+const extra = {wishlist: schema.headers.wishlist};
 function validate(name, snapshot) {
 if (extra[name]) {
 const rows = snapshot && snapshot.values;
@@ -27,7 +24,7 @@ for (const raw of rows.slice(1)) {
   const [id,section,group,kind,tag,photo,status] = raw.map(x=>x.trim());
   if (!id || !section || seen.has(id)) throw Error('wishlist: missing or duplicate ID/section');
   seen.add(id);
-  if (!['Figure','Card'].includes(kind) || !['Wanted','Got'].includes(status)) throw Error('wishlist: invalid kind or status');
+  if (!schema.wishlistKinds.includes(kind) || !schema.wishlistStatuses.includes(status)) throw Error('wishlist: invalid kind or status');
   if (photo && !/^\/_blob\/[0-9a-f]{32}$/.test(photo)) throw Error('wishlist: unsupported photo reference');
 }
 return clone(snapshot);
@@ -43,24 +40,47 @@ if (!r.some(Boolean)) return;
 if (!/^\d+$/.test(r[0]) || !Number.isSafeInteger(Number(r[0])) || Number(r[0])<1 || seen.has(Number(r[0]))) fail('invalid or duplicate ID');
 seen.add(Number(r[0]));
 if (!r[1]) fail('missing name');
-const a=r[support?4:2], p=r[support?7:5];
+const a=r[support?4:2], p=r[support?6:5];
 if(a && a.split('/').some(x=>!attributes.has(x.trim()))) fail('invalid attribute');
 if(p && (!price.test(p) || !Number.isFinite(Number(p.replace(/[$,]/g,''))))) fail('invalid price');
 if(name==='priced' && r[6] && !seasons.has(r[6])) fail('invalid season');
-if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !['','Copper','Gold','Silver'].includes(r[5]) || !['','true','false'].includes(r[6].toLowerCase()))) fail('invalid support classification');
+if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]))) fail('invalid support classification');
 });
 return clone(snapshot);
 }
 // A v1 backup intentionally omits Wishlist. Never interpret that as deletion.
 const reserved = new Set(['bk-collection-restore-v1','bk-collection-restore-v2','__proto__','constructor','prototype']);
+// Dashboard preferences a backup may carry, each with the only values the dashboard writes.
+const prefs = {
+'bk-theme':['light','dark'], 'bk-pview':['tiers','table'], 'bk-spview':['tiers','table'], 'bk-iside':['bakugan','support'],
+'bk-cview':['champs','shelf'], 'bk-ckind':['bakugan','support'], 'bk-bkind':['bakugan','support'],
+'bk-wsub':['bakugan','support','cards'], 'bk-wsize':['s','m','l'], 'bk-tier-compact':['0','1']
+};
+// Caches and in-flight state that only mean something in the browser that wrote them. Keys from retired
+// features (wishlist planning) are skipped like any other unknown key.
+const local = new Set(['bk-swarm','bk-wish-got-pending']);
+const plainObject = x => !!x && typeof x === 'object' && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype;
+// Returns the settings worth restoring and the keys left out. Anything malformed throws.
+function checkSettings(settings) {
+if (settings === undefined) settings = {};
+if (!plainObject(settings)) throw Error('Invalid dashboard settings');
+const kept = {}, ignored = [];
+for (const [k,v] of Object.entries(settings)) {
+  if (reserved.has(k) || !k.startsWith('bk-') || typeof v !== 'string' || v.length > 1e6) throw Error('Invalid dashboard setting: ' + k.slice(0,40));
+  if (local.has(k)) { ignored.push(k); continue; }
+  if (prefs[k]) { if (!prefs[k].includes(v)) throw Error('Invalid value for ' + k); kept[k] = v; continue; }
+  ignored.push(k);
+}
+return {settings: kept, ignored};
+}
+const settingKeys = Object.keys(prefs);
 function validateBackup(b) {
 if (!b || b.format !== 'bakugan-tracker' || ![1,2].includes(b.version) || !b.datasets || typeof b.datasets !== 'object' || Array.isArray(b.datasets)) throw Error('Unsupported backup format or version');
 const expected=b.version===1?names:allNames;
 if(Object.keys(b.datasets).sort().join('|')!==expected.slice().sort().join('|')) throw Error('Backup has missing or unexpected datasets');
 const datasets = Object.fromEntries(expected.map(n=>[n,validate(n,b.datasets[n])]));
-const settings = b.settings === undefined ? {} : b.settings;
-if(!settings || typeof settings !== 'object' || Array.isArray(settings) || Object.entries(settings).some(([k,v])=>!k.startsWith('bk-') || reserved.has(k) || typeof v !== 'string')) throw Error('Invalid dashboard settings');
-const out={format:'bakugan-tracker',version:b.version,datasets,settings:clone(settings)};
+const {settings} = checkSettings(b.settings);
+const out={format:'bakugan-tracker',version:b.version,datasets,settings};
 if(b.version===2) out.photos={mode:'published-references',ids:photoIds(datasets.wishlist)};
 return out;
 }
@@ -86,6 +106,6 @@ const set=(id,snapshot,data)=>{snapshots[id]=validate(id,snapshot);Object.assign
 const fail=(id,error)=>Object.assign(state(id),{status:'error',data:null,error:String(error)});
 return {state,set,fail,snapshots:()=>clone(snapshots),get:(id)=>state(id)};
 }
-const api={names,allNames,supportTypes:Object.freeze([...types]),validate,validateBackup,migrate,photoIds,diff,createStore};
+const api={names,allNames,supportTypes:Object.freeze([...types]),settingKeys:Object.freeze(settingKeys),validate,validateBackup,checkSettings,migrate,photoIds,diff,createStore};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.bkModel=api;
 })(typeof window==='object'?window:globalThis);
