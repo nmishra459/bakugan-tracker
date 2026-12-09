@@ -6,42 +6,17 @@ New working branch: `compact-tier-view`, based on `dashboard-improvements` at `5
 
 Keep `main` and `dashboard-improvements` unchanged. Use ordinary descriptive commit messages and the repository owner's authorized identity (`nmishra459` as author and committer). No attribution footers or generated-work labels in source, documentation or commits. Do not merge or publish to the original GitHub Pages site without owner approval.
 
-## Priority 1: Compact Tier View (implemented; verification pending)
+## Priority 1: Compact Tier View (implemented; desktop-only revision)
 
-Implementation: `dashboard/pieces.js` owns the toggle, localStorage preference and 280ms Web Animations FLIP-style ball repositioning/height interpolation; `dashboard/core.js` retains the complete matching tier DOM and toggles extra-item visibility without rebuilding on view changes, preserving the separate expanded state; `dashboard/index.html` adds a nine-dot toggle; `dashboard/style.css` scopes compact rules to the Bakugan tier list. The compact mode uses 24px balls on desktop and 18px on phones. Metadata hides immediately on entry and fades in on return; newly shown balls fade in. Keyboard Enter/Space opens cards. Reduced motion disables toggle animation. Browser tests added at `c92299b9b9e6667ccf0a18fc0f83309d38446fd7` for desktop normal motion and mobile reduced motion, node retention, visible metadata, ordering, keyboard open, persistence and full-view restoration. Independent visual review remains necessary.
+The owner clarified that Compact View should look like the existing mobile Price Spread strips, not a separate unlabeled gallery design. The feature is unavailable on mobile to avoid redundancy. This supersedes the initial balls-only proposal: retain the mobile strip's band headers (price range, count, value/share and median marker where applicable), but no individual piece names or prices. Match the existing strip typography, 15px ball size, 3px wrapping gap, 14px band spacing and transparent backgrounds; preserve descending tier order, artwork and interactions. The existing Price Spread chart is unchanged.
 
-### Product intent
+Implementation:
+- `dashboard/core.js` retains all tier icon nodes, adds a strip-style header per tier based on the same filtered data, and preserves the full mode's Show all/fewer state. Each ball remains keyboard/click accessible.
+- `dashboard/style.css` shares the phone Price Spread header rules with the compact tier headers; the compact layout matches the strip's spacing, size and density. The nine-dot toggle is hidden at viewport widths of 600px or less.
+- `dashboard/pieces.js` persists the desktop choice in `bk-tier-compact`, suspends it on mobile and restores it when returning to desktop. It retains the 280ms height and FLIP-style ball transition, with reduced-motion support. Compact headers fade in; full metadata returns when toggled off.
+- `tests/browser.test.cjs` covers desktop normal/reduced motion, visible strip headers, icon size, stable nodes, all matching pieces, keyboard activation, persistence, full restoration and mobile preference suspension on resize/reload.
 
-The owner likes the current mobile Price Spread fallback: vertically arranged price bands showing dense rows of recognizable ball icons. Add an optional condensed, balls-only mode for the **Inventory tier list** on desktop and mobile, with a smooth reversible transition between the existing full presentation and the new mode. The objective is to admire the collection without names, labels and financial information dominating it, not to create another page or a new chart. Do not replace the existing mobile Price Spread visualization.
-
-### Interaction and design
-
-- Add one small, clearly identifiable compact-view icon toggle next to the existing Tiers/Table switch. Use the established control styling, accessible name/title and aria-pressed state. Avoid a large new segmented control, settings panel or extra toolbar.
-- Default to the existing full view. Remember the selection across visits with a dedicated `bk-*` preference (suggested `bk-tier-compact`); handle unavailable localStorage gracefully.
-- Compact mode displays only the existing procedural ball artwork within the tier list: hide tier headings/ranges, counts, percentages (if present), totals, per-piece names and prices, and other visible text within the gallery. Retain a small, consistent gap between price tiers so their grouping and order remain perceptible. Keep search/filter/navigation controls outside the gallery available.
-- Use dense wrapping rows of consistently sized icons similar to the mobile Price Spread fallback, without changing procedural molds, attributes, finishes or card-opening behavior. Maintain descending value ordering and all current filters. Do not flatten or reorder tiers.
-- Show the entire matching priced collection in compact mode; avoid silently hiding pieces behind a text-heavy Show all button. Preserve the full mode's pre-existing expanded/collapsed tier state independently, so returning to Full restores it. This is a proposed implementation detail consistent with the visual gallery goal; verify it against the actual renderer and performance.
-- Animate metadata opacity and vertical collapse together with icon reflow; aim for a quick, smooth transition matching current page transitions (roughly 200–350ms). Prefer retained keyed DOM and CSS or FLIP for moving icons rather than a full rebuild or staggered re-entry animation. Cancel/settle stale transitions during rapid toggles, filter changes, resizing and navigation. Honor reduced motion with immediate stable state.
-- Ball icons must retain click/tap to inspect, accessible names and keyboard interaction. Hide text visually without removing essential screen-reader context. No unintended focus loss or horizontal overflow on phones.
-- Scope the toggle to Bakugan Tiers initially; hide/disable it when Table or Support Inventory is active, preserve its preference when returning. Do not change Support layout or Table as part of the feature. This scope is a recommended default because the request explicitly describes balls; consult owner if extending to Support.
-- Respect dark/light themes, screenshot export and existing sticky filter behavior. A compact screenshot should remain visually clean.
-
-### Implementation map (verified at base)
-
-- `dashboard/index.html`: Inventory is `#all-pieces`, with `.bk-pvhead`, `.bk-pvsw` Tiers/Table buttons, `#tier-list` and `.bk-tl[data-draw=tierlist]`. Put the toggle adjacent to the switch.
-- `dashboard/pieces.js`: handles Tiers/Table selection, `bk-pview` persistence, visibility changes and cascade animation. Integrate preference/state without causing unrelated dashboard redraws.
-- `dashboard/core.js`: `dash.draw('tierlist')` constructs `.bk-tlrow`, `.bk-tlbadge` and `.bk-chips` containing `.bk-chip` elements (dot, name span, price b). It sorts by value then name, applies shared `tierF`, caches a signature, and truncates large tiers with `.bk-more` and `st.open`. Compact mode should retain or reconcile existing nodes, not introduce a second independent dataset or silently bypass filtering. Review cache keys if compact state changes which records render.
-- `dashboard/core.js` Price Spread renderer (`swarm`) and `dashboard/style.css` phone Price Spread strips are the reference for the mobile ball-only visual density. Leave their existing functionality unchanged.
-- `dashboard/style.css` / `dashboard/light.css`: scope new visual rules to the tier view and compact state; avoid global modifications to ball artwork, Support packing or cards.
-- `standalone/model.js` / runtime: preferences already use `bk-*` settings; include the new setting in backup/restore handling.
-
-### Acceptance checks
-
-- Full mode is visually unchanged on first visit. Toggle compact and back without losing filters, ordering, expansion state, card interactions or preference.
-- Compact view has no visible pricing/name/count text within the tier gallery; all eligible records appear exactly once, grouped by original price bands, with stable icon artwork and reasonable gaps.
-- Check widths 320, 390, 768 and 1280px; no horizontal overflow, clipped balls, excessive blank space or jumpy height. Test light/dark, keyboard, touch, reduced motion and normal motion.
-- Rapidly toggle, filter, switch Tiers/Table and Bakugan/Support, navigate away/back and reload; no duplicate nodes, stale animation state or unrelated Champions reconstruction. Verify actual computed visibility and DOM identity where practical.
-- Add browser tests covering both motion preferences, filter equivalence, icon count/order, click-to-card, persistence and restoration of full mode. Capture desktop and phone screenshots for review.
+Acceptance: visually match the mobile Price Spread strip treatment on desktop, keep the normal mobile tier list unchanged, preserve filters and existing interactions, and verify no overflow or unwanted redraws. Review desktop appearance and animation in a browser before merge. Existing compact implementation and follow-up changes are in this branch; do not recreate the feature or reinstate the mobile toggle.
 
 ## Priority 2: Outstanding backup and model work
 
