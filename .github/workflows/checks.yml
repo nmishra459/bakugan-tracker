@@ -13,7 +13,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm install --no-save --no-package-lock playwright@1.49.1
+      - run: npm install --no-save --no-package-lock playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/*.test.cjs
       - run: python3 tools/update_data.py --check
+      - name: Check out pinned visual reference
+        uses: actions/checkout@v4
+        with:
+          ref: 26e0cc5bbf6d068e7743887b8f9107b6f4390381
+          path: .visual-reference
+      - name: Compare visual states
+        env:
+          BK_VISUAL_REFERENCE: .visual-reference
+        run: node tests/visual.cjs
+      - name: Upload visual comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression
+          path: visual-results/
+          if-no-files-found: ignore
+          retention-days: 14
