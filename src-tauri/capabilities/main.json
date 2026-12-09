@@ -1,0 +1,10 @@
+{
+  "identifier": "main-window",
+  "description": "Local desktop collection window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

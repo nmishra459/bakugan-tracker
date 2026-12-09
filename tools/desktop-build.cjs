@@ -1,0 +1,14 @@
+// Package runtime assets only; leave the web deployment unchanged.
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'desktop-dist');
+fs.rmSync(out,{recursive:true,force:true});
+fs.mkdirSync(out,{recursive:true});
+for(const name of ['dashboard','standalone','vendor','data','index.html','favicon.svg']){
+ fs.cpSync(path.join(root,name),path.join(out,name),{recursive:true});
+}
+const file=path.join(out,'index.html');
+fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</body>','<link rel="stylesheet" href="standalone/desktop.css">\n<script src="standalone/desktop.js"></script>\n</body>'));
+for(const p of ['dashboard/index.html','data/priced.json','data/wishlist.json','standalone/runtime.js','standalone/desktop.js']){
+ if(!fs.existsSync(path.join(out,p)))throw Error('Missing desktop asset: '+p);
+}
+console.log('Desktop assets staged at '+out);
