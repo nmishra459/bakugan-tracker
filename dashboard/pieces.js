@@ -6,40 +6,33 @@ const btns = [...sec.querySelectorAll('.bk-pvsw button')], views = [...sec.query
 const toggle = sec.querySelector('#bk-tier-compact'), tier = sec.querySelector('#tier-list');
 let compact = false; try { compact = localStorage.getItem('bk-tier-compact') === '1'; } catch (e) {}
 const phone = window.matchMedia('(max-width:600px)');
-let animations = [];
+let animation = null;
+const cancelAnimation = () => { if (animation) { animation.cancel(); animation = null; } };
 const setCompact = (next, animate = false) => {
   if (!tier || !toggle) return;
-  animations.forEach(a => a.cancel()); animations = [];
-  const list = tier.querySelector('.bk-tl');
-  const motion = animate && !phone.matches && list && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof list.animate === 'function';
-  const visible = e => e.getClientRects().length > 0;
-  const before = new Map();
-  const oldHeight = motion ? list.getBoundingClientRect().height : 0;
-  if (motion) list.querySelectorAll('.bk-chip .dot').forEach(e => { if (visible(e)) before.set(e, e.getBoundingClientRect()); });
+  cancelAnimation();
   compact = next;
-  tier.classList.toggle('compact', compact && !phone.matches);
-  toggle.setAttribute('aria-pressed', String(compact && !phone.matches));
-  toggle.title = compact ? 'Show full tier view' : 'Compact tier view';
-  if (list) list.querySelectorAll('.bk-chip').forEach(e => { e.tabIndex = visible(e) ? 0 : -1; });
-  if (motion) {
-    const duration = 280, easing = 'cubic-bezier(.2,.75,.25,1)';
-    const newHeight = list.getBoundingClientRect().height;
-    if (oldHeight && newHeight) animations.push(list.animate([{height: oldHeight+'px',overflow:'clip'},{height:newHeight+'px',overflow:'clip'}],{duration,easing}));
-    list.querySelectorAll('.bk-chip .dot').forEach(e => {
-      if (!visible(e)) return;
-      const b = before.get(e), n = e.getBoundingClientRect();
-      if (b && n.width) {
-        const dx = b.left-n.left, dy = b.top-n.top, scale = b.width/n.width;
-        if (Math.abs(dx)+Math.abs(dy)>1 || Math.abs(scale-1)>.01) animations.push(e.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',transformOrigin:'top left'},{transform:'none',transformOrigin:'top left'}],{duration,easing}));
-      } else animations.push(e.animate([{opacity:0},{opacity:1}],{duration:220,easing}));
-    });
-    list.querySelectorAll(compact ? '.bk-compact-head' : '.bk-tlbadge,.bk-chip > span,.bk-chip > b').forEach(e => { if(visible(e)) animations.push(e.animate([{opacity:0},{opacity:1}],{duration:220,easing})); });
+  const active = compact && !phone.matches;
+  // One class change, no per-ball geometry reads, forced layouts or animation layers.
+  tier.classList.toggle('compact', active);
+  toggle.setAttribute('aria-pressed', String(active));
+  toggle.title = active ? 'Show full tier view' : 'Compact tier view';
+  const list = tier.querySelector('.bk-tl');
+  if (!list) return;
+  list.classList.remove('bk-pop');
+  // Hidden extras are excluded from keyboard navigation by display:none.
+  list.querySelectorAll('.bk-chip').forEach(e => { e.tabIndex = 0; });
+  // Fade only the visible presentation, with no animated height or icon movement.
+  if (animate && !phone.matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof list.animate === 'function') {
+    animation = list.animate([{opacity:.65},{opacity:1}],{duration:140,easing:'ease-out'});
+    const current = animation;
+    current.onfinish = () => { if (animation === current) animation = null; };
   }
 };
 if (toggle && tier) {
   setCompact(compact);
   toggle.addEventListener('click', () => { if (phone.matches) return; setCompact(!compact, true); try { localStorage.setItem('bk-tier-compact', compact ? '1' : '0'); } catch(e) {} });
-  window.addEventListener('resize', () => { animations.forEach(a=>a.cancel()); animations=[]; });
+  window.addEventListener('resize', cancelAnimation);
   phone.addEventListener('change', () => setCompact(compact));
 }
 const show = (v, quiet) => { 
