@@ -12,7 +12,6 @@ if (t) t.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'});
 });
 
 // One filter bar (search, attribute, season, and B1/B2, 32/36 or Arc 1/Arc 2 within a season), used by All Pieces and the Tier List.
-const SIX = [...window.bkSchema.attributes];
 let tierF = null; // the Prices filter bar, shared by the price chart and the tier list
 const {filterBar} = window.bkFilters;
 // One filter bar for the whole Pieces section, made up front so it works whichever view is showing.
@@ -43,22 +42,12 @@ else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob)
 }
 
 
-const one = (name, src, field, fmt, count) => dash.draw(name, {
-mount: () => ({p: false}),
-update: (el, st) => {
+const one = (name, src, field, fmt) => dash.draw(name, (el) => {
 const d = dash.data(src);
 if (d.status === 'loading') return;
 el.classList.remove('dash-skeleton');
 const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0][field] : null;
-d3.select(el).interrupt();
-if (v == null) { el.textContent = '—'; return; }
-if (false) {
-st.p = true;
-d3.select(el).transition().duration(1600).ease(d3.easeCubicOut)
-.tween('text', () => { const i = d3.interpolateNumber(0, v); return (t) => { el.textContent = fmt(i(t)); }; })
-.on('end interrupt', () => { el.textContent = fmt(v); });
-} else { st.p = true; el.textContent = fmt(v); }
-}
+el.textContent = v == null ? '—' : fmt(v);
 });
 // Value in the header: the Bakugan plus any support pieces.
 dash.draw('kValue', (el) => {
@@ -84,12 +73,8 @@ tip.append(a, b, c); tip.hidden = false;
 };
 const tipMove = (el, tip, x, y, w) => { tip.style.left = Math.max(0, Math.min(x + 14, w - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px'; };
 const showTip = (el, tip, r, x, y) => {
-tip.replaceChildren();
-const a = document.createElement('div'); a.style.fontWeight = '600'; a.textContent = r.bakugan;
-const b = document.createElement('div'); b.className = 't2'; b.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · ') || 'Standard';
-const c = document.createElement('div'); c.textContent = (r.value == null ? 'No value' : money(r.value)) + (r.tab === 'Priced' ? '' : ' · ' + r.tab);
-tip.append(a, b, c); tip.hidden = false;
-tip.style.left = Math.max(0, Math.min(x + 14, el.clientWidth - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px';
+tipFill(tip, r);
+tipMove(el, tip, x, y, el.clientWidth);
 };
 const grow = (el, st) => {
 const bars = el.querySelectorAll('.bk-bar>i');
