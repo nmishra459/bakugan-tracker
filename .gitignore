@@ -13,3 +13,4 @@ signed-preview/
 *.p12
 
 src-tauri/installer-art/
+native-storage/target/
