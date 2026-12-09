@@ -1157,6 +1157,9 @@ const pop = motion && (!st.p || (st.sig != null && st.sig !== sig));
 if (pop) { el.classList.remove('bk-pop'); void el.offsetWidth; el.classList.add('bk-pop'); } else el.classList.remove('bk-pop');
 st.p = true; st.sig = sig;
 let k = 0;
+const eligible = a.data.filter(p => p.value != null && p.value >= 0 && st.f.pass(p));
+const total = d3.sum(eligible, p => p.value);
+const median = d3.median(eligible, p => p.value);
 el.replaceChildren(...t.data.map((row) => {
 const [col, range, lo, hi] = TL[row.tier];
 const wrap = document.createElement('div'); wrap.className = 'bk-tlrow'; wrap.dataset.tier = row.tier;
@@ -1174,6 +1177,14 @@ cv.dataset.source = 'tierList'; cv.dataset.field = 'value'; cv.dataset.where = '
 }
 c.append(cp, ' pcs · ', cv); badge.append(L, r, c);
 const chips = document.createElement('div'); chips.className = 'bk-chips';
+// The compact header mirrors the phone Price Spread bands; individual pieces stay unlabeled.
+const head = document.createElement('div'); head.className = 'bk-compact-head';
+const n = document.createElement('span'); n.className = 'n'; n.style.color = col; n.textContent = range;
+if (median != null && median >= lo && median < hi) n.append(Object.assign(document.createElement('em'), {textContent:'median ' + money(median)}));
+const value = d3.sum(pcs,p=>p.value);
+const count = document.createElement('span'); count.className = 'k'; count.textContent = pcs.length + ' pcs' + (value && total ? ' · ' + Math.round(value/total*100) + '%' : '');
+const amount = document.createElement('b'); amount.textContent = money(value);
+head.append(n,count,amount);
 wrap.dataset.count = pcs.length;
 wrap.classList.toggle('bk-tier-empty', !pcs.length);
 pcs.forEach((p, index) => {
@@ -1191,7 +1202,7 @@ btn.textContent = st.open[row.tier] ? 'Show fewer' : 'Show all ' + pcs.length;
 btn.addEventListener('click', () => { st.open[row.tier] = !st.open[row.tier]; applyOpen(); });
 chips.append(btn);
 }
-wrap.append(badge, chips); return wrap;
+wrap.append(badge, head, chips); return wrap;
 }));
 applyOpen();
 }
