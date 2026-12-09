@@ -255,4 +255,27 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
+  await t.test('wishlist planning saves locally and search retains tiles',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    await page.click('.bk-tab[data-tab=wishlist]');
+    const tile=page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first();
+    await tile.waitFor();
+    const id=await tile.getAttribute('data-id');
+    await tile.click();
+    await page.getByRole('combobox',{name:'Wishlist priority',exact:true}).selectOption('High');
+    await page.getByRole('spinbutton',{name:'Target price USD'}).fill('42.50');
+    await page.getByRole('button',{name:'Save plan',exact:true}).click();
+    await page.waitForFunction(id=>JSON.parse(localStorage.getItem('bk-wishlist-plan-v1')||'{}')[id]?.target===42.5,id);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.querySelector('[data-draw=wPlan]').textContent.includes('$42.5'));
+    await page.evaluate(id=>{window.__wishTile=document.querySelector('#wish-gallery .bk-wtile[data-id="'+id+'"]');},id);
+    await page.getByRole('searchbox',{name:'Search wishlist'}).fill(id);
+    await page.waitForFunction(id=>[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile:not([hidden])')].every(t=>t.dataset.id===id),id);
+    await page.getByRole('button',{name:'Clear',exact:true}).click();
+    assert.ok(await page.evaluate(()=>window.__wishTile.isConnected));
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector('[data-draw=wPlan]')?.textContent.includes('$42.5'));
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
 });
