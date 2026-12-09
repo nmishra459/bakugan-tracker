@@ -237,4 +237,14 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.deepEqual(errors,[]);await ctx.close();
   });
 
+  await t.test('rapid normal-motion page switching settles one interactive page',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    await page.evaluate(()=>{for(const name of ['wishlist','config','collection','wishlist','config'])document.querySelector('.bk-tab[data-tab="'+name+'"]').click();});
+    await page.waitForFunction(()=>{const p=document.querySelector('#config');return p&&!p.hidden&&!p.inert&&[...document.querySelectorAll('.bk-page')].filter(x=>!x.hidden&&!x.inert).length===1&&!document.querySelector('.bk-ghost,.bk-enter,.bk-leave');});
+    assert.equal(await page.locator('.bk-tab[data-tab=config]').getAttribute('aria-selected'),'true');
+    await page.locator('.bk-tab[data-tab=collection]').click();
+    await page.waitForFunction(()=>!document.querySelector('.bk-ghost,.bk-enter,.bk-leave'));
+    assert.deepEqual(errors,[]);await ctx.close();
+  });
+
 });
