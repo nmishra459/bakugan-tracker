@@ -18,3 +18,12 @@
 .bk-find :is(button):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .bk-find-list{max-height:min(430px,calc(100dvh - 220px))}
 @media(max-width:600px){.bk-find{padding:16px 8px}.bk-find-scopes{gap:2px;padding:6px}.bk-find-scopes button{padding:4px 7px}.bk-find-it{gap:8px;padding:8px 6px}.bk-find-list{max-height:min(55vh,calc(100dvh - 180px))}}
+
+/* Theme-aware scrollbars across the dashboard, including search and nested tables. */
+.bk{color-scheme:dark;--bk-scroll-thumb:rgba(150,160,178,.36);--bk-scroll-hover:rgba(150,160,178,.58);--bk-scroll-track:transparent}
+.bk.light{color-scheme:light;--bk-scroll-thumb:rgba(45,55,72,.28);--bk-scroll-hover:rgba(45,55,72,.48)}
+.bk,.bk *{scrollbar-width:thin;scrollbar-color:var(--bk-scroll-thumb) var(--bk-scroll-track)}
+.bk::-webkit-scrollbar,.bk *::-webkit-scrollbar{width:8px;height:8px}
+.bk::-webkit-scrollbar-track,.bk *::-webkit-scrollbar-track,.bk *::-webkit-scrollbar-corner{background:var(--bk-scroll-track)}
+.bk::-webkit-scrollbar-thumb,.bk *::-webkit-scrollbar-thumb{background:var(--bk-scroll-thumb);border:2px solid transparent;background-clip:padding-box;border-radius:8px}
+.bk::-webkit-scrollbar-thumb:hover,.bk *::-webkit-scrollbar-thumb:hover{background-color:var(--bk-scroll-hover)}
