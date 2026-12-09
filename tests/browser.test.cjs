@@ -116,14 +116,14 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const movingDots = () => page.locator('#tier-list .bk-chip .dot').evaluateAll(es => es.filter(e => e.style.transform || getComputedStyle(e).transform !== 'none').length);
       const moving = await movingDots();
       const running = await page.locator('#tier-list .bk-flip-run').count();
-      assert.ok(moving <= 400, 'Animation work must remain bounded');
+      assert.ok(moving <= total, 'Each piece has at most one moving dot');
       if (motion === 'reduce') assert.equal(running,0);
       await page.waitForTimeout(600);
       assert.equal(await movingDots(),0);
       assert.equal(await page.locator('#tier-list .bk-flip,.bk-flip-ghosts').count(),0);
       if(motion==='no-preference'){
         const stats=await page.evaluate(()=>window.bkTierMotionStats);
-        assert.ok(stats && stats.tracks>0 && stats.tracks<=400,'The transition must actually move balls');
+        assert.ok(stats && stats.tracks>0 && stats.tracks<=total,'The transition must actually move balls');
         assert.equal(stats.mode,'compositor');
         assert.equal(stats.duration,500);
         assert.equal(stats.reason,'completed');
@@ -490,6 +490,35 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal(await page.evaluate(()=>window.bkTierRenderStats.created),0);
       await list.locator('.bk-chip:visible').first().click();
       await page.waitForSelector('.bk-cv.open');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
+  await t.test('universal search opens owned and wishlist entries and supports keyboard navigation',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>['all','support','wishlist'].every(n=>dash.data(n).status==='ok'));
+      const palette=page.locator('#bk-find'), input=page.locator('#bk-find-q'), options=palette.locator('[role=option]');
+      await page.locator('#bk-findbtn').click();
+      await palette.waitFor();
+      await input.fill('zzzznoresult');
+      assert.equal(await options.count(),0);
+      await input.fill('');
+      const first=await options.first().getAttribute('id');
+      await input.press('ArrowDown');
+      assert.notEqual(await input.getAttribute('aria-activedescendant'),first);
+      await input.press('Escape');
+      await palette.waitFor({state:'hidden'});
+      for(const [scope,kind,viewer] of [['collection','collection','.bk-cv.open'],['support','support','.bk-cv.open'],['wishlist','wishlist','.bk-wv.open'],['cards','cards','.bk-wv.open']]){
+        await page.locator('#bk-findbtn').click();
+        await palette.locator('[data-search-scope='+scope+']').click();
+        await options.first().waitFor();
+        assert.ok(await options.evaluateAll((els,k)=>els.every(e=>e.dataset.kind===k),kind));
+        await options.first().click();
+        await page.waitForSelector(viewer);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector(viewer,{state:'hidden'});
+      }
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });
