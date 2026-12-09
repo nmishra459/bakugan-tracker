@@ -36,3 +36,10 @@ test('very expensive pieces stay inside their regions',()=>{
 const l=layout([{key:'Battle Gear',rs:[{id:'1',value:5000},{id:'2',value:5}]},{key:'Traps',rs:[{id:'3',value:5}]}],280);
 for(const t of l.tiles)for(const n of t.nodes)assert.ok(n.x-n.r>=-.001&&n.x+n.r<=t.w+.001);
 });
+test('the real Support breakdown stays within 500px tall at 840px wide',()=>{
+const rows=JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../data/support.json'),'utf8')).values.slice(1);
+const groups=Object.entries(rows.reduce((o,r)=>{(o[r[2]]||=[]).push({id:r[0],value:Number(r[7].replace(/[$,]/g,''))||0});return o;},{})).map(([key,rs])=>({key,rs}));
+const l=layout(groups,840);
+assert.ok(l.height<=500,'height '+l.height);
+assert.equal(l.tiles.reduce((n,t)=>n+t.nodes.length,0),rows.length);
+});
