@@ -3,7 +3,7 @@
 const {ballBg, cssBall, C, money} = window.bk;
 const pct = d3.format('.0%');
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
-const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const SIX = [...window.bkSchema.attributes];
 const enc = (v) => encodeURIComponent(String(v));
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const mark = (e, src, field, id) => { e.dataset.source = src; e.dataset.field = field; e.dataset.where = 'id=' + enc(id); return e; };
@@ -231,7 +231,7 @@ if (r.value != null) { stat('Rank', '#' + (1 + all.filter((p) => (p.value ?? -1)
 stat('Copies', String(copies.length));
 // Coverage, as on a Bakugan card: which attributes (or, for BakuNano, which accents) of this piece you own.
 const vers = mk('div', 'bk-tc-vers'), dots = mk('div', 'bk-tc-dots bk-tc-sdots');
-const nano = r.type === 'BakuNano', opts = nano ? ['Copper', 'Gold', 'Silver'] : ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const nano = r.type === 'BakuNano', opts = nano ? [...window.bkSchema.accents] : [...window.bkSchema.attributes];
 vers.append(mk('span', 'l', nano ? 'Accent coverage' : 'Attribute coverage'));
 opts.forEach((o) => { const has = copies.some((p) => (nano ? p.accent : p.attribute) === o); const d = mk('i', has ? 'on' : '');
 d.innerHTML = window.bkSupportArt ? window.bkSupportArt({...r, attribute: nano ? r.attribute : o, accent: nano ? o : r.accent, diecast: false}) : '';

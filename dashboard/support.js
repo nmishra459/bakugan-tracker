@@ -412,7 +412,7 @@ const all = mk('button', 'bk-af', 'All'); all.type = 'button'; all.dataset[key] 
 vals.forEach((v) => { const b = mk('button', 'bk-af'); b.type = 'button'; b.dataset[key] = v; b.title = v; b.setAttribute('aria-label', v); b.append(icon(v)); g0.append(b); });
 g0.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const v = b.dataset[key], set = st[key]; if (!v) set.clear(); else if (set.has(v)) set.delete(v); else set.add(v); paint(); }));
 return g0; };
-const attrs = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].filter((a) => rs.some((r) => r.attribute === a)), mets = ['Gold', 'Silver', 'Copper'].filter((m) => rs.some((r) => r.accent === m));
+const attrs = [...window.bkSchema.attributes].filter((a) => rs.some((r) => r.attribute === a)), mets = ['Gold', 'Silver', 'Copper'].filter((m) => rs.some((r) => r.accent === m));
 achips.replaceChildren(grp('Attribute', 'apick', attrs, (a) => (window.bkAttrIcon ? window.bkAttrIcon(a, 18) : mk('i'))),
 grp('Accent', 'mpick', mets, (m) => { const i = mk('i', 'bk-msw'); i.innerHTML = window.bkMetalIcon ? window.bkMetalIcon(m) : ''; return i; }));
 };

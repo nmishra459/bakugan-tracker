@@ -1,7 +1,7 @@
 
 {
 const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', WISH_TAB = 1118291699, GS = 'Google Sheets';
-const SIX = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
+const SIX = [...window.bkSchema.attributes];
 const int = d3.format(',');
 const FIGCOL = ['--dk', '--ha', '--su', '--ve', '--py', '--aq', '--dk', '--ve', '--su'];
 const CARDCOL = {'Copper Gate Cards': '#d9814a', 'Silver Gate Cards': '#c9d1dc', 'Gold Gate Cards': '#f2c14e', 'Blue Ability Cards': 'var(--aq)', 'Green Ability Cards': 'var(--ve)', 'Red Ability Cards': 'var(--py)'};
@@ -21,7 +21,7 @@ const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
 // ---- planning (this browser only) ----
 // Priorities and target prices live in this browser, as does the budget pick list. Neither touches the sheet
 // or the published site, and both go into the browser backup.
-const PLAN_KEY = 'bk-wishlist-plan-v1', BUDGET_KEY = 'bk-wishlist-budget-v1', PRIOS = ['High', 'Normal', 'Low'];
+const PLAN_KEY = 'bk-wishlist-plan-v1', BUDGET_KEY = 'bk-wishlist-budget-v1', PRIOS = [...window.bkSchema.priorities];
 const readJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : fb; } catch (e) { return fb; } };
 let plan = readJSON(PLAN_KEY, {});
 const planOf = (id) => { const p = Object.hasOwn(plan, id) ? plan[id] : null;
@@ -143,7 +143,7 @@ dash.refresh('wishlist');
 say(name ? 'Named ' + name + '.' : 'Name cleared.');
 });
 
-const SUP_SEASON = {Trap: 'New Vestroia', 'Battle Gear': 'Gundalian Invaders', 'Mobile Assault': 'Gundalian Invaders', BakuNano: 'Mechtanium Surge', 'Battle Suit': 'Mechtanium Surge', Mechtogan: 'Mechtanium Surge'};
+const SUP_SEASON = window.bkSchema.supportSeasons;
 const markGot = async (p, name) => { const row = await findRow(p.id); await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!G' + row + ':H' + row, values: [['Got', name]]}); };
 const gotCard = (p) => run('Marking as got', async () => {
 await markGot(p, p.name || '');
@@ -630,7 +630,7 @@ if (sup) { ty = mk('select'); ty.name = 'type'; S.types.forEach((t) => ty.append
 const at = mk('select'); at.name = 'attr';
 [['', 'Attribute-less'], ...SIX.map((a) => [a, a])].forEach(([v, t]) => at.append(new Option(t, v)));
 field('Attribute', at);
-if (sup) { ac = mk('select'); ac.name = 'accent'; ['', 'Gold', 'Silver', 'Copper'].forEach((a) => ac.append(new Option(a || 'No accent', a))); field('Accent', ac); }
+if (sup) { ac = mk('select'); ac.name = 'accent'; ['', ...window.bkSchema.accents].forEach((a) => ac.append(new Option(a || 'No accent', a))); field('Accent', ac); }
 else field('Treatment', Object.assign(mk('input'), {name: 'treatment', maxLength: 40, placeholder: 'e.g. BakuGold, Translucent', autocomplete: 'off'}));
 let dst = null;
 if (!sup) { dst = mk('select'); dst.name = 'dest'; Object.entries(DEST).forEach(([k, v]) => dst.append(new Option(v, k))); dst.value = destOf(p); field('Goes to', dst); }

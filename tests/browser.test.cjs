@@ -267,8 +267,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await tiles.first().waitFor();
     const ids=await tiles.evaluateAll(es=>es.map(e=>e.dataset.id));
     const [a,b,c]=ids;
-    // Count image loads from here on: filtering, sorting and saving plans must not reload photos.
-    await page.evaluate(()=>{window.__imgs=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(e.initiatorType==='img')window.__imgs++;})).observe({type:'resource'});
+    // Count photo swaps from here on: filtering, sorting and saving plans must not replace an image or change its source.
+    // (Watching the DOM rather than network entries keeps photos that were still lazily arriving out of the count.)
+    await page.evaluate(()=>{window.__imgs=0;new MutationObserver(l=>l.forEach(m=>{if(m.type==='attributes'&&m.target.tagName==='IMG')window.__imgs++;else m.addedNodes.forEach(n=>{if(n.nodeType===1&&(n.tagName==='IMG'||n.querySelector('img')))window.__imgs++;});})).observe(document.getElementById('wish-gallery'),{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset']});
       window.__nodes=new Map([...document.querySelectorAll('#wish-gallery .bk-wtile')].map(t=>[t.dataset.id,t]));});
     const setPlan=async(id,prio,target)=>{
       await page.locator(`#wish-gallery .bk-wsv.on .bk-wtile[data-id="${id}"]`).click();

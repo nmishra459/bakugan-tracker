@@ -3,19 +3,16 @@
 'use strict';
 const names = ['priced','b1','bakutech','support'];
 const allNames = [...names,'wishlist'];
-const headers = {
-priced: ['#','Bakugan','Attribute','Finish / Edition','Notes','Est. Value (USD)','Season'],
-b1: ['#','Bakugan','Attribute','Finish / Edition','Notes','Value (USD)'],
-bakutech: ['#','Bakugan','Attribute','Finish / Edition','Notes','Value (USD)'],
-support: ['#','Name','Type','Season','Attribute','Accent','Diecast','Est. Value (USD)','Notes']
-};
-const attributes = new Set(['Pyrus','Aquos','Darkus','Haos','Subterra','Ventus']);
-const seasons = new Set(['Battle Brawlers','New Vestroia','Gundalian Invaders','Mechtanium Surge','BakuTech']);
-const types = new Set((typeof module==='object'&&module.exports?require('../dashboard/schema.js'):root.bkSchema).support.map(x=>x[0]));
+const schema = typeof module==='object'&&module.exports ? require('../dashboard/schema.js') : root.bkSchema;
+const headers = Object.fromEntries(names.map(n=>[n,schema.headers[n]]));
+const attributes = new Set(schema.attributes);
+const seasons = new Set(schema.seasons);
+const accents = new Set(['',...schema.accents]);
+const types = new Set(schema.support.map(x=>x[0]));
 const price = /^\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // Wishlist and Cards share the same snapshot; IDs are opaque strings.
-const extra = {wishlist: ['ID','Section','Group','Kind','Tag','Photo','Status','Name']};
+const extra = {wishlist: schema.headers.wishlist};
 function validate(name, snapshot) {
 if (extra[name]) {
 const rows = snapshot && snapshot.values;
@@ -27,7 +24,7 @@ for (const raw of rows.slice(1)) {
   const [id,section,group,kind,tag,photo,status] = raw.map(x=>x.trim());
   if (!id || !section || seen.has(id)) throw Error('wishlist: missing or duplicate ID/section');
   seen.add(id);
-  if (!['Figure','Card'].includes(kind) || !['Wanted','Got'].includes(status)) throw Error('wishlist: invalid kind or status');
+  if (!schema.wishlistKinds.includes(kind) || !schema.wishlistStatuses.includes(status)) throw Error('wishlist: invalid kind or status');
   if (photo && !/^\/_blob\/[0-9a-f]{32}$/.test(photo)) throw Error('wishlist: unsupported photo reference');
 }
 return clone(snapshot);
@@ -47,7 +44,7 @@ const a=r[support?4:2], p=r[support?7:5];
 if(a && a.split('/').some(x=>!attributes.has(x.trim()))) fail('invalid attribute');
 if(p && (!price.test(p) || !Number.isFinite(Number(p.replace(/[$,]/g,''))))) fail('invalid price');
 if(name==='priced' && r[6] && !seasons.has(r[6])) fail('invalid season');
-if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !['','Copper','Gold','Silver'].includes(r[5]) || !['','true','false'].includes(r[6].toLowerCase()))) fail('invalid support classification');
+if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]) || !['','true','false'].includes(r[6].toLowerCase()))) fail('invalid support classification');
 });
 return clone(snapshot);
 }

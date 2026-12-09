@@ -11,14 +11,14 @@ const TABS = [
 {id: 'bakutech', name: 'BakuTech', label: 'BakuTech', sheetId: 104},
 {id: 'support', name: 'Support', label: 'Support', sheetId: 9100, support: true}];
 const ATTRS = ['', 'Pyrus', 'Darkus', 'Aquos', 'Ventus', 'Subterra', 'Haos'];
-const SEASONS = ['', 'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
+const SEASONS = ['', ...window.bkSchema.seasons.filter((x) => x !== 'BakuTech')];
 const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS'};
 // Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (B2 only, from the Seasons tab).
 const COLS = [{k: 'bakugan', c: 'B', label: 'Bakugan'}, {k: 'attribute', c: 'C', label: 'Attribute', opts: ATTRS},
 {k: 'finish', c: 'D', label: 'Finish / Edition'}, {k: 'notes', c: 'E', label: 'Notes'}, {k: 'value', c: 'F', label: 'Value'},
 {k: 'season', c: 'G', label: 'Season', opts: SEASONS, onlySeason: true}];
 // Support columns: A #, B Name, C Type, D Season, E Attribute, F Accent, G Diecast (checkbox), H Est. Value, I Notes.
-const STYPES = window.BK_SUP.types, ACCENTS = ['', 'Gold', 'Silver', 'Copper'];
+const STYPES = window.BK_SUP.types, ACCENTS = ['', ...window.bkSchema.accents];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'diecast', c: 'G', label: 'Diecast', bool: true}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'H', label: 'Value'}, {k: 'notes', c: 'I', label: 'Notes'}];

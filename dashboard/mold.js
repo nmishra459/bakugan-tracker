@@ -42,8 +42,8 @@ return {columns: ['id', 'row', 'num', 'name', 'type', 'season', 'attribute', 'ac
 dash.calc('all', {title: 'Every piece', description: 'The B2, B1 and BakuTech tabs stacked, with a grouped attribute.',
 inputs: ['priced', 'b1', 'bakutech'],
 fn: (priced, b1, bakutech) => {
-const six = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'];
-const SEASONS = ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
+const six = [...window.bkSchema.attributes];
+const SEASONS = window.bkSchema.seasons.filter((x) => x !== 'BakuTech');
 const tag = (rows, tab) => rows.map((r) => ({...r, tab, id: tab + '-' + (r.num ?? r.bakugan),
 season: tab === 'Priced' ? (SEASONS.includes(r.season) ? r.season : '') : tab === 'B1' ? 'Battle Brawlers' : tab === 'BakuTech' ? 'BakuTech' : '',
 group: six.includes(r.attribute) ? r.attribute : 'Attribute-less'}));
@@ -109,14 +109,14 @@ return {tier, pieces: b.length, value: b.reduce((s, r) => s + r.value, 0)}; });
 }});
 
 dash.calc('attrTop', {title: 'Top pieces per attribute', description: 'The five most valuable pieces in each of the six attributes.', inputs: ['all'],
-fn: (all) => ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'].flatMap((a) => all.filter((r) => r.group === a && r.value != null)
+fn: (all) => [...window.bkSchema.attributes].flatMap((a) => all.filter((r) => r.group === a && r.value != null)
 .sort((x, y) => y.value - x.value || x.bakugan.localeCompare(y.bakugan)).slice(0, 5)
 .map((r, i) => ({attribute: a, rank: i + 1, id: r.id, bakugan: r.bakugan, finish: r.finish, notes: r.notes, value: r.value})))});
 
 dash.calc('bySeason', {title: 'Value by season', description: 'Pieces and value from each season of the show, by the season the mold debuted in (from the Seasons tab).', inputs: ['all'],
 fn: (all) => {
 const total = all.reduce((s, r) => s + (r.value || 0), 0);
-return ['Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge', 'BakuTech'].map((s, i) => {
+return [...window.bkSchema.seasons].map((s, i) => {
 const rs = all.filter((r) => r.season === s), value = rs.reduce((a, r) => a + (r.value || 0), 0);
 const top = rs.filter((r) => r.value != null).sort((a, b) => b.value - a.value)[0] || {};
 return {season: s, n: i + 1, pieces: rs.length, value, share: total ? value / total : 0, topId: top.id || '', topName: top.bakugan || '', topAttr: top.attribute || '', topValue: top.value ?? null};
