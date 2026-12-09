@@ -9,7 +9,7 @@ const backup = () => ({format:'bakugan-tracker',version:1,datasets:JSON.parse(JS
 test('all committed snapshots validate',()=>{for(const n of model.names)assert.deepEqual(model.validate(n,datasets[n]),datasets[n]);});
 test('invalid backups never validate',()=>{
 for(const mutate of [
-b=>b.version=2,b=>delete b.datasets.support,b=>b.datasets.priced.values.push(b.datasets.priced.values[1]),b=>b.datasets.priced.values[1][5]='-2',b=>b.datasets.support.values[1][2]='unknown',b=>b.settings.other='bad'
+b=>b.version=3,b=>delete b.datasets.support,b=>b.datasets.priced.values.push(b.datasets.priced.values[1]),b=>b.datasets.priced.values[1][5]='-2',b=>b.datasets.support.values[1][2]='unknown',b=>b.settings.other='bad'
 ]){const b=backup();mutate(b);assert.throws(()=>model.validateBackup(b));}
 });
 test('backup roundtrip and review diff',()=>{
@@ -33,3 +33,29 @@ for(const [name,expected] of [['Blue Neo Dragonoid (Diecast)','Neo Dragonoid'],[
 assert.equal(window.bkSub({tab:'B1'}),'B1');assert.equal(window.bkSub({tab:'BakuTech',notes:'32mm'}),'32');assert.equal(window.bkSub({season:'Mechtanium Surge',bakugan:'Mercury Dragonoid'}),'A1');
 });
 test('dashboard scripts parse',()=>{for(const dir of ['dashboard','standalone'])for(const file of fs.readdirSync(path.join(__dirname,'..',dir)).filter(f=>f.endsWith('.js')))new vm.Script(fs.readFileSync(path.join(__dirname,'..',dir,file),'utf8'),{filename:file});});
+
+const wishlist=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/wishlist.json'),'utf8'));
+const v2=()=>({...backup(),version:2,datasets:{...backup().datasets,wishlist:JSON.parse(JSON.stringify(wishlist))}});
+test('v2 includes all wishlist and card records and a photo reference manifest',()=>{
+const b=model.validateBackup(v2());assert.equal(b.version,2);assert.deepEqual(b.datasets.wishlist,wishlist);
+assert.equal(b.photos.mode,'published-references');assert.ok(b.photos.ids.length>0);
+assert.equal(new Set(b.photos.ids).size,b.photos.ids.length);
+});
+test('legacy migration retains the current wishlist, including local changes',()=>{
+const current=v2().datasets;current.wishlist.values[1][6]='Got';
+const migrated=model.migrate(backup(),current);
+assert.equal(migrated.version,2);assert.deepEqual(migrated.datasets.wishlist,current.wishlist);
+assert.deepEqual(model.diff(current,migrated.datasets).find(x=>x.dataset==='wishlist'),{dataset:'wishlist',added:0,removed:0,changed:0});
+});
+test('wishlist diff uses string identities rather than numeric coercion',()=>{
+const a=v2(),b=v2();b.datasets.wishlist.values[1][6]='Got';b.datasets.wishlist.values.pop();
+assert.deepEqual(model.diff(a.datasets,b.datasets).find(x=>x.dataset==='wishlist'),{dataset:'wishlist',added:0,removed:1,changed:1});
+});
+test('malformed wishlist and reserved settings are rejected',()=>{
+for(const mutate of [
+b=>delete b.datasets.wishlist,b=>b.datasets.wishlist.values.push(b.datasets.wishlist.values[1]),
+b=>b.datasets.wishlist.values[1][0]='',b=>b.datasets.wishlist.values[1][5]='javascript:alert(1)',
+b=>b.datasets.wishlist.values[1][6]='Unknown',b=>b.settings['bk-collection-restore-v2']='bad',
+b=>b.settings['bk-collection-restore-v1']='bad',b=>b.settings=null
+]){const b=v2();mutate(b);assert.throws(()=>model.validateBackup(b));}
+});
