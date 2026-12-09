@@ -20,7 +20,7 @@
 .bk-lede b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:24px}
 .bk-kpi{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden}
-.bk-kpi::after{content:"";position:absolute;inset:auto -30% -60% auto;width:120px;height:120px;border-radius:50%;background:var(--g,var(--aq));filter:blur(40px);opacity:.28}
+.bk-kpi::after{display:none}
 .bk-kpi .l{font-size:13px;color:var(--mut)}
 .bk-kpi .v{font-family:'BK Russo',system-ui, sans-serif;font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-variant-numeric:tabular-nums;margin-top:6px;color:#fff;white-space:nowrap}
 .bk-kpi .s{font-size:13px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -211,7 +211,7 @@
 .bk-tc-x:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 .bk-tc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:36px;min-height:28px}
 .bk-tc-attr{font-family:'BK Russo',system-ui, sans-serif;text-transform:uppercase;letter-spacing:.12em;font-size:14px;color:var(--c)}
-.bk-tc-stage{display:grid;place-items:center;height:160px;margin:6px 0 4px;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 35%,transparent),transparent)}
+.bk-tc-stage{display:grid;place-items:center;height:160px;margin:6px 0 4px;background:none}
 .bk-tc-name{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:26px;line-height:1.1;margin:0}
 .bk-tc-sub{font-size:13px;color:#b9c3d6;margin-top:4px}
 .bk-tc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 12px;text-align:left}
@@ -265,7 +265,7 @@
 .bk-tabs{display:flex;gap:6px;margin:0 0 clamp(18px,3vw,28px);padding:5px;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.28);width:max-content;max-width:100%}
 .bk-tab{font:inherit;font-family:'BK Russo',system-ui, sans-serif;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:9px 18px;min-height:42px;border-radius:12px;border:0;background:none;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
 .bk-tab:hover{color:#fff}
-.bk-tab[aria-selected=true]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(59,140,255,.6)}
+.bk-tab[aria-selected=true]{color:#fff;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .bk-tab[data-tab=wishlist][aria-selected=true]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px -8px rgba(255,138,31,.7)}
 /* wishlist */
 .bk-title.wish{background:linear-gradient(100deg,#fff 25%,#ffd23f 60%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -572,7 +572,7 @@
 .bk-card.bk-wsec::before{display:none}
 .bk-wsec .bk-wh{align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .bk-wsec h2{display:flex;align-items:center;gap:10px;font-size:clamp(18px,2vw,22px)}
-.bk-wsec h2::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 70%,transparent)}
+.bk-wsec h2::before{display:none}
 .bk-wgroup{margin:clamp(44px,6vw,64px) 0 -8px;font-size:clamp(16px,1.8vw,20px);letter-spacing:.08em;text-transform:uppercase}
 .bk-wadd{min-height:32px;padding:5px 12px;font-size:12px;border:1px solid var(--line);background:none;color:var(--mut);transition:color .2s,border-color .2s,background .2s}
 .bk-wadd:hover{color:#fff;border-color:color-mix(in srgb,var(--c) 60%,var(--line));background:color-mix(in srgb,var(--c) 10%,transparent)}
@@ -622,7 +622,6 @@
 .bk-kpi{flex:1 1 150px;background:none;border:0;border-radius:0;padding:14px 18px;overflow:visible}
 .bk-kpi:first-child{padding-left:0}
 .bk-kpi+.bk-kpi{border-left:1px solid var(--line)}
-.bk-kpi::after{display:none}
 .bk-kpi .l{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .bk-kpi .v{font-size:clamp(24px,2.6vw,32px);margin-top:4px}
 @media (max-width:600px){
@@ -822,7 +821,6 @@
 .bk-title,.bk-title.wish{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f3f5f9}
 .bk-lede{color:#aab3c3}
 .bk-kpi{background:none}
-.bk-kpi::after{display:none}
 .bk-card{background:var(--panel);border-color:var(--line);border-radius:14px}
 .bk-card h2,.bk-wsec h2{font-family:'BK Chakra',system-ui, sans-serif;font-weight:700;font-size:19px;letter-spacing:.005em}
 .bk-card .sub{color:#8f99ab}
@@ -831,7 +829,6 @@
 .bk-ballc{box-shadow:none}
 .bk-donut path{filter:none!important}
 .bk-tc-val{text-shadow:none}
-.bk-wsec h2::before{box-shadow:none}
 /* champions: flat card with a thin colour edge */
 .bk-champ{background:rgba(255,255,255,.015);border-color:var(--line);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--c) 70%,transparent)}
 .bk-champ:hover{transform:none;border-color:color-mix(in srgb,var(--c) 35%,var(--line));box-shadow:inset 0 2px 0 var(--c)}
@@ -844,7 +841,6 @@
 .bk-tab[aria-selected=true]{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 /* piece card: quieter frame */
 .bk-tc{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#11161f),#0d1118 45%);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 30px 60px rgba(0,0,0,.55)}
-.bk-tc-stage{background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 16%,transparent),transparent)}
 .bk-pvhead{display:flex;justify-content:flex-start;margin:0 0 16px}
 .bk-pv:not([hidden]){animation:bkpvin .35s ease both}
 @keyframes bkpvin{from{opacity:0;transform:translateY(6px)}}
@@ -918,7 +914,6 @@
 .bk-wsec::before{display:none}
 .bk-wsec .bk-wh{align-items:center;gap:10px;margin-bottom:18px}
 .bk-wsec .bk-wh .dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-.bk-wsec h2::before{display:none}
 .bk-wadd{width:32px;height:32px;min-height:32px;padding:0;justify-content:center;font-size:18px;line-height:1;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mut)}
 .bk-wadd:hover{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
 .bk-wtile:hover{transform:translateY(-2px)}
