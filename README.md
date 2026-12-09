@@ -107,7 +107,8 @@ dashboard/
   schema.js         attributes, seasons, headers, accents, Support categories: the one definition everything reads
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   ball-art.js       procedural SVG artwork, palettes, cached images and opening geometry
-  core.js           loaders, calcs, filters, Breakdown, Showcase and Inventory
+  filters.js        shared inventory and Showcase filter state and controls
+  core.js           loaders, calcs, Breakdown, Showcase and Inventory
   facts.js          per-piece rank, tier and copies for the cards
   card.js           the trading card (and Brawl state)
   rows.js           evens out rows of cards and centres them

@@ -44,6 +44,6 @@
 @media(max-width:600px){.bk-fmode button.bk-icon-switch{padding:6px 7px;min-width:40px}}
 .bk-icon-switch svg,.bk-icon-save svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .bk-icon-save{display:inline-grid;place-items:center;min-width:32px;min-height:32px}
-.bk .bk-icon-switch:focus-visible,.bk .bk-icon-save:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.bk :is(.bk-icon-switch,.bk-icon-save,.bk-snap,.bk-export,.bk-themebtn,.bk-findbtn,.bk-fmode button,.bk-af):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 /* Viewer actions inherit the same flat control treatment as the rest of the site. */
 .bk .bk-wv button,.bk .bk-wv button:hover,.bk .bk-wv button:active,.bk .bk-wv button:focus{box-shadow:none!important}

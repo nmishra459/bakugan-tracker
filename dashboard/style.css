@@ -1009,7 +1009,8 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-export{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--mut);font:inherit;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:color .2s,border-color .2s,opacity .2s}
 .bk-export:hover{color:var(--fg);border-color:color-mix(in srgb,var(--fg) 35%,transparent)}
 .bk-export.busy{opacity:.5;pointer-events:none}
-.bk-export svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bk-export svg,.bk-snap svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-linejoin:round}
+.bk-export svg{stroke-width:1.7;stroke-linecap:round}
 
 .bk-card.bk-wsec,.bk-card.bk-wsec:hover{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
 .bk-wgrid{display:flex!important;flex-wrap:wrap;gap:12px;margin-inline:auto}
@@ -1050,7 +1051,7 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 
 .bk-snap{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:999px;background:none;color:var(--mut);cursor:pointer;opacity:.7;transition:opacity .2s,color .2s,border-color .2s}
 .bk-snap:hover{opacity:1;color:var(--fg);border-color:color-mix(in srgb,var(--fg) 35%,transparent)}
-.bk-snap svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.bk-snap svg{stroke-width:1.5}
 .bk-snap.busy,.bk-tc-save.busy{opacity:.35;pointer-events:none}
 .bk-fhead>.bk-snap{margin-left:auto}
 .bk-ihead{gap:8px}.bk-ihead h2{margin-right:auto!important}
