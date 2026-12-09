@@ -196,7 +196,8 @@
       // Do not garbage collect here: another window may hold an older revision.
     }
   };
-  const restore = (candidate, photos) => exclusive(async()=>{
+  const restore = (candidate, photos, expected=revision) => exclusive(async()=>{
+    if(expected!==revision)throw Error('Collection changed in another window. Reload before saving.');
     const b=window.bkModel.migrate(candidate,collection());
     const prepared=await prepare(b.datasets);
     let nextMap = null;
@@ -223,7 +224,7 @@
     await commit(null,photoStore.available() ? {} : null,()=>{});
     apply(prepared);announce();
   });
-  const announce=()=>channel?.postMessage({revision});
+  const announce=()=>{channel?.postMessage({revision});window.dispatchEvent(new CustomEvent('bk:collection-refresh',{detail:{revision}}));};
   const editRecords=(operations,expected=revision)=>exclusive(async()=>{
     if(!storageReady||!persistence)throw Error('Local collection database unavailable');
     if(expected!==revision)throw Error('Collection changed. Reopen the record before editing.');
@@ -250,7 +251,7 @@
       window.dispatchEvent(new CustomEvent('bk:collection-refresh',{detail:{revision}}));
     });
   };
-  const refreshSoon=()=>refreshCollection().catch(()=>{refreshPending=true;});
+  const refreshSoon=()=>{refreshPending=false;refreshCollection().catch(()=>{refreshPending=true;});};
   if(channel)channel.onmessage=()=>{refreshPending=true;setTimeout(refreshSoon,100);};
   window.addEventListener('focus',refreshSoon);
   // The portable archive: the same backup, plus every photo it references that this browser can read.

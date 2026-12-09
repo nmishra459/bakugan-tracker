@@ -630,24 +630,23 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
-  await t.test('stale collection revisions cannot overwrite a newer window',async()=>{
+  await t.test('record edits persist and refresh other windows without reload',async()=>{
     const {ctx,page}=await open(browser,url,{width:1280,height:900});
     try{
       const other=await ctx.newPage();await other.goto(url);
-      const ready=p=>p.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+      const ready=p=>p.waitForFunction(()=>window.bkCollectionPersistence?.ready()&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
       await Promise.all([ready(page),ready(other)]);
       const original=await page.evaluate(()=>bkBackup.export());
-      const changed=JSON.parse(JSON.stringify(original));
-      changed.datasets.priced.values[1][5]='$999';
-      await page.evaluate(b=>bkBackup.restore(b),changed);
-      await assert.rejects(other.evaluate(b=>bkBackup.restore(b),original),/Collection changed in another window/);
-      assert.deepEqual((await page.evaluate(()=>bkCollectionPersistence.read())).backup.datasets,changed.datasets);
+      const row=original.datasets.priced.values[1].slice();row[5]='$999';
+      const operation={type:'update',dataset:'priced',id:row[0],row};
+      await page.evaluate(op=>bkCollectionPersistence.edit([op],0),operation);
+      await other.waitForFunction(()=>bkCollectionPersistence.revision()===1);
+      assert.equal((await other.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$999');
+      await assert.rejects(other.evaluate(op=>bkCollectionPersistence.edit([op],0),operation),/Collection changed/);
       await other.reload();await ready(other);
-      assert.deepEqual((await other.evaluate(()=>bkBackup.export())).datasets,changed.datasets);
+      assert.equal((await other.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$999');
       await other.evaluate(()=>bkBackup.reset());
-      await assert.rejects(page.evaluate(b=>bkBackup.restore(b),changed),/Collection changed in another window/);
-      await page.reload();await ready(page);
-      assert.equal(await page.evaluate(()=>bkBackup.isRestored()),false);
+      await page.waitForFunction(()=>bkCollectionPersistence.revision()===2);
       assert.deepEqual((await page.evaluate(()=>bkBackup.export())).datasets,original.datasets);
     }finally{await ctx.close();}
   });
