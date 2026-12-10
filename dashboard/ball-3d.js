@@ -18,7 +18,7 @@ const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: n
 // ball it is on ride in w. A piece is moved in "front" space (the back half is mirrored into it and back out),
 // so both halves open the same way, like the toy.
 const VS = `attribute vec4 aP;
-uniform mat4 uVP;uniform mat3 uM;uniform float uOpen,uFlap,uCore,uZoom;uniform vec4 uA[${MAXP}],uB[${MAXP}];
+uniform mat4 uVP;uniform mat3 uM;uniform vec3 uPos;uniform float uOpen,uFlap,uCore,uZoom;uniform vec4 uA[${MAXP}],uB[${MAXP}];
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 mat3 rotAx(vec3 a,float t){float c=cos(t),s=sin(t),C=1.-c;
 return mat3(c+a.x*a.x*C,a.y*a.x*C+a.z*s,a.z*a.x*C-a.y*s,a.x*a.y*C-a.z*s,c+a.y*a.y*C,a.z*a.y*C+a.x*s,a.x*a.z*C+a.y*s,a.y*a.z*C-a.x*s,c+a.z*a.z*C);}
@@ -42,7 +42,7 @@ float a=A.w*uOpen;mat3 Z=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.);
 q=Z*F*(q-piv)+piv;q.xy+=B.zw*uOpen;
 p=vec3(q.xy,q.z*sg);
 mat3 S=mat3(1.,0.,0.,0.,1.,0.,0.,0.,sg);Rm=S*Z*F*S;}
-vec3 w=uM*p*uZoom;vW=w;vR0=Rm[0];vR1=Rm[1];vR2=Rm[2];
+vec3 w=uM*p*uZoom+uPos;vW=w;vR0=Rm[0];vR1=Rm[1];vR2=Rm[2];
 gl_Position=uVP*vec4(w,1.);}`;
 
 // The art is a front view of the ball. It wraps the front half from the middle out to the rim, and the back
@@ -186,7 +186,7 @@ prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.a
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 loc = {aP: gl.getAttribLocation(prog, 'aP')};
-['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom', 'uThru', 'uAbsorb', 'uHaze'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
+['uPos', 'uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom', 'uThru', 'uAbsorb', 'uHaze'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
 gl.uniform1i(loc.uArt, 0); gl.uniform1i(loc.uH, 1); gl.uniform1i(loc.uL, 2);
 gl.uniformMatrix4fv(loc.uVP, false, VP); gl.uniform3fv(loc.uCam, CAM); gl.uniform1f(loc.uFlap, FLAP);
 gl.enableVertexAttribArray(loc.aP);
@@ -518,6 +518,47 @@ grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', u
 grip.addEventListener('click', (e) => e.stopPropagation());
 grip.tabIndex = 0; grip.setAttribute('role', 'button');
 grip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
+};
+
+// Arena-specific resources live in their own WebGL context, with two independent texture/mesh sets.
+window.bkArena3d = async (canvas, rows) => {
+const ctx=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true});
+if(!ctx)throw Error('WebGL unavailable');
+const objects=[], resources=[], track=(type,obj)=>{resources.push([type,obj]);return obj;};
+let disposed=false;
+const dispose=()=>{if(disposed)return;disposed=true;for(const [type,obj] of resources)ctx['delete'+type](obj);};
+try {
+const shader=(type,src)=>{const s=track('Shader',ctx.createShader(type));ctx.shaderSource(s,src);ctx.compileShader(s);if(!ctx.getShaderParameter(s,ctx.COMPILE_STATUS))throw Error(ctx.getShaderInfoLog(s));return s;};
+const program=(v,f)=>{const p=track('Program',ctx.createProgram());ctx.attachShader(p,shader(ctx.VERTEX_SHADER,v));ctx.attachShader(p,shader(ctx.FRAGMENT_SHADER,f));ctx.linkProgram(p);if(!ctx.getProgramParameter(p,ctx.LINK_STATUS))throw Error(ctx.getProgramInfoLog(p));return p;};
+const p=program(VS,FS), u={};for(const k of ['uPos','uVP','uM','uOpen','uFlap','uCore','uA','uB','uArt','uH','uL','uCam','uIn','uSpec','uShin','uMetal','uClear','uLab','uCoreA','uGlow','uZoom','uThru','uAbsorb','uHaze'])u[k]=ctx.getUniformLocation(p,k);
+const at=ctx.getAttribLocation(p,'aP'),buffer=data=>{const b=track('Buffer',ctx.createBuffer());ctx.bindBuffer(ctx.ARRAY_BUFFER,b);ctx.bufferData(ctx.ARRAY_BUFFER,data,ctx.STATIC_DRAW);return {b,n:data.length/4};};
+const tex=(src,fmt,mip)=>{const t=track('Texture',ctx.createTexture());ctx.bindTexture(ctx.TEXTURE_2D,t);ctx.pixelStorei(ctx.UNPACK_ALIGNMENT,1);if(src.data)ctx.texImage2D(ctx.TEXTURE_2D,0,fmt,src.n,src.n,0,fmt,ctx.UNSIGNED_BYTE,src.data);else ctx.texImage2D(ctx.TEXTURE_2D,0,fmt,fmt,ctx.UNSIGNED_BYTE,src);if(mip)ctx.generateMipmap(ctx.TEXTURE_2D);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_MIN_FILTER,mip?ctx.LINEAR_MIPMAP_LINEAR:ctx.NEAREST);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_MAG_FILTER,mip?ctx.LINEAR:ctx.NEAREST);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_WRAP_S,ctx.CLAMP_TO_EDGE);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_WRAP_T,ctx.CLAMP_TO_EDGE);return t;};
+const core=buffer(sphere(32,64,()=>[0]));
+for(const r of rows){
+const parts=window.bkArmorParts(r,'bk3'), n=1024, hn=512;
+const [ai,li,pcs]=await Promise.all([load(sized(artOf(r),n)),load(sized(seamless(parts.lines),hn)),piecesOf(r,parts)]);
+const mesh=shellOf(pcs.lab);
+objects.push({r,pcs,shell:buffer(mesh),inner:buffer(innerOf(mesh)),walls:buffer(wallsOf(pcs.lab)),tex:[tex(raster(ai,n),ctx.RGBA,true),tex(raster(li,hn,hn/340),ctx.LUMINANCE,true),tex({n:LAB,data:pcs.lab},ctx.LUMINANCE,false)],fin:finishOf(r),opt:opticsOf(r),clear:window.bkBallArt.clear(r),inside:rgb(parts.inside),glow:rgb(glowOf(r))});
+}
+// Arena floor, gate cards and soft-edged contact shadows in the same depth buffer.
+const fp=program('attribute vec3 a;uniform mat4 vp;void main(){gl_Position=vp*vec4(a,1.);}','precision mediump float;uniform vec4 color;void main(){gl_FragColor=color;}');
+const fa=ctx.getAttribLocation(fp,'a'),fv=ctx.getUniformLocation(fp,'vp'),fc=ctx.getUniformLocation(fp,'color'),fb=track('Buffer',ctx.createBuffer());
+const rect=(x,z,w,h,y)=>[x-w/2,y,z-h/2,x+w/2,y,z-h/2,x+w/2,y,z+h/2,x-w/2,y,z-h/2,x+w/2,y,z+h/2,x-w/2,y,z+h/2];
+const paint=(verts,c)=>{ctx.bindBuffer(ctx.ARRAY_BUFFER,fb);ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(verts),ctx.DYNAMIC_DRAW);ctx.vertexAttribPointer(fa,3,ctx.FLOAT,false,0,0);ctx.uniform4fv(fc,c);ctx.drawArrays(ctx.TRIANGLES,0,verts.length/3);};
+const draw=(bodies,orbit=0)=>{if(disposed)return;const w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio||1,2))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio||1,2)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.viewport(0,0,w,h);ctx.clearColor(.075,.09,.115,1);ctx.clear(ctx.COLOR_BUFFER_BIT|ctx.DEPTH_BUFFER_BIT);ctx.enable(ctx.DEPTH_TEST);ctx.disable(ctx.CULL_FACE);ctx.depthMask(true);
+const cam=[Math.sin(orbit)*11,10,Math.cos(orbit)*11], projection=persp(.89, .1,60);projection[0]/=w/h;const vp=mul(projection,lookAt(cam));
+ctx.useProgram(fp);ctx.enableVertexAttribArray(fa);ctx.uniformMatrix4fv(fv,false,vp);ctx.disable(ctx.BLEND);
+paint(rect(0,0,13,7,-.025),[.15,.18,.22,1]);for(let x=-6;x<=6;x++)paint(rect(x,0,.012,7,-.01),[.21,.24,.28,1]);for(let z=-3;z<=3;z++)paint(rect(0,z,13,.012,-.01),[.21,.24,.28,1]);
+for(const [x,c] of [[-1.32,[.63,.24,.16,1]],[1.32,[.22,.37,.63,1]]]){paint(rect(x,0,2.58,3.15,.015),c);paint(rect(x,0,2.38,2.95,.021),[.12,.15,.2,1]);paint(rect(x,0,2.18,2.75,.027),c.map((v,i)=>i===3?1:v*.65));paint(rect(x,0,1.98,2.55,.033),[.13,.16,.2,1]);}
+for(const b of bodies){const v=[];for(let i=0;i<32;i++){const a=i*Math.PI/16,d=(i+1)*Math.PI/16;v.push(b.x,.04,b.z,b.x+Math.cos(a)*.9,.04,b.z+Math.sin(a)*.7,b.x+Math.cos(d)*.9,.04,b.z+Math.sin(d)*.7);}paint(v,[.065,.075,.09,1]);}
+ctx.disableVertexAttribArray(fa);ctx.useProgram(p);ctx.enableVertexAttribArray(at);ctx.uniformMatrix4fv(u.uVP,false,vp);ctx.uniform3fv(u.uCam,cam);ctx.uniform1f(u.uFlap,FLAP);ctx.uniform1f(u.uZoom,.68);ctx.uniform1f(u.uThru,0);ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.ONE,ctx.ONE_MINUS_SRC_ALPHA);
+const pass=(mesh,type,lab)=>{ctx.uniform1f(u.uCore,type);ctx.uniform1f(u.uLab,lab);ctx.bindBuffer(ctx.ARRAY_BUFFER,mesh.b);ctx.vertexAttribPointer(at,4,ctx.FLOAT,false,0,0);ctx.drawArrays(ctx.TRIANGLES,0,mesh.n);};
+objects.forEach((o,i)=>{const b=bodies[i],yaw=b.yaw,roll=b.roll*(1-b.open),c=Math.cos(yaw),s=Math.sin(yaw),cr=Math.cos(roll),sr=Math.sin(roll);ctx.uniformMatrix3fv(u.uM,false,new Float32Array([c*cr,sr,-s*cr,-c*sr,cr,s*sr,s,0,c]));ctx.uniform3fv(u.uPos,[b.x,b.y,b.z]);ctx.uniform1f(u.uOpen,b.open);ctx.uniform4fv(u.uA,o.pcs.A);ctx.uniform4fv(u.uB,o.pcs.B);ctx.uniform3fv(u.uIn,o.inside);ctx.uniform3fv(u.uGlow,o.glow);ctx.uniform1f(u.uSpec,o.fin.spec);ctx.uniform1f(u.uShin,o.fin.shin);ctx.uniform1f(u.uMetal,o.fin.metal);ctx.uniform1f(u.uClear,+o.clear);ctx.uniform1f(u.uAbsorb,o.opt.absorb);ctx.uniform1f(u.uHaze,o.opt.haze);['uArt','uH','uL'].forEach((k,j)=>{ctx.activeTexture(ctx.TEXTURE0+j);ctx.bindTexture(ctx.TEXTURE_2D,o.tex[j]);ctx.uniform1i(u[k],j);});
+ctx.uniform1f(u.uCoreA,o.clear?Math.min(1,b.open*2):1);pass(core,1,0);if(b.open>.015){pass(o.inner,3,1);pass(o.walls,4,0);}if(o.clear){ctx.depthMask(false);ctx.enable(ctx.CULL_FACE);ctx.cullFace(ctx.FRONT);pass(o.shell,0,1);ctx.cullFace(ctx.BACK);pass(o.shell,0,1);ctx.disable(ctx.CULL_FACE);ctx.depthMask(true);}else pass(o.shell,0,1);
+});
+};
+return {draw,dispose};
+}catch(e){dispose();throw e;}
 };
 
 const want = () => { try { return localStorage.getItem(KEY) === '3d'; } catch (_) { return false; } };

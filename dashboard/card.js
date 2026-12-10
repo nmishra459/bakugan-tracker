@@ -412,49 +412,4 @@ open.addEventListener('click', (ev) => window.bkOpen(r, ev));
 el.replaceChildren(orbOf(r, 72), info, val, open);
 });
 
-// Brawl arena.
-dash.draw('brawl', {
-mount: (el) => {
-const st = {ac: new AbortController(), timer: null};
-const sec = el.closest('section') || document;
-const pick = () => {
-const d = dash.data('all'); const pool = d.status === 'ok' ? d.data.filter((r) => r.value != null) : [];
-if (pool.length < 2) return;
-const i = Math.floor(Math.random() * pool.length); let j = Math.floor(Math.random() * (pool.length - 1)); if (j >= i) j++;
-brawl.a = pool[i].id; brawl.b = pool[j].id; brawl.phase = 'ready'; brawl.next = 'a';
-};
-st.pick = pick;
-sec.querySelectorAll('[data-brawl]').forEach((btn) => btn.addEventListener('click', () => {
-clearTimeout(st.timer);
-if (btn.dataset.brawl === 'random') { pick(); dash.draw('brawl'); return; }
-if (!brawl.a || !brawl.b) pick();
-brawl.phase = motion ? 'clash' : 'done'; dash.draw('brawl');
-if (motion) st.timer = setTimeout(() => { brawl.phase = 'done'; dash.draw('brawl'); }, 1500);
-}, {signal: st.ac.signal}));
-return st;
-},
-update: (el, st) => {
-const d = dash.data('all');
-if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'The fighters could not load.' : '—'; return; }
-if (!brawl.a || !brawl.b || !rowById(brawl.a) || !rowById(brawl.b)) st.pick();
-const A = rowById(brawl.a), B = rowById(brawl.b);
-if (!A || !B) { el.textContent = '—'; return; }
-const done = brawl.phase === 'done';
-const res = done ? (A.value === B.value ? 'tie' : A.value > B.value ? 'a' : 'b') : null;
-el.className = 'bk-arena phase-' + brawl.phase;
-const fighter = (r, side) => {
-const w = mk('div', 'bk-fighter side-' + side + (res ? (res === 'tie' ? ' tie' : res === side ? ' win' : ' lose') : ''));
-w.style.setProperty('--c', C[r.group] || C.Other);
-const o = orbOf(r, 104); o.classList.add('bk-fball');
-const badge = mk('div', 'bk-fbadge', res === 'tie' ? 'Draw' : res === side ? 'Wins!' : res ? 'Knocked out' : '');
-const val = mk('div', 'bk-fval');
-if (done) val.append(mark(mk('b', null, money(r.value)), 'all', 'value', r.id)); else val.textContent = '?';
-w.append(badge, o, mk('div', 'bk-fname', r.bakugan), mk('div', 'bk-fsub', subline(r)), val);
-w.addEventListener('click', (ev) => { if (ev.target.closest('.bk-fball')) window.bkOpen(r, ev); });
-return w;
-};
-el.replaceChildren(fighter(A, 'a'), mk('div', 'bk-vs', 'VS'), fighter(B, 'b'));
-},
-unmount: (el, st) => { if (st) { clearTimeout(st.timer); st.ac.abort(); } }
-});
 }

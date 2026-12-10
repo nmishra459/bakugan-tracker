@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),p=require('../dashboard/brawl-physics.js');
+test('two closed balls collide with conserved linear momentum and reduced relative speed',()=>{const s=p.create(),[a,b]=s.bodies;a.x=-.5;b.x=.5;a.vx=4;b.vx=-2;assert.ok(p.collide(a,b));assert.ok(Math.abs(a.vx+b.vx-2)<1e-9);assert.ok(b.vx>a.vx);assert.ok(Math.abs(b.x-a.x)>=p.radius(a)+p.radius(b)-1e-9);});
+test('launch opens both on cards, resolves contact and settles without NaN',()=>{const s=p.create();p.launch(s,6.2,5.4);for(let i=0;i<1200;i++)p.step(s);assert.ok(s.bodies.every(b=>b.landed&&b.open===1&&Number.isFinite(b.x)));assert.ok(s.hits>0);assert.equal(s.running,false);});
+test('off-card roll does not open',()=>{const s=p.create();p.launch(s,2,2,2.2);for(let i=0;i<240;i++)p.step(s);assert.ok(s.bodies.every(b=>b.open===0));});
