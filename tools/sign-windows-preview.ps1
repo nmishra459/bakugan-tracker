@@ -56,6 +56,27 @@ try {
         Assert-SignedFile $installed
         Write-Host "Installed product: $($installed.VersionInfo.ProductName)"
         Write-Host "Installed version: $($installed.VersionInfo.ProductVersion)"
+        # Reinstall in place with a sentinel in the existing WebView profile.
+        # This checks installer behavior, not the contents of IndexedDB.
+        $identity = 'com.nmishra.bakugan.collection'
+        $profile = Join-Path $env:LOCALAPPDATA $identity
+        New-Item -ItemType Directory -Path $profile -Force | Out-Null
+        $sentinel = Join-Path $profile ('upgrade-check-' + [guid]::NewGuid().ToString('N') + '.txt')
+        $token = [guid]::NewGuid().ToString()
+        Set-Content -LiteralPath $sentinel -Value $token
+        try {
+            $upgrade = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$installDir" -PassThru
+            if (-not $upgrade.WaitForExit(240000)) { $upgrade.Kill(); throw 'In-place reinstall timed out.' }
+            if ($upgrade.ExitCode -ne 0) { throw "In-place reinstall exited $($upgrade.ExitCode)." }
+            if (-not (Test-Path -LiteralPath $sentinel) -or (Get-Content -LiteralPath $sentinel -Raw).Trim() -ne $token) {
+                throw 'Reinstall removed existing application profile data.'
+            }
+            $installed = Get-Item -LiteralPath (Join-Path $installDir 'bakugan-collection.exe')
+            $null = Assert-SignedFile $installed
+            Write-Host 'In-place reinstall preserved application profile sentinel and executable signature.'
+        } finally {
+            Remove-Item -LiteralPath $sentinel -ErrorAction SilentlyContinue
+        }
         # Launch only the verified executable, and confirm it stays alive.
         $app = Start-Process -FilePath $installed.FullName -PassThru
         try {

@@ -43,3 +43,5 @@ Signed preview verification checks the installer before executing it, then silen
 ## Installer editions
 
 Signed preview builds now offer two separate artifacts. Standard downloads the Microsoft WebView2 bootstrapper only if needed; offline includes the runtime installer. Both contain the same collection and work offline after installation. Each runner has its own ephemeral certificate: use the CER and signature report belonging to the exact edition downloaded. The NSIS installer uses the generated Pyrus icon. The wizard still uses the standard NSIS layout.
+
+The Windows signed workflow also reinstalls the same version in place and verifies a unique sentinel in the existing application data directory survives, then rechecks the installed signature. This is an installer-level retention smoke test, not a cross-version migration or a real collection restore test; the browser-based backup tests cover the latter storage flows separately.
