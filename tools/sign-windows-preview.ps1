@@ -1,15 +1,31 @@
 # Creates a disposable certificate only on the CI runner. Never exports the private key.
-param([ValidateSet('standard','offline')][string]$Edition = 'offline')
+param([ValidateSet('standard','offline')][string]$Edition = 'offline', [switch]$Persistent)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This script is for the disposable GitHub Actions preview runner.' }
 Set-Location (Join-Path $PSScriptRoot '..')
 $out = Join-Path (Get-Location) 'signed-preview'
 New-Item -ItemType Directory -Path $out -Force | Out-Null
-Write-Host 'Creating ephemeral software-backed code-signing certificate'
-$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Bakugan Tracker Preview' -CertStoreLocation 'Cert:\CurrentUser\My' -Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddYears(2)
 $cer = Join-Path $out 'Bakugan-Tracker-Preview.cer'
 $config = Join-Path $env:RUNNER_TEMP 'bakugan-signing.json'
+$pfx = Join-Path $env:RUNNER_TEMP ('signing-' + [guid]::NewGuid().ToString('N') + '.pfx')
+$cert = $null
 try {
+    if ($Persistent) {
+        if (-not $env:BAKUGAN_SIGNING_PFX -or -not $env:BAKUGAN_SIGNING_PASSWORD -or -not $env:BAKUGAN_SIGNING_THUMBPRINT) {
+            throw 'Persistent signing requested but protected certificate settings are missing.'
+        }
+        [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:BAKUGAN_SIGNING_PFX))
+        $password = ConvertTo-SecureString $env:BAKUGAN_SIGNING_PASSWORD -AsPlainText -Force
+        $imported = @(Import-PfxCertificate -FilePath $pfx -CertStoreLocation 'Cert:\CurrentUser\My' -Password $password)
+        $cert = $imported | Where-Object { $_.HasPrivateKey -and $_.Thumbprint -eq $env:BAKUGAN_SIGNING_THUMBPRINT } | Select-Object -First 1
+        if (-not $cert -or $cert.Subject -ne $cert.Issuer -or $cert.NotAfter -le (Get-Date)) { throw 'Expected valid self-signed private signing identity not found.' }
+        if (-not ($cert.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' })) { throw 'Certificate is not authorized for code signing.' }
+        Remove-Item -LiteralPath $pfx -Force
+        Remove-Item Env:\BAKUGAN_SIGNING_PFX,Env:\BAKUGAN_SIGNING_PASSWORD,Env:\BAKUGAN_SIGNING_THUMBPRINT -ErrorAction SilentlyContinue
+    } else {
+        Write-Host 'Creating ephemeral software-backed code-signing certificate'
+        $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Bakugan Tracker Preview' -CertStoreLocation 'Cert:\CurrentUser\My' -Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddYears(2)
+    }
     Write-Host "Certificate created: $($cert.Thumbprint)"
     Export-Certificate -Cert $cert -FilePath $cer | Out-Null
     # Trust only on this disposable runner, so signature validation can check the complete chain.
@@ -94,9 +110,11 @@ try {
     @("Commit: $env:GITHUB_SHA","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
     Get-Content (Join-Path $out 'SIGNATURES.txt')
 } finally {
-    Remove-Item $config -ErrorAction SilentlyContinue
+    Remove-Item $config,$pfx -ErrorAction SilentlyContinue
+    if ($cert) {
     Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
     foreach ($store in @('Root','TrustedPublisher')) {
         Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+    }
     }
 }
