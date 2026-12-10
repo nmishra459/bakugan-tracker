@@ -10,6 +10,7 @@ const ROOM = 1.6; // the canvas is this much bigger than the ball, so opened pie
 // PUSH: how much of the 2D slide a piece keeps on top of its hinge swing. QFLAP: quarters swing less than side
 // pieces (FLAP is about 49°), so they open outward rather than folding over the middle.
 const PUSH = 0.6, QFLAP = 0.65;
+const THICK = .055, WALL = 102; // radial shell depth; contour sampling resolution
 const D = 7, ELEV = 0.17, FLAP = 0.85, R = 47 / 102, MAXP = 40;
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
 
@@ -23,7 +24,16 @@ mat3 rotAx(vec3 a,float t){float c=cos(t),s=sin(t),C=1.-c;
 return mat3(c+a.x*a.x*C,a.y*a.x*C+a.z*s,a.z*a.x*C-a.y*s,a.x*a.y*C-a.z*s,c+a.y*a.y*C,a.z*a.y*C+a.x*s,a.x*a.z*C+a.y*s,a.y*a.z*C-a.x*s,c+a.z*a.z*C);}
 void main(){
 vO=aP.xyz;vec3 p=aP.xyz;mat3 Rm=mat3(1.);
-if(uCore>1.5){
+if(uCore>2.5){
+// Inner skin and cut walls use the same piece transform as the outer shell.
+float k=floor(aP.w*.5+.01),sg=aP.w-2.*k>.5?-1.:1.;vK=k;
+int i=int(k+.5);vec4 A=uA[i],B=uB[i];vec3 piv=A.xyz;
+vec3 q=vec3(p.xy,p.z*sg);
+float fl=length(B.xy);mat3 F=fl>1e-4?rotAx(vec3(B.xy/fl,0.),-uFlap*uOpen*fl):mat3(1.);
+float a=A.w*uOpen;mat3 Z=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.);
+q=Z*F*(q-piv)+piv;q.xy+=B.zw*uOpen;p=vec3(q.xy,q.z*sg);
+mat3 S=mat3(1.,0.,0.,0.,1.,0.,0.,0.,sg);Rm=S*Z*F*S;
+}else if(uCore>1.5){
 // A link spans the chassis and the moving pivot; a pin crosses the pivot on its local hinge axis.
 float pin=step(100.,aP.w),id=aP.w-pin*100.;
 float k=floor(id*.5+.01),sg=id-2.*k>.5?-1.:1.;
@@ -55,7 +65,7 @@ gl_Position=uVP*vec4(w,1.);}`;
 // half the same way, so the rim of the drawing (its dark outline) becomes the seam around the ball.
 const FS = `precision highp float;
 uniform sampler2D uArt,uH,uL;uniform mat3 uM;uniform vec3 uCam,uIn,uGlow;
-uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen,uThru;
+uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen,uThru,uCore;
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 const float R=${R.toFixed(6)},E=.0045;
 const vec3 L1=vec3(-.5459,.6948,.4682),L2=vec3(.9045,-.1696,.3919);
@@ -116,9 +126,17 @@ vec3 c=shade(base,n,v,.15)+glow;gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
 vec2 uv=uvOf(o);
 if(uLab>.5&&abs(texture2D(uL,uv).r*255.-vK)>.5)discard;
 mat3 Rm=mat3(vR0,vR1,vR2);vec4 a=texture2D(uArt,uv);vec3 col;float al;
+if(uCore>3.5){
+// Solid cut edge: its radial span is real geometry, with a restrained highlight.
+float depth=clamp((length(vO)-(1.-${THICK}))/${THICK},0.,1.);
+vec3 n=normalize(uM*(Rm*o));
+vec3 base=mix(max(uIn*.7,vec3(.07)),a.rgb,.45+.35*depth);
+vec3 c=shade(base,n,v,.65)+.09*depth;
+float al=uClear>.5?max(.35,a.a):1.;gl_FragColor=vec4(c*al,al);return;
+}
 float lip=edge(uv,vK)*smoothstep(.04,.45,uOpen);
 vec3 nn=normalize(uM*(Rm*bumped(o)));
-if(gl_FrontFacing){
+if(gl_FrontFacing&&uCore<2.5){
 vec3 base=a.rgb*(1.-lip*.28);
 col=shade(base,nn,v,0.);
 col+=lip*max(dot(nn,L1),0.)*.11;
@@ -148,7 +166,7 @@ const uvOf = (x, y, z) => { const l = Math.hypot(x, y), rho = Math.atan2(l, Math
 // And back: a point of the art (in its own 0–100 units) to the front of the ball.
 const onBall = (sx, sy) => { const X = (sx - 50) / 47, Y = -(sy - 50) / 47, rho = Math.min(1, Math.hypot(X, Y)), th = rho * Math.PI / 2, l = Math.hypot(X, Y) || 1; return [Math.sin(th) * X / l, Math.sin(th) * Y / l, Math.cos(th)]; };
 
-let gl = null, cv = null, grip = null, prog = null, loc = null, tArt = null, tH = null, tL = null, bShell = null, bCore = null, bLinks = null, nShell = 0, nCore = 0, nLinks = 0;
+let gl = null, cv = null, grip = null, prog = null, loc = null, tArt = null, tH = null, tL = null, bShell = null, bCore = null, bLinks = null, bInner = null, bWalls = null, nShell = 0, nCore = 0, nLinks = 0, nWalls = 0;
 let broken = false, aniso = null, maxTex = 0;
 const init = () => {
 if (gl || broken) return !!gl;
@@ -169,7 +187,7 @@ gl.enableVertexAttribArray(loc.aP);
 aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
 maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
 tArt = gl.createTexture(); tH = gl.createTexture(); tL = gl.createTexture();
-bShell = gl.createBuffer(); bCore = gl.createBuffer(); bLinks = gl.createBuffer();
+bShell = gl.createBuffer(); bCore = gl.createBuffer(); bLinks = gl.createBuffer(); bInner = gl.createBuffer(); bWalls = gl.createBuffer();
 const core = sphere(48, 96, () => [0]); gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.bufferData(gl.ARRAY_BUFFER, core, gl.STATIC_DRAW); nCore = core.length / 4;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); broken = true; gl = null; document.querySelectorAll('.bk-tc-stage.is3d,.bk-tc-stage.p3d').forEach((s) => s.classList.remove('is3d', 'p3d')); document.querySelectorAll('.bk-tc-view').forEach((v) => v.remove()); });
 return true;
@@ -278,6 +296,36 @@ return set;
 });
 };
 
+// A second, inset skin and radial walls along sampled label boundaries give the cut panels depth.
+// Trace grid edges once, emitting a wall for each neighbouring panel, on each hemisphere.
+const wallsOf = (lab) => {
+const out = [], N = WALL, at = (x,y) => lab[Math.min(LAB-1,Math.floor((y+.5)*LAB/N))*LAB+Math.min(LAB-1,Math.floor((x+.5)*LAB/N))];
+const point = (x,y) => onBall(x*102/N-1,y*102/N-1);
+const emit = (p,q,k,sg) => {
+const id=k*2+(sg<0?1:0);
+const v=(a,r)=>out.push(a[0]*r,a[1]*r,a[2]*r*sg,id);
+v(p,1);v(q,1);v(q,1-THICK);v(p,1);v(q,1-THICK);v(p,1-THICK);
+};
+const edge = (x,y,X,Y,k,l) => {
+if(k===l)return;
+const midX=(x+X)*51/N-1,midY=(y+Y)*51/N-1;
+if(Math.hypot(midX-50,midY-50)>46.8)return;
+const p=point(x,y),q=point(X,Y);
+for(const sg of [1,-1]){emit(p,q,k,sg);emit(q,p,l,sg);}
+};
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+const k=at(x,y);
+if(x+1<N)edge(x+1,y,x+1,y+1,k,at(x+1,y));
+if(y+1<N)edge(x,y+1,x+1,y+1,k,at(x,y+1));
+}
+return new Float32Array(out);
+};
+const innerOf = (mesh) => {
+const out = new Float32Array(mesh.length);
+for(let i=0;i<mesh.length;i+=4){out[i]=mesh[i]*(1-THICK);out[i+1]=mesh[i+1]*(1-THICK);out[i+2]=mesh[i+2]*(1-THICK);out[i+3]=mesh[i+3];}
+return out;
+};
+
 // One small cylinder and cross-pin for every moving panel, on both mirrored hemispheres.
 // Vertices encode a unit cylinder; the vertex shader positions it from the same pivot and slide as the shell.
 const linksOf = (A, B, lab) => {
@@ -344,6 +392,9 @@ const hc = li ? raster(li, hn, hn / 340) : {n: 1, data: new Uint8Array([255])};
 upload(tH, 1, hc, gl.LUMINANCE, true);
 upload(tL, 2, {n: LAB, data: pcs.lab}, gl.LUMINANCE, false);
 const mesh = shellOf(pcs.lab); gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW); nShell = mesh.length / 4;
+const inner = innerOf(mesh), walls = wallsOf(pcs.lab);
+gl.bindBuffer(gl.ARRAY_BUFFER, bInner); gl.bufferData(gl.ARRAY_BUFFER, inner, gl.STATIC_DRAW);
+gl.bindBuffer(gl.ARRAY_BUFFER, bWalls); gl.bufferData(gl.ARRAY_BUFFER, walls, gl.STATIC_DRAW); nWalls = walls.length / 4;
 const links = linksOf(pcs.A, pcs.B, pcs.lab); gl.bindBuffer(gl.ARRAY_BUFFER, bLinks); gl.bufferData(gl.ARRAY_BUFFER, links, gl.STATIC_DRAW); nLinks = links.length / 4;
 rig = {A: pcs.A, B: pcs.B, zoom: fit(mesh, pcs.A, pcs.B), inside: parts ? rgb(parts.inside) : [.2, .2, .25]};
 loaded = key; return rig;
@@ -379,6 +430,15 @@ gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.vertexAttribPointer(loc.aP, 4, gl.FLOA
 if (openV > .01 && nLinks) {
 gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.uniform1f(loc.uCore, 2); gl.uniform1f(loc.uLab, 0);
 gl.bindBuffer(gl.ARRAY_BUFFER, bLinks); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, nLinks);
+}
+// Keep the closed silhouette unchanged; reveal the inner skin and contour walls only during opening.
+if(openV>.015){
+gl.depthMask(!cur.clear); gl.disable(gl.CULL_FACE);
+gl.uniform1f(loc.uCore,3); gl.uniform1f(loc.uLab,1);
+gl.bindBuffer(gl.ARRAY_BUFFER,bInner);gl.vertexAttribPointer(loc.aP,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,nShell);
+gl.uniform1f(loc.uCore,4);gl.uniform1f(loc.uLab,0);
+gl.bindBuffer(gl.ARRAY_BUFFER,bWalls);gl.vertexAttribPointer(loc.aP,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,nWalls);
+gl.depthMask(true);
 }
 gl.uniform1f(loc.uCore, 0); gl.uniform1f(loc.uLab, 1);
 gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0);
