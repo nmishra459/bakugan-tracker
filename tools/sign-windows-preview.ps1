@@ -24,13 +24,44 @@ try {
     $apps = @(Get-ChildItem $release -File -Filter '*.exe' | Where-Object { $_.BaseName -in @('bakugan-collection','Bakugan Collection','Bakugan Tracker','BakuganTracker') })
     $installers = @(Get-ChildItem (Join-Path $release 'bundle/nsis') -File -Filter '*.exe')
     if ($apps.Count -ne 1 -or $installers.Count -lt 1) { throw 'Expected app executable and installer not found.' }
-    Write-Host 'Build finished; validating app and installer signatures'
-    $report = foreach ($file in @($apps + $installers)) {
+    # Tauri may restore the original build-directory executable after bundling.
+    # Verify the distributed installer, then install silently into an isolated runner folder
+    # and verify the exact executable that users will receive.
+    function Assert-SignedFile($file) {
         $sig = Get-AuthenticodeSignature -LiteralPath $file.FullName
+        Write-Host "$($file.FullName): $($sig.Status) $($sig.StatusMessage)"
         if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
             throw "Unexpected signature on $($file.Name): $($sig.Status)"
         }
         "$($file.Name) SHA256 $((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash)"
+    }
+    $rawSig = Get-AuthenticodeSignature -LiteralPath $apps[0].FullName
+    Write-Host "Unbundled build-directory executable: $($rawSig.Status) (diagnostic only)"
+    $report = foreach ($installer in $installers) {
+        Assert-SignedFile $installer
+        $installDir = Join-Path $env:RUNNER_TEMP ('bakugan-install-' + [guid]::NewGuid().ToString('N'))
+        Write-Host "Installing verified package silently into $installDir"
+        # NSIS requires /D= to be last, with no surrounding quotes.
+        $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$installDir" -PassThru
+        if (-not $process.WaitForExit(240000)) {
+            $process.Kill()
+            throw 'Silent installation timed out.'
+        }
+        if ($process.ExitCode -ne 0) { throw "Silent installer exited $($process.ExitCode)." }
+        $installed = Get-Item -LiteralPath (Join-Path $installDir 'bakugan-collection.exe')
+        Assert-SignedFile $installed
+        Write-Host "Installed product: $($installed.VersionInfo.ProductName)"
+        Write-Host "Installed version: $($installed.VersionInfo.ProductVersion)"
+        # Launch only the verified executable, and confirm it stays alive.
+        $app = Start-Process -FilePath $installed.FullName -PassThru
+        try {
+            Start-Sleep -Seconds 8
+            $app.Refresh()
+            if ($app.HasExited) { throw "Installed app exited during startup: $($app.ExitCode)" }
+            Write-Host 'Installed app survived startup smoke check.'
+        } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+        }
     }
     $installers | Copy-Item -Destination $out
     @("Commit: $env:GITHUB_SHA","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
