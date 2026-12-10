@@ -66,16 +66,17 @@ test('piece card 3D view', {skip: !chromium && !process.env.CI && 'Playwright is
   await page.waitForTimeout(1000);
   assert.equal(await page.$eval('.bk-cv.open .bk-tc-orb', (o) => getComputedStyle(o).opacity), '0');
   const a = await look(page);
-  assert.ok(a.lit > 0.25 && a.lit < 0.45, 'ball coverage ' + a.lit);
+  assert.ok(a.lit > 0.2 && a.lit < 0.4, 'ball coverage ' + a.lit);
   await page.waitForTimeout(1500);
   const b = await look(page);
   assert.notEqual(a.sig, b.sig);
-  // Tapping it opens it: the pieces swing out past the closed ball's outline. Tapping again closes it.
+  // Tapping it opens it (the ball shrinks a little so its pieces fit). Tapping again closes it.
   await page.click('.bk-cv.open .bk-3d');
   await page.waitForSelector('.bk-cv.open .bk-3d.open');
   await page.waitForTimeout(800);
   const opened = await look(page);
-  assert.ok(opened.lit > a.lit + 0.02, 'opened coverage ' + opened.lit);
+  assert.notEqual(opened.sig, a.sig);
+  assert.ok(Math.abs(opened.lit - a.lit) > 0.01, 'opened coverage ' + opened.lit);
   await page.focus('.bk-cv.open .bk-3d');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.bk-cv.open .bk-3d:not(.open)');

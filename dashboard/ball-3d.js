@@ -14,7 +14,7 @@ const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: n
 // ball it is on ride in w. A piece is moved in "front" space (the back half is mirrored into it and back out),
 // so both halves open the same way, like the toy.
 const VS = `attribute vec4 aP;
-uniform mat4 uVP;uniform mat3 uM;uniform float uOpen,uFlap,uCore;uniform vec4 uA[${MAXP}],uB[${MAXP}];
+uniform mat4 uVP;uniform mat3 uM;uniform float uOpen,uFlap,uCore,uZoom;uniform vec4 uA[${MAXP}],uB[${MAXP}];
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 mat3 rotAx(vec3 a,float t){float c=cos(t),s=sin(t),C=1.-c;
 return mat3(c+a.x*a.x*C,a.y*a.x*C+a.z*s,a.z*a.x*C-a.y*s,a.x*a.y*C-a.z*s,c+a.y*a.y*C,a.z*a.y*C+a.x*s,a.x*a.z*C+a.y*s,a.y*a.z*C-a.x*s,c+a.z*a.z*C);}
@@ -29,7 +29,7 @@ float a=A.w*uOpen;mat3 Z=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.);
 q=F*(q-piv)+piv;q=Z*(q-vec3(piv.xy,0.))+vec3(piv.xy,0.);q.xy+=B.zw*uOpen;
 p=vec3(q.xy,q.z*sg);
 mat3 S=mat3(1.,0.,0.,0.,1.,0.,0.,0.,sg);Rm=S*Z*F*S;}
-vec3 w=uM*p;vW=w;vR0=Rm[0];vR1=Rm[1];vR2=Rm[2];
+vec3 w=uM*p*uZoom;vW=w;vR0=Rm[0];vR1=Rm[1];vR2=Rm[2];
 gl_Position=uVP*vec4(w,1.);}`;
 
 // The art is a front view of the ball. It wraps the front half from the middle out to the rim, and the back
@@ -98,7 +98,7 @@ prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.a
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 loc = {aP: gl.getAttribLocation(prog, 'aP')};
-['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
+['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
 gl.uniform1i(loc.uArt, 0); gl.uniform1i(loc.uH, 1); gl.uniform1i(loc.uL, 2);
 gl.uniformMatrix4fv(loc.uVP, false, VP); gl.uniform3fv(loc.uCam, CAM); gl.uniform1f(loc.uFlap, FLAP);
 gl.enableVertexAttribArray(loc.aP);
@@ -213,6 +213,25 @@ return set;
 });
 };
 
+// How far the opened pieces reach, seen from the front, and so how much the ball shrinks as it opens to keep
+// every piece within its own space: clear of the name below and the tabs above.
+const fit = (mesh, A, B) => {
+const ce = Math.cos(ELEV), se = Math.sin(ELEV);
+let side = 1, up = 1, down = 1;
+for (let i = 0; i < mesh.length; i += 4) {
+const k = Math.floor(mesh[i + 3] / 2 + .01), sg = mesh[i + 3] - 2 * k > .5 ? -1 : 1, o = k * 4;
+let x = mesh[i] - A[o], y = mesh[i + 1] - A[o + 1], z = mesh[i + 2] * sg - A[o + 2];
+const fl = Math.hypot(B[o], B[o + 1]);
+if (fl > 1e-4) { const ax = B[o] / fl, ay = B[o + 1] / fl, t = -FLAP * fl, c = Math.cos(t), s = Math.sin(t), d = ax * x + ay * y;
+const cx = ay * z, cy = -ax * z, cz = ax * y - ay * x;
+[x, y, z] = [x * c + cx * s + ax * d * (1 - c), y * c + cy * s + ay * d * (1 - c), z * c + cz * s]; }
+const a = A[o + 3], c2 = Math.cos(a), s2 = Math.sin(a); [x, y] = [x * c2 - y * s2, x * s2 + y * c2];
+x += A[o] + B[o + 2]; y += A[o + 1] + B[o + 3]; z = (z + A[o + 2]) * sg;
+const f = D / (D - (z * ce + y * se)) * Math.sqrt(1 - 1 / (D * D)), sy = (y * ce - z * se) * f;
+side = Math.max(side, Math.abs(x * f)); up = Math.max(up, sy); down = Math.max(down, -sy);
+}
+return Math.min(1, 1.5 / side, 1.06 / up, 1.06 / down);
+};
 // How each finish catches the light: metals are glossy and tint their highlights, matte barely shines.
 const finishOf = (r) => {
 const k = window.bkBallArt ? window.bkBallArt.kind(r) : '';
@@ -239,7 +258,7 @@ const hc = li ? raster(li, hn, hn / 340) : {n: 1, data: new Uint8Array([255])};
 upload(tH, 1, hc, gl.LUMINANCE, true);
 upload(tL, 2, {n: LAB, data: pcs.lab}, gl.LUMINANCE, false);
 const mesh = shellOf(pcs.lab); gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW); nShell = mesh.length / 4;
-rig = {A: pcs.A, B: pcs.B, inside: parts ? rgb(parts.inside) : [.2, .2, .25]};
+rig = {A: pcs.A, B: pcs.B, zoom: fit(mesh, pcs.A, pcs.B), inside: parts ? rgb(parts.inside) : [.2, .2, .25]};
 loaded = key; return rig;
 });
 pending = {key, job}; job.finally(() => { if (pending && pending.job === job) pending = null; });
@@ -253,7 +272,7 @@ gl.viewport(0, 0, w, w);
 gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 const f = cur.fin, a = ang + intro, c = Math.cos(a), s = Math.sin(a);
 gl.uniformMatrix3fv(loc.uM, false, new Float32Array([c, 0, -s, 0, 1, 0, s, 0, c]));
-gl.uniform1f(loc.uOpen, openV); gl.uniform4fv(loc.uA, rig.A); gl.uniform4fv(loc.uB, rig.B); gl.uniform3fv(loc.uIn, rig.inside); gl.uniform3fv(loc.uGlow, cur.glow);
+gl.uniform1f(loc.uOpen, openV); gl.uniform1f(loc.uZoom, 1 + (rig.zoom - 1) * Math.min(1, openV)); gl.uniform4fv(loc.uA, rig.A); gl.uniform4fv(loc.uB, rig.B); gl.uniform3fv(loc.uIn, rig.inside); gl.uniform3fv(loc.uGlow, cur.glow);
 gl.uniform1f(loc.uSpec, f.spec); gl.uniform1f(loc.uShin, f.shin); gl.uniform1f(loc.uMetal, f.metal); gl.uniform1f(loc.uClear, cur.clear ? 1 : 0);
 gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 // The inside of the ball shows through the gaps while it is open.
@@ -281,7 +300,6 @@ if (phase === 'turning') { const k = Math.min(1, (t - pt0) / 200); ang = a0 + (a
 else if (phase === 'opening') { const k = Math.max(0, Math.min(1, (t - pt0 - 90) / 160)); openV = oFrom + (1 - oFrom) * back(k); if (k >= 1) { phase = 'open'; openV = 1; } }
 else if (phase === 'closing') { const k = Math.min(1, (t - pt0) / 160); openV = oFrom * (1 - ease(k)); if (k >= 1) { phase = 'closed'; openV = 0; } }
 if (!held && phase === 'closed') { vel += ((motion ? SPIN : 0) - vel) * Math.min(1, dt * 1.6); ang += vel * dt; }
-else if (!held && phase === 'open') { ang += vel * dt; vel *= Math.pow(0.03, dt); }
 if (introT) { const k = Math.min(1, (t - introT) / 800); intro = -3 * Math.PI * Math.pow(1 - k, 3); if (k >= 1) { introT = 0; intro = 0; } }
 draw();
 const busy = held || introT || phase === 'turning' || phase === 'opening' || phase === 'closing' || (phase === 'closed' && motion) || Math.abs(vel) > 0.002;
@@ -289,9 +307,10 @@ if (busy) raf = requestAnimationFrame(frame);
 };
 const run = () => { if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
 
-// Tap it to open it, tap again to close it. Drag sideways to turn it, open or closed.
+// Tap it to open it, tap again to close it. Drag sideways to turn it while it is closed.
 const toggle = () => {
 if (!rig) return;
+if (introT) { ang += intro; intro = 0; introT = 0; }
 if (phase === 'closed' || phase === 'closing') {
 if (window.bkOpenSound) window.bkOpenSound();
 const tgt = Math.round(ang / Math.PI) * Math.PI; vel = 0;
@@ -315,7 +334,8 @@ grip.classList.add('held'); run();
 grip.addEventListener('pointermove', (e) => {
 if (!held || e.pointerId !== id) return;
 if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) { if (!moved) vel = 0; moved = true; }
-if (!moved) return;
+// Open, it stays facing you, as in 2D; it turns again once it is closed.
+if (!moved || phase !== 'closed') return;
 const now = performance.now(), dx = e.clientX - lastX, dt = Math.max(1, now - last) / 1000;
 const turn = dx / Math.max(60, size) * Math.PI;
 ang += turn; vel = vel * .4 + (turn / dt) * .6; lastX = e.clientX; last = now; draw();
