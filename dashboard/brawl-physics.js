@@ -1,8 +1,8 @@
 // Fixed-step tabletop prototype. Units are multiples of the closed ball radius.
 // Contact impulses use mass, restitution and penetration correction; no price-derived stats.
 (function(root){
-const DT=1/120,R=.68,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const body=(side,profile)=>({panels:Object.fromEntries((profile?.hinges||[]).filter(h=>h.movable).map(h=>[h.id,{q:0,v:0,inertia:h.inertia,travel:h.travel}])),x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
+const DT=1/120,R=.68,G=9.81*.68/.017,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const body=(side,profile)=>({panels:Object.fromEntries((profile?.hinges||[]).filter(h=>h.movable).map(h=>[h.id,{q:0,v:0,inertia:h.inertia,travel:h.travel}])),x:side*4.7,z:0,y:R-.025,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
 const create=(profiles=[])=>({bodies:[body(-1,profiles[0]),body(1,profiles[1])],time:0,hits:0,running:false});
 const launch=(s,a=5.8,b=5.8,offset=0,aimA=0,aimB=0)=>{for(const [i,v,aim] of [[0,a,aimA],[1,b,aimB]]){const q=s.bodies[i],speed=clamp(v,2,10),angle=clamp(aim,-.5,.5);q.vx=-q.side*speed*Math.cos(angle);q.vz=speed*Math.sin(angle);q.z=-q.side*offset;q.yaw=Math.atan2(q.vx,q.vz);}s.running=true;};
 const radius=b=>R*(1+.23*b.open);
@@ -65,34 +65,37 @@ return true;
 const rollBy=(q,dx,dz)=>{const len=Math.hypot(dx,dz);if(len<1e-9)return q;const a=len/R/2,s=Math.sin(a),x=dz/len*s,z=-dx/len*s,w=Math.cos(a),[i,j,k,l]=q;return [w*i+x*l-z*j,w*j+z*i-x*k,w*k+z*l+x*j,w*l-x*i-z*k];};
 const snapshot=s=>({time:s.time,hits:s.hits,bodies:s.bodies.map(({profile,...b})=>({...b,quat:[...b.quat],panels:Object.fromEntries(Object.entries(b.panels||{}).map(([id,h])=>[id,{...h}]))}))});
 const trajectory=(profiles,params)=>{const sim=create(profiles);launch(sim,...params);const paths=[[],[]];for(let i=0;i<240&&sim.running;i++){if(i%8===0)sim.bodies.forEach((b,j)=>paths[j].push([b.x,b.z]));step(sim);}return paths;};
+// Table units map a 34 mm toy diameter to 1.36 units. Vertical acceleration
+// therefore uses the same spatial conversion, rather than mixing meters with toy units.
+const resistance=(b,dt,rate)=>{const speed=Math.hypot(b.vx,b.vz);if(speed<1e-9)return;const f=Math.max(0,1-rate*dt/speed);b.vx*=f;b.vz*=f;};
 const step=(s,dt=DT)=>{
 if(!s.running)return;s.time+=dt;
 for(const b of s.bodies){
 const oldX=b.x,oldZ=b.z;
 b.x+=b.vx*dt;b.z+=b.vz*dt;
 const card=Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48;
-if(!b.target&&card){b.target=1;b.landed=true;b.vy=.65;}
-// Magnetic pull toward nearest card, only inside the capture area; no global snap.
-if(card&&b.target){const cx=b.x<0?-1.32:1.32;b.vx+=(cx-b.x)*.65*dt;b.vz-=b.z*.65*dt;const desired=b.x<0?Math.PI/2:-Math.PI/2,err=Math.atan2(Math.sin(desired-b.yaw),Math.cos(desired-b.yaw));b.omega+=err*2.2*dt;}
-const drag=Math.exp(-(b.target?2.5:.35)*dt);b.vx*=drag;b.vz*=drag;
+if(!b.target&&card){b.target=1;b.landed=true;b.vy=0;}
+// The metal card catches the latch; it does not pull the toy toward its center.
+// Closed plastic rolls freely; opened feet skid and then stop under dry friction.
+resistance(b,dt,b.target?5.0:.34);
 b.roll+=Math.hypot(b.x-oldX,b.z-oldZ)/R;if(!b.target)b.quat=rollBy(b.quat,b.x-oldX,b.z-oldZ);
 b.yaw+=b.omega*dt;b.omega*=Math.exp(-(b.target?2.2:.6)*dt);
-b.open=Math.min(1,b.open+(b.target?dt*5:0));advancePanels(b,dt);constrainPanels(b);b.vy-=9.81*dt;b.y+=b.vy*dt;
+b.open=Math.min(1,b.open+(b.target?dt*12:0));advancePanels(b,dt);constrainPanels(b);b.vy-=G*dt;b.y+=b.vy*dt;
 // Damped tipping with restoring torque; stronger impacts can knock a piece onto its side.
 const tilt=Math.hypot(b.tipX,b.tipZ),onCard=Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48;
-const stiffness=onCard?11:5,restore=tilt>1.15?.18:1;
-b.tipVX+=(-stiffness*restore*Math.sin(b.tipX)-2.7*b.tipVX)*dt;b.tipVZ+=(-stiffness*restore*Math.sin(b.tipZ)-2.7*b.tipVZ)*dt;
+const stiffness=onCard?65:35,restore=tilt>1.15?.18:1;
+b.tipVX+=(-stiffness*restore*Math.sin(b.tipX)-9*b.tipVX)*dt;b.tipVZ+=(-stiffness*restore*Math.sin(b.tipZ)-9*b.tipVZ)*dt;
 b.tipX=clamp(b.tipX+b.tipVX*dt,-1.55,1.55);b.tipZ=clamp(b.tipZ+b.tipVZ*dt,-1.55,1.55);
 b.onCard=onCard;b.tipped=Math.hypot(b.tipX,b.tipZ)>.85;
-let ground=.035+R*(1-b.open)+(b.profile?.ground||R+.12)*b.open;
-if(b.profile?.lobes&&b.open>.08){const lowest=Math.min(...spheres(b).map(p=>p.y-b.y-p.r));ground=.035-lowest;}
-if(b.y<ground){b.y=ground;b.vy=Math.max(0,-b.vy*.18);}
+const table=onCard?.038:-.025;let ground=table+R*(1-b.open)+(b.profile?.ground||R+.12)*b.open;
+if(b.profile?.lobes&&b.open>.08){const lowest=Math.min(...spheres(b).map(p=>p.y-b.y-p.r));ground=table-lowest;}
+if(b.y<ground){b.y=ground;b.vy=0;}
 for(const [p,v,lim] of [['x','vx',5.8],['z','vz',2.9]])if(Math.abs(b[p])>lim){b[p]=Math.sign(b[p])*lim;b[v]*=-.45;}
 }
 if(collide(...s.bodies))s.hits++;
 if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1&&Math.hypot(b.tipVX,b.tipVZ)<.1&&Object.values(b.panels).every(h=>Math.abs(h.v)<.08&&Math.abs(h.q-b.target)<.01)))s.running=false;
 };
-const api={create,launch,step,collide,radius,support,localPoint,spheres,panelContact,kickPanel,advancePanels,constrainPanels,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
+const api={create,launch,step,collide,radius,support,localPoint,spheres,panelContact,kickPanel,advancePanels,constrainPanels,resistance,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
 if(typeof document==='undefined')return;
 const d=root.dash, state=root.bkBrawl, make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
 d.draw('brawl',{
