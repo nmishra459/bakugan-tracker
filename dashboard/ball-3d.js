@@ -520,85 +520,10 @@ grip.tabIndex = 0; grip.setAttribute('role', 'button');
 grip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
 };
 
-// Collision envelope samples follow the shader's panel transforms, not an invented mold radius.
-const arenaProfile = (pcs,r) => {
-const points=[], panels=new Map(), N=LAB, seen=new Set();
-for(let y=4;y<N;y+=9)for(let x=4;x<N;x+=9){
-const sx=(x+.5)*102/N-1,sy=(y+.5)*102/N-1;
-if(Math.hypot(sx-50,sy-50)>47)continue;
-const k=pcs.lab[y*N+x],p=onBall(sx,sy);
-for(const sign of [-1,1]){
-const o=k*4,A=pcs.A,B=pcs.B,fl=Math.hypot(B[o],B[o+1]);
-let X=p[0]-A[o],Y=p[1]-A[o+1],Z=p[2]-A[o+2];
-if(fl>1e-4){const ax=B[o]/fl,ay=B[o+1]/fl,t=-FLAP*fl,c=Math.cos(t),s=Math.sin(t),d=ax*X+ay*Y;[X,Y,Z]=[X*c+ay*Z*s+ax*d*(1-c),Y*c-ax*Z*s+ay*d*(1-c),Z*c+(ax*Y-ay*X)*s];}
-const c=Math.cos(A[o+3]),s=Math.sin(A[o+3]);[X,Y]=[X*c-Y*s,Y*c+X*s];
-X=(X+A[o]+B[o+2])*.68;Y=(Y+A[o+1]+B[o+3])*.68;Z=(Z+A[o+2])*sign*.68;
-// Deduplicate approximate projected surface points; retain height for grounding.
-const key=[k,sign,...[X,Y,Z].map(v=>Math.round(v*28))].join(',');if(!seen.has(key)){seen.add(key);points.push([X,Y,Z]);const id=k*2+(sign<0?1:0);if(!panels.has(id))panels.set(id,[]);panels.get(id).push({closed:[p[0]*.68,p[1]*.68,p[2]*sign*.68],open:[X,Y,Z]});}
-}
-}
-const radial=Array.from({length:64},(_,i)=>{const a=i*Math.PI/32,c=Math.cos(a),s=Math.sin(a);let best=[.60*c,.60*s],d=.60;for(const [x,y,z] of points){const h=x*c+z*s;if(h>d){d=h;best=[x,z];}}return best;});
-// Each shell plate receives its own small compound of sampled surface spheres.
-const lobes=[];for(const [id,samples] of panels){const chosen=[samples[Math.floor(samples.length/2)]];while(chosen.length<Math.min(6,samples.length)){let best=null,dist=0;for(const sample of samples){const d=Math.min(...chosen.map(q=>Math.hypot(...sample.open.map((x,i)=>x-q.open[i]))));if(d>dist){dist=d;best=sample;}}if(!best||dist<.16)break;chosen.push(best);}
-for(const p of chosen){const coverage=Math.max(.105,Math.min(.19,Math.max(...samples.map(q=>Math.min(...chosen.map(v=>Math.hypot(...q.open.map((x,i)=>x-v.open[i]))))))));lobes.push({id,closed:p.closed,open:p.open,r:coverage,pivot:[pcs.A[Math.floor(id/2)*4]*.68,pcs.A[Math.floor(id/2)*4+1]*.68,pcs.A[Math.floor(id/2)*4+2]*(id%2?-1:1)*.68],hinge:{a:Array.from(pcs.A.slice(Math.floor(id/2)*4,Math.floor(id/2)*4+4)),b:Array.from(pcs.B.slice(Math.floor(id/2)*4,Math.floor(id/2)*4+4)),flap:FLAP}});}}
-const hinges=Array.from(panels,([id,samples])=>{const k=Math.floor(id/2)*4,travel=Math.max(Math.abs(pcs.A[k+3]),FLAP*Math.hypot(pcs.B[k],pcs.B[k+1]),Math.hypot(pcs.B[k+2],pcs.B[k+3]));return {id,movable:travel>.02,inertia:.035+samples.length*.00018,travel};});
-// Relative inertial estimates only: no measured weights are available.
-const metal=/diecast|metal|steel/i.test(String(r.finish||''))?1.32:1;
-const spread=points.reduce((sum,p)=>sum+Math.hypot(...p),0)/Math.max(1,points.length);
-const mass=metal*Math.max(.85,Math.min(1.2,.92+spread*.12));
-const yawInertia=Math.max(.14,Math.min(.48,mass*points.reduce((sum,p)=>sum+p[0]*p[0]+p[2]*p[2],0)/Math.max(1,points.length)*.65));
-return {radial,lobes,hinges,mass,yawInertia,ground:Math.max(.68,...points.map(p=>-p[1]))};
-};
-
-// Arena only: independent front/back panel progress packed in one vec4 per panel pair.
-// Use a texture lookup? WebGL1 vertex textures are optional; instead pack progress into a separate float array.
-// Two values per panel are packed in a vec2; the arena shader falls back gracefully if unsupported.
-const ARENA_VS=VS.replace('varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;', 'uniform vec2 uPanel[ '+MAXP+' ];\nvarying vec3 vO,vW,vR0,vR1,vR2;varying float vK;').replaceAll('int i=int(k+.5);vec4 A=uA[i],B=uB[i];','int i=int(k+.5);vec4 A=uA[i],B=uB[i];float op=sg>0.?uPanel[i].x:uPanel[i].y;').replaceAll('uFlap*uOpen*fl','uFlap*op*fl').replaceAll('A.w*uOpen','A.w*op').replaceAll('B.zw*uOpen','B.zw*op');
-
-// Arena-specific resources live in their own WebGL context, with two independent texture/mesh sets.
-window.bkArena3d = async (canvas, rows) => {
-const ctx=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true});
-if(!ctx)throw Error('WebGL unavailable');
-const objects=[], resources=[], track=(type,obj)=>{resources.push([type,obj]);return obj;};
-let disposed=false;
-const dispose=()=>{if(disposed)return;disposed=true;for(const [type,obj] of resources)ctx['delete'+type](obj);};
-try {
-const shader=(type,src)=>{const s=track('Shader',ctx.createShader(type));ctx.shaderSource(s,src);ctx.compileShader(s);if(!ctx.getShaderParameter(s,ctx.COMPILE_STATUS))throw Error(ctx.getShaderInfoLog(s));return s;};
-const program=(v,f)=>{const p=track('Program',ctx.createProgram());ctx.attachShader(p,shader(ctx.VERTEX_SHADER,v));ctx.attachShader(p,shader(ctx.FRAGMENT_SHADER,f));ctx.linkProgram(p);if(!ctx.getProgramParameter(p,ctx.LINK_STATUS))throw Error(ctx.getProgramInfoLog(p));return p;};
-let p;try{p=program(ARENA_VS,FS);}catch(_){p=program(VS,FS);}const u={};for(const k of ['uPanel[0]','uPos','uVP','uM','uOpen','uFlap','uCore','uA','uB','uArt','uH','uL','uCam','uIn','uSpec','uShin','uMetal','uClear','uLab','uCoreA','uGlow','uZoom','uThru','uAbsorb','uHaze'])u[k]=ctx.getUniformLocation(p,k);
-const at=ctx.getAttribLocation(p,'aP'),buffer=data=>{const b=track('Buffer',ctx.createBuffer());ctx.bindBuffer(ctx.ARRAY_BUFFER,b);ctx.bufferData(ctx.ARRAY_BUFFER,data,ctx.STATIC_DRAW);return {b,n:data.length/4};};
-const tex=(src,fmt,mip)=>{const t=track('Texture',ctx.createTexture());ctx.bindTexture(ctx.TEXTURE_2D,t);ctx.pixelStorei(ctx.UNPACK_ALIGNMENT,1);if(src.data)ctx.texImage2D(ctx.TEXTURE_2D,0,fmt,src.n,src.n,0,fmt,ctx.UNSIGNED_BYTE,src.data);else ctx.texImage2D(ctx.TEXTURE_2D,0,fmt,fmt,ctx.UNSIGNED_BYTE,src);if(mip)ctx.generateMipmap(ctx.TEXTURE_2D);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_MIN_FILTER,mip?ctx.LINEAR_MIPMAP_LINEAR:ctx.NEAREST);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_MAG_FILTER,mip?ctx.LINEAR:ctx.NEAREST);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_WRAP_S,ctx.CLAMP_TO_EDGE);ctx.texParameteri(ctx.TEXTURE_2D,ctx.TEXTURE_WRAP_T,ctx.CLAMP_TO_EDGE);return t;};
-const core=buffer(sphere(32,64,()=>[0]));
-for(const r of rows){
-const parts=window.bkArmorParts(r,'bk3'), n=1024, hn=512;
-const [ai,li,pcs]=await Promise.all([load(sized(artOf(r),n)),load(sized(seamless(parts.lines),hn)),piecesOf(r,parts)]);
-const mesh=shellOf(pcs.lab);
-objects.push({r,pcs,profile:arenaProfile(pcs,r),shell:buffer(mesh),inner:buffer(innerOf(mesh)),walls:buffer(wallsOf(pcs.lab)),tex:[tex(raster(ai,n),ctx.RGBA,true),tex(raster(li,hn,hn/340),ctx.LUMINANCE,true),tex({n:LAB,data:pcs.lab},ctx.LUMINANCE,false)],fin:finishOf(r),opt:opticsOf(r),clear:window.bkBallArt.clear(r),inside:rgb(parts.inside),glow:rgb(glowOf(r))});
-}
-// Arena floor, gate cards and soft-edged contact shadows in the same depth buffer.
-const fp=program('attribute vec3 a;uniform mat4 vp;void main(){gl_Position=vp*vec4(a,1.);}','precision mediump float;uniform vec4 color;void main(){gl_FragColor=color;}');
-const fa=ctx.getAttribLocation(fp,'a'),fv=ctx.getUniformLocation(fp,'vp'),fc=ctx.getUniformLocation(fp,'color'),fb=track('Buffer',ctx.createBuffer());
-const rect=(x,z,w,h,y)=>[x-w/2,y,z-h/2,x+w/2,y,z-h/2,x+w/2,y,z+h/2,x-w/2,y,z-h/2,x+w/2,y,z+h/2,x-w/2,y,z+h/2];
-const paint=(verts,c)=>{ctx.bindBuffer(ctx.ARRAY_BUFFER,fb);ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(verts),ctx.DYNAMIC_DRAW);ctx.vertexAttribPointer(fa,3,ctx.FLOAT,false,0,0);ctx.uniform4fv(fc,c);ctx.drawArrays(ctx.TRIANGLES,0,verts.length/3);};
-let camera=null;
-const draw=(bodies,orbit=0,paths=null,colliders=null)=>{if(disposed)return;const scale=Math.min(devicePixelRatio||1,canvas.clientWidth<600?1.35:2,Math.sqrt(900000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.viewport(0,0,w,h);ctx.clearColor(.075,.09,.115,1);ctx.clear(ctx.COLOR_BUFFER_BIT|ctx.DEPTH_BUFFER_BIT);ctx.enable(ctx.DEPTH_TEST);ctx.disable(ctx.CULL_FACE);ctx.depthMask(true);
-const cam=[Math.sin(orbit)*11,10,Math.cos(orbit)*11], projection=persp(.89, .1,60);projection[0]/=w/h;const view=lookAt(cam),vp=mul(projection,view);camera={cam,view,projection};
-ctx.useProgram(fp);ctx.enableVertexAttribArray(fa);ctx.uniformMatrix4fv(fv,false,vp);ctx.disable(ctx.BLEND);
-paint(rect(0,0,13.3,7.3,-.11),[.07,.085,.105,1]);paint(rect(0,0,13,7,-.025),[.19,.22,.25,1]);const grid=[];for(let x=-6;x<=6;x++)grid.push(...rect(x,0,.008,7,-.01));for(let z=-3;z<=3;z++)grid.push(...rect(0,z,13,.008,-.01));paint(grid,[.22,.25,.28,1]);for(const x of [-6.35,6.35])paint(rect(x,0,.035,6.8,.001),[.34,.38,.42,1]);
-for(const [x,c] of [[-1.32,[.63,.24,.16,1]],[1.32,[.22,.37,.63,1]]]){paint(rect(x,0,2.58,3.15,.015),c);paint(rect(x,0,2.38,2.95,.021),[.12,.15,.2,1]);paint(rect(x,0,2.18,2.75,.027),c.map((v,i)=>i===3?1:v*.65));paint(rect(x,0,1.98,2.55,.033),[.13,.16,.2,1]);const ink=c.map((v,i)=>i===3?1:Math.min(1,v*.85+.18));for(const z of [-1.12,1.12]){paint(rect(x,z,1.7,.055,.036),ink);paint(rect(x,z*.87,.92,.024,.036),ink);}const ring=[];for(let j=0;j<48;j++){const a=j*Math.PI/24,b=(j+1)*Math.PI/24;for(const [ang,r] of [[a,.72],[b,.72],[b,.66],[a,.72],[b,.66],[a,.66]])ring.push(x+Math.cos(ang)*r,.037,Math.sin(ang)*r);}paint(ring,ink);paint([x-.48,.038,0,x,.038,-.42,x+.48,.038,0,x-.48,.038,0,x+.48,.038,0,x,.038,.42],ink);}
-if(paths)paths.forEach((path,i)=>{const dots=[];for(const [x,z] of path)dots.push(...rect(x,z,.075,.075,.044));paint(dots,i?[.32,.62,.94,1]:[.94,.48,.31,1]);});
-ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);ctx.depthMask(false);for(const b of bodies){for(let k=5;k>=1;k--){const v=[],radius=.52+b.open*.23+k*.045;for(let i=0;i<32;i++){const a=i*Math.PI/16,d=(i+1)*Math.PI/16;v.push(b.x,.04,b.z,b.x+Math.cos(a)*radius,.04,b.z+Math.sin(a)*radius*.76,b.x+Math.cos(d)*radius,.04,b.z+Math.sin(d)*radius*.76);}paint(v,[.025,.03,.04,.17]);}}ctx.depthMask(true);ctx.disable(ctx.BLEND);
-ctx.disableVertexAttribArray(fa);ctx.useProgram(p);ctx.enableVertexAttribArray(at);ctx.uniformMatrix4fv(u.uVP,false,vp);ctx.uniform3fv(u.uCam,cam);ctx.uniform1f(u.uFlap,FLAP);ctx.uniform1f(u.uZoom,.68);ctx.uniform1f(u.uThru,0);ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.ONE,ctx.ONE_MINUS_SRC_ALPHA);
-const pass=(mesh,type,lab)=>{ctx.uniform1f(u.uCore,type);ctx.uniform1f(u.uLab,lab);ctx.bindBuffer(ctx.ARRAY_BUFFER,mesh.b);ctx.vertexAttribPointer(at,4,ctx.FLOAT,false,0,0);ctx.drawArrays(ctx.TRIANGLES,0,mesh.n);};
-objects.forEach((o,i)=>{const b=bodies[i];ctx.uniformMatrix3fv(u.uM,false,new Float32Array(window.bkBrawlPhysics.orientation(b)));ctx.uniform3fv(u.uPos,[b.x,b.y,b.z]);ctx.uniform1f(u.uOpen,b.open);const amounts=new Float32Array(MAXP*2).fill(b.open);for(const [id,panel] of Object.entries(b.panels||{}))if(+id<amounts.length)amounts[+id]=panel.q;ctx.uniform2fv(u['uPanel[0]'],amounts);ctx.uniform4fv(u.uA,o.pcs.A);ctx.uniform4fv(u.uB,o.pcs.B);ctx.uniform3fv(u.uIn,o.inside);ctx.uniform3fv(u.uGlow,o.glow);ctx.uniform1f(u.uSpec,o.fin.spec);ctx.uniform1f(u.uShin,o.fin.shin);ctx.uniform1f(u.uMetal,o.fin.metal);ctx.uniform1f(u.uClear,+o.clear);ctx.uniform1f(u.uAbsorb,o.opt.absorb);ctx.uniform1f(u.uHaze,o.opt.haze);['uArt','uH','uL'].forEach((k,j)=>{ctx.activeTexture(ctx.TEXTURE0+j);ctx.bindTexture(ctx.TEXTURE_2D,o.tex[j]);ctx.uniform1i(u[k],j);});
-const ca=o.clear?Math.min(1,b.open*2):1;ctx.uniform1f(u.uCoreA,ca);if(ca>.01)pass(core,1,0);if(b.open>.015){pass(o.inner,3,1);pass(o.walls,4,0);}if(o.clear){ctx.depthMask(false);ctx.enable(ctx.CULL_FACE);ctx.cullFace(ctx.FRONT);pass(o.shell,0,1);ctx.cullFace(ctx.BACK);pass(o.shell,0,1);ctx.disable(ctx.CULL_FACE);ctx.depthMask(true);}else pass(o.shell,0,1);
-});
-if(colliders){ctx.disableVertexAttribArray(at);ctx.useProgram(fp);ctx.enableVertexAttribArray(fa);ctx.uniformMatrix4fv(fv,false,vp);ctx.disable(ctx.DEPTH_TEST);ctx.disable(ctx.BLEND);colliders.forEach((list,i)=>{const verts=[];for(const l of list){if(l.r<.015)continue;for(let axis=0;axis<3;axis++)for(let j=0;j<20;j++){for(const a of [j*Math.PI/10,(j+1)*Math.PI/10]){const p=[l.x,l.y,l.z];p[(axis+1)%3]+=Math.cos(a)*l.r;p[(axis+2)%3]+=Math.sin(a)*l.r;verts.push(...p);}}}ctx.bindBuffer(ctx.ARRAY_BUFFER,fb);ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(verts),ctx.DYNAMIC_DRAW);ctx.vertexAttribPointer(fa,3,ctx.FLOAT,false,0,0);ctx.uniform4fv(fc,i?[.32,.7,1,1]:[1,.58,.34,1]);ctx.drawArrays(ctx.LINES,0,verts.length/3);});ctx.enable(ctx.DEPTH_TEST);}
-};
-const pickGround=(clientX,clientY)=>{if(!camera)return null;const r=canvas.getBoundingClientRect(),{cam,view,projection}=camera,x=((clientX-r.left)/r.width*2-1)/projection[0],y=(1-(clientY-r.top)/r.height*2)/projection[5],dir=[view[0]*x+view[1]*y-view[2],view[4]*x+view[5]*y-view[6],view[8]*x+view[9]*y-view[10]];if(dir[1]>=-.001)return null;const t=-cam[1]/dir[1];return [cam[0]+dir[0]*t,cam[2]+dir[2]*t];};
-return {draw,dispose,pickGround,profiles:objects.map(o=>o.profile)};
-}catch(e){dispose();throw e;}
-};
+// The Brawl arena (brawl-arena.js, loaded on demand) builds its models from the same procedural pieces,
+// textures and shaders as the card's 3D view.
+window.bk3dKit = {VS, FS, MAXP, LAB, FLAP, onBall, sphere, shellOf, innerOf, wallsOf, piecesOf, artOf, seamless, sized, load,
+raster, finishOf, opticsOf, rgb, glowOf, persp, mul};
 
 const want = () => { try { return localStorage.getItem(KEY) === '3d'; } catch (_) { return false; } };
 const keep = (on) => { try { localStorage.setItem(KEY, on ? '3d' : '2d'); } catch (_) {} };

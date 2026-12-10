@@ -1,0 +1,42 @@
+/* Brawl arena. Loaded with the section's scripts the first time it opens. */
+.bk-bw{display:grid;gap:12px;--bw-table:#1b2230;--bw-line:#222b3a;--bw-rim:#2a3444;--bw-card:#d2b25c;--bw-card-face:#131a24;--bw-card-ink:#d2b25c;--bw-clear:#151c27}
+.bk.light .bk-bw{--bw-table:#d2d8e2;--bw-line:#c7cfdb;--bw-rim:#b9c2d0;--bw-card:#b08a2e;--bw-card-face:#243041;--bw-card-ink:#d9b65a;--bw-clear:#e1e5ec}
+
+.bk-bw-pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.bk-bw-sel{width:100%;min-width:0;min-height:38px;padding:7px 10px;font:inherit;font-size:13px;color:inherit;background:var(--panel2,#111a2b);border:1px solid var(--line);border-left:3px solid #ff5a3d;border-radius:8px}
+.bk-bw-sel.side-b{border-left:1px solid var(--line);border-right:3px solid #3b8cff;text-align:right}
+
+.bk-bw-icon{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:999px;background:none;color:var(--mut);cursor:pointer;transition:color .2s,border-color .2s}
+.bk-bw-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bk-bw-icon:hover,.bk-bw-icon[aria-expanded=true]{color:var(--fg);border-color:var(--mut)}
+.bk-bw-icon:focus-visible,.bk-bw-sel:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+.bk-bw-stage{position:relative}
+.bk-brawl-canvas{display:block;width:100%;height:clamp(230px,40vw,420px);border-radius:10px;background:var(--bw-clear);touch-action:pan-y;transition:opacity .3s}
+.bk-brawl-canvas.loading{opacity:.35}
+
+.bk-bw-result{margin:0;min-height:1.4em;text-align:center;font-size:14px;color:var(--mut)}
+.bk-bw-result b{color:var(--fg);font-weight:600}
+.bk-bw-result.win b{color:var(--c,#e8b93a)}
+
+.bk-bw-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.bk-bw-bar>.bk-bw-gear{justify-self:end}
+.bk-bw-acts{display:flex;gap:10px;justify-content:center}
+.bk-bw-replay[hidden]{display:none}
+
+.bk-bw-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 16px;padding-top:12px;border-top:1px solid var(--line)}
+.bk-bw-settings[hidden]{display:none}
+.bk-bw-field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut)}
+.bk-bw-field input[type=range]{width:100%;accent-color:#8299bb}
+.bk-bw-field select{min-height:32px;padding:4px 8px;font:inherit;font-size:13px;color:var(--fg);background:var(--panel2,#111a2b);border:1px solid var(--line);border-radius:6px}
+.bk-bw-field.tick{flex-direction:row;align-items:center;justify-content:space-between}
+.bk-bw-field.wide{grid-column:1/-1}
+.bk-bw-diag{grid-column:1/-1;margin:0;padding:10px;font-size:11px;line-height:1.5;white-space:pre-wrap;color:var(--mut);background:var(--panel2,#111a2b);border-radius:8px}
+.bk-bw-diag[hidden]{display:none}
+
+@media (max-width:600px){
+.bk-brawl-canvas{height:clamp(210px,58vw,300px)}
+.bk-bw-sel{font-size:12px;padding:7px 8px}
+.bk-bw-settings{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.bk-brawl-canvas,.bk-bw-icon{transition:none}}

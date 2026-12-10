@@ -8,7 +8,8 @@ for(const name of ['dashboard','standalone','vendor','data','index.html','favico
 }
 // Package scoped classic scripts as external resources, preserving dashboard execution order.
 const dashboard=path.join(out,'dashboard'), markup=fs.readFileSync(path.join(dashboard,'index.html'),'utf8');
-const scripts=[...markup.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
+// Every dashboard script, including ones a section loads only when it is first opened.
+const scripts=[...new Set([...markup.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]).concat(fs.readdirSync(dashboard).filter(n=>n.endsWith('.js'))))];
 for(const name of scripts){
  const source=fs.readFileSync(path.join(dashboard,name),'utf8');
  const dest=path.join(out,'desktop-scripts',name);

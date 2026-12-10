@@ -52,3 +52,12 @@
 /* Shared developer credit, visible on every dashboard page. */
 .bk-developer-credit{text-align:center;margin:24px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--mut)}
 .bk-developer-credit strong{font-weight:600;color:var(--fg)}
+/* Brawl's collapsed header; the arena's own styles load with it. */
+.bk-brawl-expander>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.bk-brawl-expander>summary::-webkit-details-marker{display:none}
+.bk-brawl-expander>summary h2{margin:0;line-height:18px}
+.bk-brawl-expander>summary::after{content:'';width:8px;height:8px;margin-left:2px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.bk-brawl-expander[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.bk-brawl-expander[open]>summary{margin-bottom:14px}
+.bk-bw-wait{min-height:60px;display:grid;place-items:center;font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.bk-brawl-expander>summary::after{transition:none}}

@@ -248,6 +248,31 @@
   const text = async (url) => { const r = await fetch(url, {cache: 'no-cache'}); if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); };
   const fixFonts = (css) => css.replace(/url\('fonts\//g, "url('" + PAGE + 'fonts/').replace(/url\('\/_blob\/([0-9a-f]{32})'\)/g, (m, id) => (FONTS[id] ? "url('" + PAGE + 'fonts/' + FONTS[id] + "')" : 'none'));
 
+  // Install a page file: a style in order after the others, or a script in its own scope, as the dashboard
+  // runtime does.
+  const install = (f, source) => {
+    const s = document.createElement(f.endsWith('.css') ? 'style' : 'script');
+    if (f.endsWith('.css')) { s.textContent = fixFonts(source); document.head.append(s); return Promise.resolve(); }
+    // The packaged desktop app's content policy allows only script files, so it loads the pre-wrapped copies.
+    if (window.bkPackagedDesktop) return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { s.remove(); reject(Error('Packaged script timed out: ' + f)); }, 15000);
+      s.src = 'desktop-scripts/' + f; s.async = false;
+      s.onload = () => { clearTimeout(timer); resolve(); };
+      s.onerror = () => { clearTimeout(timer); reject(Error('Packaged script could not load: ' + f)); };
+      document.body.append(s);
+    });
+    s.textContent = '(function(){\n' + source + '\n}).call(window);\n//# sourceURL=' + PAGE + f;
+    document.body.append(s);
+    return Promise.resolve();
+  };
+  // Files a section asks for when it is first used (Brawl, for example). Each is fetched and installed once;
+  // a failed fetch can be tried again.
+  const later = new Map();
+  window.bkLoadAssets = (files) => Promise.all(files.map((f) => {
+    if (!later.has(f)) later.set(f, (window.bkPackagedDesktop && !f.endsWith('.css') ? Promise.resolve('') : text(PAGE + f)).then((source) => ({source, done: false}), (e) => { later.delete(f); throw e; }));
+    return later.get(f);
+  })).then(async (items) => { for (const [i, item] of items.entries()) if (!item.done) { item.done = true; await install(files[i], item.source); } });
+
   async function start() {
     const root = document.getElementById('dash-root');
     let html = await text(PAGE + 'index.html');
@@ -263,31 +288,12 @@
       window.bkPackagedDesktop ? Promise.resolve([]) : Promise.all(scripts.map(f => text(PAGE + f)))
     ]);
     const assetsMs = performance.now() - started;
-    for (const source of styleSources) {
-      const s = document.createElement('style');
-      s.textContent = fixFonts(source);
-      document.head.append(s);
-    }
+    styles.forEach((f, i) => install(f, styleSources[i]));
     root.innerHTML = html;
     const bk = root.querySelector('.bk');
     if (bk) bk.classList.add('bk-static');
     // Each page script runs in its own scope, as it does in the dashboard runtime.
-    for (const [i, f] of scripts.entries()) {
-      const src = scriptSources[i];
-      const s = document.createElement('script');
-      if (window.bkPackagedDesktop) {
-        await new Promise((resolve,reject) => {
-          const timer = setTimeout(() => { s.remove(); reject(Error('Packaged script timed out: '+f)); },15000);
-          s.src = 'desktop-scripts/' + f; s.async = false;
-          s.onload = () => { clearTimeout(timer); resolve(); };
-          s.onerror = () => { clearTimeout(timer); reject(Error('Packaged script could not load: '+f)); };
-          document.body.append(s);
-        });
-      } else {
-        s.textContent = '(function(){\n' + src + '\n}).call(window);\n//# sourceURL=' + PAGE + f;
-        document.body.append(s);
-      }
-    }
+    for (const [i, f] of scripts.entries()) await install(f, scriptSources[i]);
     // Hidden sections draw when they open; resizing redraws everything.
     new MutationObserver((recs) => {
       for (const r of recs) {
