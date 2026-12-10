@@ -5,7 +5,7 @@
 {
 const KEY = 'bk-card-view';
 const SPIN = Math.PI * 2 / 16; // one turn every 16 seconds
-const TEX = 2048, HTEX = 1024, LAB = 408;
+const TEX = 2048, HTEX = 1024, LAB = window.bkSeamResolution || 408;
 const ROOM = 1.6; // the canvas is this much bigger than the ball, so opened pieces have room to swing out
 // PUSH: how much of the 2D slide a piece keeps on top of its hinge swing. QFLAP: quarters swing less than side
 // pieces (FLAP is about 49°), so they open outward rather than folding over the middle.

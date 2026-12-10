@@ -38,6 +38,35 @@ test('piece card 3D view', {skip: !chromium && !process.env.CI && 'Playwright is
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
   await page.waitForFunction(() => window.dash && window.dash.data('all').status === 'ok', null, {timeout: 20000});
+  // The 2D display and unlit texture share designs but never share presentation effects.
+  const art = await page.evaluate(() => {
+    const sample = {bakugan:'Mercury Dragonoid',group:'Pyrus',finish:'Translucent',season:'Mechtanium Surge'};
+    return ['Translucent','Gold','Matte','Pearl','Chrome'].map(finish => {
+      const r = {...sample,finish};
+      const flat = decodeURIComponent(window.bkBallArt.ballBg(r).split('data:image/svg+xml,')[1].split('")')[0]);
+      const raw = window.bkBallArt.textureSvg(r);
+      return {finish,flat,raw,repeat:window.bkBallArt.textureSvg(r)};
+    });
+  });
+  for (const {finish,flat,raw,repeat} of art) {
+    assert.match(flat,/fill="url\(#ushade[MDS]?\)"/,finish);
+    assert.doesNotMatch(raw,/url\(#ushade|clip-path="url\(#ub\d|scale\(\.86\)|url\(#urb(?:GA|G|S)\)/,finish);
+    assert.match(raw,/<path /,finish);
+    assert.equal(raw,repeat);
+  }
+  assert.match(art[0].flat,/scale\(\.86\)/);
+  assert.match(art[0].raw,/opacity="\.66"/);
+  const shared = await page.evaluate(async()=>{
+    const r=window.dash.data('all').data.find(r=>/helios.*(?:mk\s*2|mk\s*ii|mark\s*2)/i.test(r.bakugan)) || window.dash.data('all').data[0];
+    const p=window.bkArmorParts(r,'bko'), q=window.bkArmorParts(r,'bk3');
+    const flat=await window.bkSeamPieces(r,p), mesh=await window.bkSeamPieces(r,q,window.bkSeamResolution,false);
+    return {name:r.bakugan,flat:flat?.map(({g,stay,ox,oy})=>({g,stay,ox,oy})),mesh:mesh?.map(({g,stay,ox,oy})=>({g,stay,ox,oy})),same:flat?.labels.fin===mesh?.labels.fin,res:mesh?.labels.N,images:flat?.every(x=>x.url.startsWith('data:image/png'))};
+  });
+  assert.ok(shared.mesh?.length>2,shared.name);
+  assert.deepEqual(shared.flat,shared.mesh);
+  assert.equal(shared.same,true);
+  assert.equal(shared.res,408);
+  assert.equal(shared.images,true);
   const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl'));
   const open = (i) => page.evaluate((i) => { const rows = window.dash.data('all').data.filter((r) => r.value != null).sort((a, b) => b.value - a.value); window.bkOpen(rows[i]); }, i);
 
