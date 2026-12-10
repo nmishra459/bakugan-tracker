@@ -6,7 +6,7 @@
 const KEY = 'bk-card-view';
 const SPIN = Math.PI * 2 / 16; // one turn every 16 seconds
 const TEX = 2048, HTEX = 1024, LAB = 408;
-const ROOM = 1.4; // the canvas is this much bigger than the ball, so opened pieces have room to swing out
+const ROOM = 1.6; // the canvas is this much bigger than the ball, so opened pieces have room to swing out
 const D = 7, ELEV = 0.17, FLAP = 0.55, R = 47 / 102, MAXP = 40;
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
 
@@ -24,7 +24,7 @@ if(uCore>.5){p*=.9;vK=-1.;}else{
 float k=floor(aP.w*.5+.01),sg=aP.w-2.*k>.5?-1.:1.;vK=k;
 int i=int(k+.5);vec4 A=uA[i],B=uB[i];
 vec3 q=vec3(p.xy,p.z*sg),piv=A.xyz;
-float fl=length(B.xy);mat3 F=fl>1e-4?rotAx(vec3(B.xy/fl,0.),-uFlap*uOpen):mat3(1.);
+float fl=length(B.xy);mat3 F=fl>1e-4?rotAx(vec3(B.xy/fl,0.),-uFlap*uOpen*fl):mat3(1.);
 float a=A.w*uOpen;mat3 Z=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.);
 q=F*(q-piv)+piv;q=Z*(q-vec3(piv.xy,0.))+vec3(piv.xy,0.);q.xy+=B.zw*uOpen;
 p=vec3(q.xy,q.z*sg);
@@ -35,8 +35,8 @@ gl_Position=uVP*vec4(w,1.);}`;
 // The art is a front view of the ball. It wraps the front half from the middle out to the rim, and the back
 // half the same way, so the rim of the drawing (its dark outline) becomes the seam around the ball.
 const FS = `precision highp float;
-uniform sampler2D uArt,uH,uL;uniform mat3 uM;uniform vec3 uCam,uIn;
-uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA;
+uniform sampler2D uArt,uH,uL;uniform mat3 uM;uniform vec3 uCam,uIn,uGlow;
+uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen;
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 const float R=${R.toFixed(6)},E=.0045;
 const vec3 L1=vec3(-.5459,.6948,.4682),L2=vec3(.9045,-.1696,.3919);
@@ -54,12 +54,19 @@ float rim=pow(1.-max(dot(n,v),0.),3.)*.22*(1.-inside);
 return col+(sp+sp2)*sc+rim*mix(vec3(.75,.82,1.),alb,.4);}
 void main(){
 vec3 o=normalize(vO),v=normalize(uCam-vW);
-if(vK<0.){vec3 n=normalize(uM*o);vec3 c=uIn*(.3+.6*max(dot(n,L1),0.)+.15*max(dot(n,L2),0.));gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
+if(vK<0.){
+// The inside: a dark ribbed body around a core that glows in the piece's attribute colour as it opens.
+vec3 n=normalize(uM*o);float th=acos(clamp(o.y,-1.,1.))/3.14159,ph=atan(o.x,o.z)/6.28318+.5;
+float rib=smoothstep(.4,.47,abs(fract(th*9.)-.5))*.8+smoothstep(.44,.49,abs(fract(ph*16.)-.5))*(1.-smoothstep(.3,.45,abs(th-.5)))*.5;
+float face=max(dot(n,v),0.),heart=pow(face,3.),d1=max(dot(n,L1),0.);
+vec3 body=uIn*(.32+.55*d1+.15*max(dot(n,L2),0.))*(1.-.6*rib)+pow(max(dot(n,normalize(L1+v)),0.),24.)*.25*(1.-rib);
+vec3 glow=uGlow*(.18+1.25*heart)*uOpen*(1.-.55*rib)+vec3(1.)*pow(face,14.)*.45*uOpen;
+vec3 c=body+glow;gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
 vec2 uv=uvOf(o);
 if(uLab>.5&&abs(texture2D(uL,uv).r*255.-vK)>.5)discard;
 mat3 Rm=mat3(vR0,vR1,vR2);vec4 a=texture2D(uArt,uv);vec3 col;float al;
 if(gl_FrontFacing){col=shade(a.rgb,normalize(uM*(Rm*bumped(o))),v,0.);al=a.a;}
-else{col=shade(uClear>.5?a.rgb:uIn,-normalize(uM*(Rm*o)),v,1.);al=uClear>.5?a.a:1.;}
+else{col=shade(uClear>.5?a.rgb:uIn,-normalize(uM*(Rm*o)),v,1.)+uGlow*.16*uOpen;al=uClear>.5?a.a:1.;}
 gl_FragColor=vec4(col*al,al);}`;
 
 // Small matrix helpers (column-major, as WebGL wants them).
@@ -91,7 +98,7 @@ prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.a
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 loc = {aP: gl.getAttribLocation(prog, 'aP')};
-['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
+['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
 gl.uniform1i(loc.uArt, 0); gl.uniform1i(loc.uH, 1); gl.uniform1i(loc.uL, 2);
 gl.uniformMatrix4fv(loc.uVP, false, VP); gl.uniform3fv(loc.uCam, CAM); gl.uniform1f(loc.uFlap, FLAP);
 gl.enableVertexAttribArray(loc.aP);
@@ -153,7 +160,17 @@ if (mip && aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_E
 
 // The pieces: the same split the 2D ball opens along (from the card's seam finder), as a map of which piece
 // every point of the art belongs to, and how each piece moves. Without one, it opens in four quarters.
-const QUART = [[-15, -2, -52], [15, -2, 52], [-9, 15, -10], [9, 15, 10]];
+// Which points of the art are the centre plates (the part of the 2D ball that stays when it opens in quarters).
+const centreOf = (parts, n) => {
+if (!parts || !parts.center) return Promise.resolve(null);
+return load(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102" width="${n}" height="${n}"><defs>${parts.defs}</defs>${parts.center}</svg>`).then((img) => {
+const d = raster(img, n).getContext('2d').getImageData(0, 0, n, n).data, m = new Uint8Array(n * n);
+for (let y = 0; y < n; y++) for (let x = 0; x < n / 2; x++) { const a = d[(y * n + x) * 4 + 3] > 100 || d[(y * n + n - 1 - x) * 4 + 3] > 100; m[y * n + x] = m[y * n + n - 1 - x] = a ? 1 : 0; }
+return m;
+}).catch(() => null);
+};
+// x and y shift and turn (as in 2D), and how far each quarter swings out in 3D: wings fully, legs a little.
+const QUART = [[-8, -4, -52, 1], [8, -4, 52, 1], [-12, 21, -10, .35], [12, 21, 10, .35]];
 const piecesOf = (r, parts) => {
 const find = window.bkSeamPieces && parts ? window.bkSeamPieces(r, parts, LAB, false).catch(() => null) : Promise.resolve(null);
 return find.then((ps) => {
@@ -164,19 +181,24 @@ const idx = new Map(ps.map((p, k) => [p.g, k])), fin = ps.labels.fin, M = ps.lab
 const own = new Int16Array(N * N).fill(-1), q = new Int32Array(N * N); let h = 0, t = 0;
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = fin[Math.min(M - 1, (y * M / N) | 0) * M + Math.min(M - 1, (x * M / N) | 0)], k = g >= 0 ? idx.get(g) : undefined; if (k !== undefined) { own[y * N + x] = k; q[t++] = y * N + x; } }
 while (h < t) { const i = q[h++], x = i % N, y = (i / N) | 0; for (const j of [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, y > 0 ? i - N : -1, y < N - 1 ? i + N : -1]) if (j >= 0 && own[j] < 0) { own[j] = own[i]; q[t++] = j; } }
-for (let i = 0; i < N * N; i++) lab[i] = Math.max(0, own[i]);
+// Settle the left half, then mirror it, so both sides open exactly alike.
+const twin = ps.map((p) => { const m = idx.get(p.g >= 100000 ? p.g - 100000 : p.g + 100000); return m === undefined ? ps.indexOf(p) : m; });
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; lab[i] = x < N / 2 ? Math.max(0, own[i]) : twin[Math.max(0, own[y * N + N - 1 - x])]; }
 ps.forEach((p, k) => {
-if (p.stay) return;
-const P = onBall(+p.ox, +p.oy), cx = (p.cx - 50) / 47, cy = -(p.cy - 50) / 47, px = (+p.ox - 50) / 47, py = -(+p.oy - 50) / 47;
+if (p.stay || p.g >= 100000) return;
+const self = twin[k] === k, ox = self ? 50 : +p.ox, P = onBall(ox, +p.oy), cx = self ? 0 : (p.cx - 50) / 47, cy = -(p.cy - 50) / 47, px = (ox - 50) / 47, py = -(+p.oy - 50) / 47;
 let dx = cx - px, dy = cy - py; const dl = Math.hypot(dx, dy); if (dl > 0.02) { dx /= dl; dy /= dl; } else { dx = dy = 0; }
-A.set([P[0], P[1], P[2], -(+p.r) * Math.PI / 180], k * 4);
-B.set([-dy, dx, +p.tx / 47, -(+p.ty) / 47], k * 4);
+A.set([P[0], P[1], P[2], self ? 0 : -(+p.r) * Math.PI / 180], k * 4);
+B.set([-dy, dx, self ? 0 : +p.tx / 47, -(+p.ty) / 47], k * 4);
+if (!self) { const m = twin[k] * 4; A.set([-A[k * 4], A[k * 4 + 1], A[k * 4 + 2], -A[k * 4 + 3]], m); B.set([B[k * 4], -B[k * 4 + 1], -B[k * 4 + 2], B[k * 4 + 3]], m); }
 });
 return {lab, A, B};
 }
+// No clean seam pieces: like the 2D ball, it opens in four quarters around its centre plates, which stay.
+// In 3D the quarters also swing out from the middle, top ones up like wings and bottom ones down like legs.
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) lab[y * N + x] = (x >= N / 2 ? 1 : 0) + (y >= N / 2 ? 2 : 0);
-QUART.forEach(([tx, ty, rr], k) => { A.set([0, 0, 1, -rr * Math.PI / 180], k * 4); B.set([0, 0, tx / 47, -ty / 47], k * 4); });
-return {lab, A, B};
+QUART.forEach(([tx, ty, rr, fl], k) => { const sx = k % 2 ? 1 : -1, sy = k < 2 ? 1 : -1, d = Math.SQRT1_2 * fl; A.set([0, 0, 1, -rr * Math.PI / 180], k * 4); B.set([-sy * d, sx * d, tx / 47, -ty / 47], k * 4); });
+return centreOf(parts, N).then((mask) => { if (mask) for (let i = 0; i < N * N; i++) if (mask[i]) lab[i] = 4; return {lab, A, B}; });
 });
 };
 // The triangles each piece needs: every piece whose part of the art a triangle touches.
@@ -231,7 +253,7 @@ gl.viewport(0, 0, w, w);
 gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 const f = cur.fin, a = ang + intro, c = Math.cos(a), s = Math.sin(a);
 gl.uniformMatrix3fv(loc.uM, false, new Float32Array([c, 0, -s, 0, 1, 0, s, 0, c]));
-gl.uniform1f(loc.uOpen, openV); gl.uniform4fv(loc.uA, rig.A); gl.uniform4fv(loc.uB, rig.B); gl.uniform3fv(loc.uIn, rig.inside);
+gl.uniform1f(loc.uOpen, openV); gl.uniform4fv(loc.uA, rig.A); gl.uniform4fv(loc.uB, rig.B); gl.uniform3fv(loc.uIn, rig.inside); gl.uniform3fv(loc.uGlow, cur.glow);
 gl.uniform1f(loc.uSpec, f.spec); gl.uniform1f(loc.uShin, f.shin); gl.uniform1f(loc.uMetal, f.metal); gl.uniform1f(loc.uClear, cur.clear ? 1 : 0);
 gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 // The inside of the ball shows through the gaps while it is open.
@@ -331,7 +353,7 @@ if (!init()) { tabs.remove(); stage.classList.remove('is3d', 'p3d'); return; }
 if (first) stage.classList.add('p3d');
 if (!grip.dataset.on) { handle(); grip.dataset.on = '1'; }
 size = px; grip.style.width = grip.style.height = px + 'px'; cv.style.width = cv.style.height = Math.round(px * ROOM) + 'px';
-cur = {stage, r, fin: finishOf(r), clear: window.bkBallArt ? window.bkBallArt.clear(r) : false};
+cur = {stage, r, fin: finishOf(r), clear: window.bkBallArt ? window.bkBallArt.clear(r) : false, glow: rgb((window.bk.C || {})[r.group] || '#b4bcc9')};
 if (grip.parentNode !== stage) { stage.append(grip); ang = 0; vel = motion ? SPIN : 0; phase = 'closed'; openV = 0; grip.classList.remove('open'); }
 grip.setAttribute('aria-label', (grip.classList.contains('open') ? 'Close' : 'Open') + ' the 3D ball');
 const mine = cur;
