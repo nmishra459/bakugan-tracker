@@ -12,7 +12,6 @@ The installer is not code-signed, so Windows SmartScreen will warn before runnin
 
 - Everything the public site does, offline: Collection, Wishlist and Edit tabs, search, compact tiers, PNG and CSV downloads.
 - Backup and restore through the Backup button: JSON, or ZIP with photos. A restore stays in the app until you return to published data, and survives closing and reopening it.
-- **Edit → Desktop backups → Save snapshot** writes a timestamped JSON backup to the app's own folder, `%LOCALAPPDATA%\com.nmishra.bakugan.collection\backups`. It never writes anywhere else.
 
 ## Limits
 
@@ -23,10 +22,32 @@ The installer is not code-signed, so Windows SmartScreen will warn before runnin
 
 ## How it is checked
 
-- `tests/desktop.test.cjs` stages the app's files and runs them in Chromium under the app's own content security policy with all outside network access refused. It checks the staged files, loading with no policy violations or errors, the desktop snapshot command (stubbed), JSON and ZIP backup and restore through the dialog, photos and data surviving a reload, and returning to published data.
+- `tests/desktop.test.cjs` stages the app's files and runs them in Chromium under the app's own content security policy with all outside network access refused. It checks the staged files, loading with no policy violations or errors, JSON and ZIP backup and restore through the dialog, photos and data surviving a reload, and returning to published data.
 - The Windows workflow compiles the app and builds the installer.
 - Not automated: running the installer and clicking through the installed app on Windows. Do that by hand after changes to `src-tauri/`, `standalone/` or the backup flow.
 
 ## Building locally
 
 On Windows with Node 22, Rust and the Microsoft C++ build tools: `npm install`, then `npm run desktop:build`. The installer lands in `src-tauri/target/release/bundle/nsis/`. `npm run desktop:dev` opens the app without building an installer.
+
+## Signed preview (experimental)
+
+The separate Signed Windows preview workflow (on `desktop-signing`) uses native Windows PowerShell with bounded job and signing-step timeouts and explicit progress logs. It creates a non-exportable self-signed code-signing certificate on a disposable Windows runner, signs the app and NSIS installer through Tauri, verifies both signatures, and uploads the installer, public CER and signature report. It never uploads or commits a private key. The regular Windows workflow remains unchanged.
+
+For personal testing only: download the artifact from the successful run, compare the public certificate thumbprint and installer hash with SIGNATURES.txt and the workflow log, and inspect the installer's Digital Signatures tab. If you choose to trust this exact certificate on your PC, import the public CER into Current User Trusted Root Certification Authorities and Trusted Publishers. Do not trust arbitrary certificates from other sources. Self-signing does not establish public publisher trust or guarantee SmartScreen reputation. The private key is discarded; each preview build has a different certificate, so trust does not carry over to subsequent builds. A persistent signing identity requires a separately controlled key; do not use preview certificates as production signing keys.
+
+The preview uses the display name **Bakugan Tracker** and retains the existing application identifier `com.nmishra.bakugan.collection` to preserve application data. The executable and NSIS installer must both pass signature validation before artifacts are published. The original unsigned workflow remains separate.
+
+Signed preview verification checks the installer before executing it, then silently installs it into a temporary directory on the disposable Windows runner and verifies the installed executable against the same certificate. The unbundled executable in the build directory is reported separately because it may be restored by the bundler. A short startup process check is not a substitute for manually inspecting the WebView on Windows.
+
+## Installer editions
+
+Signed preview builds now offer two separate artifacts. Standard downloads the Microsoft WebView2 bootstrapper only if needed; offline includes the runtime installer. Both contain the same collection and work offline after installation. Each runner has its own ephemeral certificate: use the CER and signature report belonging to the exact edition downloaded. The NSIS installer uses the generated Pyrus icon. The wizard still uses the standard NSIS layout.
+
+The Windows signed workflow also reinstalls the same version in place and verifies a unique sentinel in the existing application data directory survives, then rechecks the installed signature. This is an installer-level retention smoke test, not a cross-version migration or a real collection restore test; the browser-based backup tests cover the latter storage flows separately.
+
+## Branded installer and persistent identity
+
+The installer uses generated Pyrus artwork in the native NSIS welcome, finish and header panels. It retains the standard native NSIS controls and installation behavior; it is not a custom installer engine.
+
+For a reusable self-signed identity, run `powershell -NoProfile -File tools/new-signing-identity.ps1` locally on Windows. Back up the encrypted PFX outside the repository. In GitHub Settings > Environments, create `desktop-signing-key`, restrict deployment branches to the reviewed signing branch (or main after approval), and require an approval gate where available. Set environment secrets `BAKUGAN_SIGNING_PFX` (base64 of the encrypted PFX) and `BAKUGAN_SIGNING_PASSWORD` (its password), plus environment variable `BAKUGAN_SIGNING_THUMBPRINT` (the public thumbprint). To copy the encoded PFX locally without printing it, run `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $env:USERPROFILE 'BakuganSigning\Bakugan-Tracker.pfx'))) | Set-Clipboard` and paste only into the GitHub secret field; clear the clipboard afterward. Never paste private key material into a chat or commit it. Manually dispatch Signed Windows preview with `persistent` checked. Missing credentials fail closed; normal pushes still use disposable identities. Persistent builds reuse the same certificate across editions and releases, but do not confer public Windows trust. Trust the verified public certificate only on your own test PC if desired. Do not configure credentials for unreviewed branches.

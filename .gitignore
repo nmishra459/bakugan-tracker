@@ -7,3 +7,9 @@ visual-results/
 src-tauri/target/
 src-tauri/gen/
 src-tauri/icons/
+
+signed-preview/
+*.pfx
+*.p12
+
+src-tauri/installer-art/

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Bakugan Collection",
+  "productName": "Bakugan Tracker",
   "version": "0.1.0",
   "identifier": "com.nmishra.bakugan.collection",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Bakugan Collection",
+        "title": "Bakugan Tracker",
         "width": 1280,
         "height": 900,
         "minWidth": 640,
@@ -42,8 +42,15 @@
         "type": "offlineInstaller"
       },
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer-art/header.bmp",
+        "sidebarImage": "installer-art/sidebar.bmp",
+        "uninstallerHeaderImage": "installer-art/header.bmp"
       }
-    }
+    },
+    "publisher": "Nishant Mishra",
+    "shortDescription": "Bakugan collection tracker",
+    "longDescription": "An offline desktop collection tracker for Bakugan."
   }
 }

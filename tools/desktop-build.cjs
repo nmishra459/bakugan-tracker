@@ -6,9 +6,21 @@ fs.mkdirSync(out,{recursive:true});
 for(const name of ['dashboard','standalone','vendor','data','index.html','favicon.svg']){
  fs.cpSync(path.join(root,name),path.join(out,name),{recursive:true});
 }
+// Package scoped classic scripts as external resources, preserving dashboard execution order.
+const dashboard=path.join(out,'dashboard'), markup=fs.readFileSync(path.join(dashboard,'index.html'),'utf8');
+const scripts=[...markup.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
+for(const name of scripts){
+ const source=fs.readFileSync(path.join(dashboard,name),'utf8');
+ const dest=path.join(out,'desktop-scripts',name);
+ fs.mkdirSync(path.dirname(dest),{recursive:true});
+ fs.writeFileSync(dest,'(function(){\n'+source+'\n}).call(window);\n');
+}
+fs.writeFileSync(path.join(out,'desktop-scripts','mode.js'),'window.bkPackagedDesktop = true;\n');
+// Desktop-only branding; leave the web favicon and title intact.
+fs.copyFileSync(path.join(root,'src-tauri/app-icon.svg'),path.join(out,'favicon.svg'));
 const file=path.join(out,'index.html');
-fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</body>','<link rel="stylesheet" href="standalone/desktop.css">\n<script src="standalone/desktop.js"></script>\n</body>'));
-for(const p of ['dashboard/index.html','data/priced.json','data/wishlist.json','standalone/runtime.js','standalone/desktop.js']){
+fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('<title>Bakugan Collection</title>','<title>Bakugan Tracker</title>').replace('<script src="standalone/runtime.js">','<script src="desktop-scripts/mode.js"></script>\n<script src="standalone/runtime.js">'));
+for(const p of ['dashboard/index.html','data/priced.json','data/wishlist.json','standalone/runtime.js','desktop-scripts/mode.js']){
  if(!fs.existsSync(path.join(out,p)))throw Error('Missing desktop asset: '+p);
 }
 console.log('Desktop assets staged at '+out);

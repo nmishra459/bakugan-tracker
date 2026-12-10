@@ -130,9 +130,12 @@
   const collection = () => model.snapshots();
   const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:2,datasets:collection(),settings:settings()});
   const published = async id => {
-    const res=await fetch(DATA+id+'.json',{cache:'no-cache'});
-    if(!res.ok)throw Error(id+': '+res.status+' '+res.statusText);
-    return parseDataset(id,await res.json());
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res=await fetch(DATA+id+'.json',{cache:'no-cache',signal:controller.signal});
+      if(!res.ok)throw Error(id+': '+res.status+' '+res.statusText);
+      return await parseDataset(id,await res.json());
+    } finally { clearTimeout(timer); }
   };
   let busy=false;
   const exclusive = async fn => {
@@ -216,7 +219,15 @@
     ignoredSettings:b=>window.bkModel.checkSettings(b && b.settings).ignored,
     isRestored:()=>!!(localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey))};
   const loadData = async () => {
-    if (photoStore.available()) { try { await photoStore.show(await photoStore.getMap()); } catch (e) { console.error('Local photos could not load', e); } }
+    // Give restored photos a short head start, but never let stalled storage block inventory.
+    if (photoStore.available()) {
+      let timer;
+      const photos = Promise.resolve().then(async () => {
+        await photoStore.show(await photoStore.getMap()); dataChanged();
+      }).catch(e => console.warn('Local photos could not load', e));
+      await Promise.race([photos, new Promise(resolve => { timer = setTimeout(resolve, 750); })]);
+      clearTimeout(timer);
+    }
     let saved;
     try { const raw=localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey); if(raw) saved=window.bkModel.validateBackup(JSON.parse(raw)); }
     catch(e) { console.error('Saved collection could not load',e); }
@@ -249,7 +260,7 @@
     const started = performance.now();
     const [styleSources, scriptSources] = await Promise.all([
       Promise.all(styles.map(f => text(PAGE + f))),
-      Promise.all(scripts.map(f => text(PAGE + f)))
+      window.bkPackagedDesktop ? Promise.resolve([]) : Promise.all(scripts.map(f => text(PAGE + f)))
     ]);
     const assetsMs = performance.now() - started;
     for (const source of styleSources) {
@@ -264,8 +275,18 @@
     for (const [i, f] of scripts.entries()) {
       const src = scriptSources[i];
       const s = document.createElement('script');
-      s.textContent = '(function(){\n' + src + '\n}).call(window);\n//# sourceURL=' + PAGE + f;
-      document.body.append(s);
+      if (window.bkPackagedDesktop) {
+        await new Promise((resolve,reject) => {
+          const timer = setTimeout(() => { s.remove(); reject(Error('Packaged script timed out: '+f)); },15000);
+          s.src = 'desktop-scripts/' + f; s.async = false;
+          s.onload = () => { clearTimeout(timer); resolve(); };
+          s.onerror = () => { clearTimeout(timer); reject(Error('Packaged script could not load: '+f)); };
+          document.body.append(s);
+        });
+      } else {
+        s.textContent = '(function(){\n' + src + '\n}).call(window);\n//# sourceURL=' + PAGE + f;
+        document.body.append(s);
+      }
     }
     // Hidden sections draw when they open; resizing redraws everything.
     new MutationObserver((recs) => {
@@ -281,9 +302,13 @@
     }).observe(root, {subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true});
     let rz = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => schedule()); });
+    const missing = window.bkModel.allNames.filter(id => !loaders[id]);
+    if (missing.length) throw Error('Collection loaders did not initialize: ' + missing.join(', '));
     schedule();
     const dataStarted = performance.now();
     await loadData();
+    const failed = window.bkModel.allNames.filter(id => state(id).status !== 'ok');
+    if (window.bkPackagedDesktop && failed.length) throw Error('Collection data could not load: '+failed.join(', '));
     window.bkStartupStats = Object.freeze({assetRequests: styles.length + scripts.length, assetsMs, dataMs: performance.now() - dataStarted, startupMs: performance.now() - started});
   }
 
@@ -292,6 +317,6 @@
   function fail(e) {
     console.error(e);
     const root = document.getElementById('dash-root');
-    if (root) root.textContent = 'The page could not load. Serve this folder over HTTP (for example `python3 -m http.server`) rather than opening the file directly.';
+    if (root) root.textContent = window.bkPackagedDesktop ? 'The collection could not start. Close and reopen the app. Details: '+String(e) : 'The page could not load. Serve this folder over HTTP (for example `python3 -m http.server`) rather than opening the file directly.';
   }
 })();

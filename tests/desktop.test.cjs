@@ -1,6 +1,6 @@
 // The desktop app serves the staged desktop-dist folder inside a webview, under the content security policy in
 // src-tauri/tauri.conf.json, with no network. This runs the same staged files in Chromium under that policy, with
-// every request outside the app refused and the one native command stubbed, and walks through the backup flows.
+// every request outside the app refused, and walks through the backup flows.
 // It does not replace a check in the real Windows webview; it catches missing assets, policy violations and broken
 // flows before an installer is built.
 const test = require('node:test');
@@ -20,12 +20,17 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 test('the staged desktop build lists every runtime asset and nothing else', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'tools/desktop-build.cjs')], {stdio: 'pipe'});
-  for (const p of ['index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'standalone/desktop.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
+  for (const p of ['index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/mode.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
     assert.ok(fs.existsSync(path.join(DIST, p)), p);
   }
   for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  assert.match(html, /standalone\/desktop\.js/);
+  assert.match(html, /<title>Bakugan Tracker<\/title>/);
+  assert.equal(fs.readFileSync(path.join(DIST,'favicon.svg'),'utf8'),fs.readFileSync(path.join(ROOT,'src-tauri/app-icon.svg'),'utf8'));
+  assert.doesNotMatch(html, /standalone\/desktop\.(?:js|css)/);
+  assert.match(html, /desktop-scripts\/mode\.js/);
+  const dashboard=fs.readFileSync(path.join(DIST,'dashboard/index.html'),'utf8');
+  for(const [,name] of dashboard.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(fs.existsSync(path.join(DIST,'desktop-scripts',name)),name);
   // Every local script and stylesheet the page names is in the build.
   for (const [, ref] of html.matchAll(/(?:src|href)="([^"#?:]+)"/g)) assert.ok(fs.existsSync(path.join(DIST, ref)), 'missing ' + ref);
   const photos = JSON.parse(fs.readFileSync(path.join(DIST, 'data/wishlist.json'), 'utf8')).values.slice(1).map((r) => r[5]).filter(Boolean);
@@ -51,16 +56,9 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
   // Offline: anything that is not the app itself fails, as it would on a computer with no connection.
   const outside = [];
   await ctx.route('**/*', (r) => { if (r.request().url().startsWith(origin)) return r.continue(); outside.push(r.request().url()); return r.abort(); });
-  // The one native command, stubbed to check what the page sends it.
   await ctx.addInitScript(() => {
-    window.__snapshots = []; window.__violations = [];
+    window.__violations = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(e.violatedDirective + ' ' + e.blockedURI));
-    window.__TAURI__ = {core: {invoke: async (cmd, args) => {
-      if (cmd !== 'save_collection_snapshot') throw Error('unknown command ' + cmd);
-      const s = JSON.parse(args.snapshot);
-      if (s.format !== 'bakugan-tracker' || s.version !== 2 || !s.datasets) throw Error('Invalid collection snapshot');
-      window.__snapshots.push(s); return 'C:\\Users\\me\\AppData\\Local\\com.nmishra.bakugan.collection\\backups\\collection-1.json';
-    }}};
   });
   const page = await ctx.newPage(), errors = [];
   // waitForFunction evaluates a string inside the page, which the app's policy rightly refuses, so poll from outside.
@@ -88,13 +86,28 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     await page.click('.bk-tab[data-tab=collection]');
   });
 
-  await t.test('saves a desktop snapshot from the Edit tab', async () => {
+  await t.test('stalled photo storage cannot block inventory startup', async () => {
+    const stalled = await browser.newContext();
+    try {
+      await stalled.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', {value:{open:()=>({})}});
+      });
+      const p=await stalled.newPage();
+      await p.goto(origin+'/');
+      // Poll from the test process: waitForFunction uses eval, prohibited by the desktop CSP.
+      const deadline=Date.now()+10000;
+      while(!(await p.evaluate(()=>!!window.bkStartupStats && window.dash?.data('all').status==='ok'))){
+        if(Date.now()>deadline) throw Error('Inventory startup stalled with blocked photo storage');
+        await p.waitForTimeout(100);
+      }
+      assert.equal(await p.evaluate(()=>window.bkPackagedDesktop),true);
+    } finally { await stalled.close(); }
+  });
+
+  await t.test('Edit has no redundant desktop backup panel', async () => {
     await page.click('.bk-tab[data-tab=config]');
-    const btn = page.locator('.bk-desktop-settings button');
-    await btn.click();
-    await until(() => /^Saved: /.test(document.querySelector('[data-desktop-status]').textContent));
-    const s = await page.evaluate(() => window.__snapshots[0]);
-    assert.deepEqual(Object.keys(s.datasets).sort(), ['b1', 'bakutech', 'priced', 'support', 'wishlist']);
+    assert.equal(await page.locator('.bk-desktop-settings').count(),0);
+    assert.equal(await page.getByRole('button',{name:'Save snapshot'}).count(),0);
     await page.click('.bk-tab[data-tab=collection]');
   });
 

@@ -1,0 +1,44 @@
+name: Signed Windows preview
+on:
+  push:
+    branches: [desktop-signing]
+  workflow_dispatch:
+    inputs:
+      persistent:
+        description: Use protected persistent signing identity
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  signed-preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [standard, offline]
+    runs-on: windows-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.persistent && 'desktop-signing-key' || 'desktop-preview' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install --no-audit --no-fund
+      - name: Build and verify self-signed preview
+        shell: powershell
+        timeout-minutes: 35
+        env:
+          BAKUGAN_SIGNING_PFX: ${{ github.event_name == 'workflow_dispatch' && inputs.persistent && secrets.BAKUGAN_SIGNING_PFX || '' }}
+          BAKUGAN_SIGNING_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.persistent && secrets.BAKUGAN_SIGNING_PASSWORD || '' }}
+          BAKUGAN_SIGNING_THUMBPRINT: ${{ vars.BAKUGAN_SIGNING_THUMBPRINT }}
+          PERSISTENT_SIGNING: ${{ github.event_name == 'workflow_dispatch' && inputs.persistent }}
+        run: |
+          ./tools/sign-windows-preview.ps1 -Edition ${{ matrix.edition }} -Persistent:($env:PERSISTENT_SIGNING -eq 'true')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bakugan-signed-windows-${{ matrix.edition }}
+          path: signed-preview/
+          if-no-files-found: error
+          retention-days: 30
