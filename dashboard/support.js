@@ -371,12 +371,16 @@ const smodes = document.createElement('div'); smodes.className = 'bk-fmode bk-sm
 smodes.innerHTML = '<button type="button" class="bk-icon-switch" data-sm="type" aria-pressed="true" aria-label="Type" title="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span class="bk-icon-label" aria-hidden="true">Type</span></button><button type="button" class="bk-icon-switch" data-sm="all" aria-pressed="false" aria-label="All" title="All"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r="2"/><circle cx="14.5" cy="10.5" r="1.5"/><circle cx="12" cy="14.5" r="2"/></svg><span class="bk-icon-label" aria-hidden="true">All</span></button>';
 bmodes.after(smodes);
 const mwrap = document.createElement('div'); mwrap.className = 'bk-mwrap'; bmodes.before(mwrap); mwrap.append(bmodes, smodes);
+// Both switches always keep their layout box (they overlap in one grid cell), so their widths are read once and
+// re-read only on resize; switching then sets a width without forcing the page to lay itself out.
+const mw = new Map(), measure = () => { mw.set(bmodes, bmodes.offsetWidth); mw.set(smodes, smodes.offsetWidth); };
 const fitModes = (quiet) => { if (matchMedia('(max-width:600px)').matches) { mwrap.style.width = ''; return; }
-const on = sec.classList.contains('sup-on') ? smodes : bmodes, from = mwrap.offsetWidth;
-mwrap.style.transition = 'none'; mwrap.style.width = ''; const to = on.offsetWidth;
-if (quiet || !motion || !from) { mwrap.style.width = to + 'px'; return; }
-mwrap.style.width = from + 'px'; void mwrap.offsetWidth; mwrap.style.transition = ''; mwrap.style.width = to + 'px'; };
-requestAnimationFrame(() => fitModes(true));
+const on = sec.classList.contains('sup-on') ? smodes : bmodes;
+if (!mw.get(on)) measure();
+if (quiet || !motion) { mwrap.style.transition = 'none'; mwrap.style.width = mw.get(on) + 'px'; requestAnimationFrame(() => { mwrap.style.transition = ''; }); return; }
+mwrap.style.width = mw.get(on) + 'px'; };
+if (window.ResizeObserver) { let hw = 0; new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (hw && w !== hw) mw.clear(); hw = w; }).observe(head); }
+requestAnimationFrame(() => { measure(); fitModes(true); });
 // Both views share one spot; switching crossfades between them.
 const dcase = sec.querySelector('.bk-dcase'), stack = sec.querySelector('.bk-dstack');
 const scase = document.createElement('div'); scase.className = 'bk-dcase bk-scase'; scase.setAttribute('aria-hidden', 'true');
@@ -388,6 +392,8 @@ const box = scase.querySelector('.bk-sbox'), g = d3.select(scase).select('.bk-do
 // pointer; the first click on a ball zooms into its cluster, and once zoomed a click opens the piece's card.
 const sfig = scase.querySelector('.bk-sfig'), tip = document.createElement('div'); tip.className = 'bk-tip'; tip.hidden = true; sfig.append(tip);
 let cur = null, fb = null, raf = 0, last = null;
+// The shelf width is tracked as it changes, so drawing never has to force a layout to learn it.
+if (window.ResizeObserver) new ResizeObserver((es) => { const w = Math.floor(es[0].contentRect.width); if (w && w !== st.avail) { const was = st.avail; st.avail = w; if (was && st.kind === 'support') draw(); } }).observe(sfig);
 const tipFill = (r) => { if (tip._r === r) { tip.hidden = false; return; } tip._r = r; tip.replaceChildren();
 const a = mk('div', null, r.name); a.style.fontWeight = '600';
 tip.append(a, mk('div', 't2', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')), mk('div', null, r.value == null ? 'No value' : money(r.value))); tip.hidden = false; };
@@ -412,10 +418,11 @@ sec.classList.toggle('sup-on', k === 'support'); fitModes(quiet); dcase.setAttri
 dcase.inert = k === 'support'; scase.inert = k !== 'support';
 if (k === 'support') { st.entering = true; draw(); } else if (window.dash) dash.draw('field');
 // Glide the section's height from the old view to the new one.
-if (!quiet && motion && from) { const act = () => (k === 'support' ? scase : dcase), to = act().offsetHeight; stack.classList.add('anim'); stack.style.height = from + 'px'; void stack.offsetHeight; stack.style.height = to + 'px';
-// The view may still be laying itself out; keep the glide aimed at its real height until it settles.
-cancelAnimationFrame(stack._r); const t0 = performance.now(); const follow = () => { const h = act().offsetHeight; if (h && Math.abs(parseFloat(stack.style.height) - h) > 1) stack.style.height = h + 'px'; if (performance.now() - t0 < 500) stack._r = requestAnimationFrame(follow); }; stack._r = requestAnimationFrame(follow);
-clearTimeout(stack._t); stack._t = setTimeout(() => { cancelAnimationFrame(stack._r); stack.style.height = ''; stack.classList.remove('anim'); }, 560); }
+if (!quiet && motion && from) { const act = k === 'support' ? scase : dcase, to = act.offsetHeight; stack.classList.add('anim'); stack.style.height = from + 'px'; void stack.offsetHeight; stack.style.height = to + 'px';
+// The view may still be laying itself out; a resize observer keeps the glide aimed at its real height until it settles.
+if (stack._ro) stack._ro.disconnect();
+if (window.ResizeObserver) { stack._ro = new ResizeObserver((es) => { const h = es[0].borderBoxSize ? es[0].borderBoxSize[0].blockSize : es[0].contentRect.height; if (h && Math.abs(parseFloat(stack.style.height) - h) > 1) stack.style.height = h + 'px'; }); stack._ro.observe(act); }
+clearTimeout(stack._t); stack._t = setTimeout(() => { if (stack._ro) { stack._ro.disconnect(); stack._ro = null; } stack.style.height = ''; stack.classList.remove('anim'); }, 560); }
 try { localStorage.setItem('bk-bkind', k); } catch (e) {}
 };
 kind.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (st.kind !== b.dataset.k) setKind(b.dataset.k); }));
@@ -503,12 +510,29 @@ return {cx: (l + r) / 2, cy: (t + b) / 2, w: r - l, h: b - t};
 }
 // All on one shelf, filling exactly the space the type shelves take, so the card keeps its height: the pieces are
 // sized as large as still fits that height, and centred in it.
-function fillTo(gs, avail, Ht) {
+const layoutCache = new Map();
+// Searches for the largest pieces that still fit the height, one layout per step, so it can run in idle time.
+function* fillSteps(gs, avail, Ht) {
 let lo = .01, hi = 3, best = null;
-for (let i = 0; i < 16; i++) { const f = (lo + hi) / 2, L = window.bkSupportLayout(gs, avail, {fill: f, box: avail}); if (L.height <= Ht) { best = L; lo = f; } else hi = f; }
+for (let i = 0; i < 10; i++) { const f = (lo + hi) / 2, L = window.bkSupportLayout(gs, avail, {fill: f, box: avail}); if (L.height <= Ht) { best = L; lo = f; } else hi = f; yield; }
 best = best || window.bkSupportLayout(gs, avail, {fill: .01, box: avail});
 const t = best.tiles[0]; if (t && Ht > t.h) { const dy = (Ht - t.h) / 2; t.nodes.forEach((n) => { n.y += dy; }); t.h = Ht; }
 best.height = Math.max(best.height, Ht); return best;
+}
+function fillTo(gs, avail, Ht) { const it = fillSteps(gs, avail, Ht); let r; do r = it.next(); while (!r.done); return r.value; }
+// While Type is showing, the All layout is worked out a step at a time when the page is idle, so switching is instant.
+let warm = null;
+function warmAll(key, gs, avail, Ht) {
+if (layoutCache.has(key) || (warm && warm.key === key)) return;
+const it = fillSteps(gs, avail, Ht), idle = window.requestIdleCallback || ((f) => setTimeout(() => f({timeRemaining: () => 8}), 50));
+warm = {key};
+const run = (dl) => {
+if (!warm || warm.key !== key) return;
+if (layoutCache.has(key)) { warm = null; return; }
+do { const r = it.next(); if (r.done) { layoutCache.set(key, r.value); warm = null; return; } } while (dl.timeRemaining() > 12);
+idle(run, {timeout: 1500});
+};
+idle(run, {timeout: 1500});
 }
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
@@ -523,8 +547,20 @@ const types = one ? M.order.map((k) => ({key: k, name: M.name(k), color: M.color
 if (one) types.forEach((x) => { x.value = sum(x.rs); });
 st.types = types;
 // Support uses rectangular shelves rather than nested circular clusters.
-const avail = scase.querySelector('.bk-sfig').clientWidth || scase.clientWidth || 600;
-const layout = one ? fillTo(groups, avail, window.bkSupportLayout(types, avail).height) : window.bkSupportLayout(groups, avail), W = layout.width, H = layout.height, s = 1;
+const avail = st.avail || sfig.clientWidth || scase.clientWidth || 600;
+// Layouts are cached by what shapes them, so flipping between Type and All, or back to Support, reuses them.
+const lkey = (one ? 'all|' : 'type|') + avail + '|' + rs.map((r) => r.id + ':' + r.value + ':' + r.type).join(',');
+let layout = layoutCache.get(lkey);
+if (!layout) {
+const typeKey = 'type|' + lkey.slice(lkey.indexOf('|') + 1);
+const typeL = one ? (layoutCache.get(typeKey) || window.bkSupportLayout(types, avail)) : null;
+layout = one ? fillTo(groups, avail, typeL.height) : window.bkSupportLayout(groups, avail);
+if (layoutCache.size > 12) layoutCache.clear();
+layoutCache.set(lkey, layout);
+if (one && !layoutCache.has(typeKey)) layoutCache.set(typeKey, typeL);
+}
+if (!one && rs.length) warmAll('all|' + lkey.slice(lkey.indexOf('|') + 1), [{key: 'all', name: 'All Support', color: '#8b96ab', rs}], avail, layout.height);
+const W = layout.width, H = layout.height, s = 1;
 box.style.width = W + 'px'; box.style.height = H + 'px';
 const tiles = new Map(layout.tiles.map(t => [t.key, t]));
 groups.forEach(g => {
@@ -538,20 +574,26 @@ st.W = W; st.H = H; st.gpos = new Map(groups.map(g => [g.key,{cx:g.cx,cy:g.cy,rr
 const seen = new Set();
 // Cluster rings and labels, the Bakugan side's own parts.
 const rings = new Map([...box.querySelectorAll('.bk-fg:not(.leave)')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-fl:not(.leave)')].map((e) => [e.dataset.k, e]));
+const grown = [];
+// While pieces move, each gets its own compositor layer, as on the Bakugan side, so frames move layers instead of repainting.
+if (gprev && gprev.size && motion) { box.classList.add('moving'); clearTimeout(st.mt); st.mt = setTimeout(() => box.classList.remove('moving'), 1000); }
 groups.forEach((g) => {
 let ring = rings.get(g.key), born = false; if (!ring) { ring = document.createElement('div'); ring.className = 'bk-fg'; ring.dataset.k = g.key; ring.append(document.createElement('i')); ring.addEventListener('click', () => pick(g.key)); box.prepend(ring); born = true; }
 // Switching between Type and All: a new border grows out of the shelf it replaces (or the old shelves merge into
 // the new one), instead of snapping into place.
+const place = () => { ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px'); ring.style.setProperty('--rw', g.w + 'px'); ring.style.setProperty('--rh', g.h + 'px'); };
 if (born && gprev && gprev.size && motion) { const fr = from(gprev, g.key); ring.style.transition = 'none'; ring.classList.add('enter');
 ring.style.setProperty('--x', fr.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', fr.cy.toFixed(1) + 'px'); ring.style.setProperty('--rw', fr.w + 'px'); ring.style.setProperty('--rh', fr.h + 'px');
-void ring.offsetWidth; ring.style.transition = ''; requestAnimationFrame(() => ring.classList.remove('enter')); }
+// Every new border starts from where it grows out of; one style pass after the loop commits them all at once.
+grown.push([ring, place]); } else place();
 rings.delete(g.key);
-ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px'); ring.style.setProperty('--rw', g.w + 'px'); ring.style.setProperty('--rh', g.h + 'px');
+ring.style.setProperty('--c', g.color);
 let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl' + (gprev && gprev.size && motion ? ' enter' : ''); lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); if (lab.classList.contains('enter')) setTimeout(() => lab.classList.remove('enter'), 260); }
 labs.delete(g.key);
 lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent = money(g.value) + ' · ' + g.rs.length;
 lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.top + 17).toFixed(1) + 'px');
 });
+if (grown.length) { void box.offsetWidth; grown.forEach(([ring, place]) => { ring.style.transition = ''; place(); }); requestAnimationFrame(() => grown.forEach(([ring]) => ring.classList.remove('enter'))); }
 // Borders and labels that are no longer needed fade out, the borders moving into the shelf that takes their place.
 rings.forEach((e) => { if (!motion) { e.remove(); return; } const to = from(st.gpos, e.dataset.k); e.style.setProperty('--x', to.cx.toFixed(1) + 'px'); e.style.setProperty('--y', to.cy.toFixed(1) + 'px'); e.style.setProperty('--rw', to.w + 'px'); e.style.setProperty('--rh', to.h + 'px'); e.classList.add('leave'); e.style.pointerEvents = 'none'; e.dataset.k = ''; setTimeout(() => e.remove(), 850); });
 labs.forEach((e) => { if (!motion) { e.remove(); return; } e.classList.add('leave'); e.dataset.k = ''; setTimeout(() => e.remove(), 450); });

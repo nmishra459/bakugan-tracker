@@ -2,6 +2,7 @@
 (function(root){
 // opts.fill: how much of the canvas the pieces may cover (a single shelf, as in All, can take more), default .04.
 // opts.box: the widest a shelf can be when sizing its biggest piece (default 260px).
+const COS=[],SIN=[];for(let j=0;j<48;j++){const a=j*Math.PI/24;COS.push(Math.cos(a));SIN.push(Math.sin(a));}
 function layout(groups,width,opts){
 const fill=(opts&&opts.fill)||.04, grow=Math.sqrt(fill/.04);
 const W=Math.max(260,Math.floor(width)), gap=12, pad=12, header=34, space=7;
@@ -15,31 +16,36 @@ const scale=Math.min(8*grow,Math.max(4.2,W/100)*grow,Math.sqrt(W*W*fill/footprin
 function tile(g,w){
 const items=g.rs.slice().sort((a,b)=>weight(b)-weight(a)||String(a.id).localeCompare(String(b.id))).map(row=>({row,r:weight(row)*scale}));
 const placed=[];
+// Placed pieces are bucketed on a grid one collision-reach wide, so each test looks at the 3×3 cells around it only.
+const cell=2*items[0].r+space, grid=new Map(), key=(i,j)=>i*65536+j;
+const hits=(x,y,r)=>{const ci=Math.floor(x/cell),cj=Math.floor(y/cell);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const b=grid.get(key(i,j));if(b)for(const p of b){const dx=x-p.x,dy=y-p.y,m=r+p.r+space-1e-6;if(dx*dx+dy*dy<m*m)return true;}}return false;};
 const usable=w-2*pad;
 const target=Math.max(2*items[0].r,Math.sqrt(items.reduce((a,n)=>a+Math.PI*(n.r+space/2)**2,0)/.72)*.9);
 for(const n of items){
 const minX=pad+n.r,maxX=w-pad-n.r,minY=header+pad+n.r;
 const bottom=placed.reduce((a,p)=>Math.max(a,p.y+p.r),header+pad);
-let best=null;
+let best=null;const cy0=header+pad+target*.45;
 const offer=(x,y)=>{
 if(x<minX-1e-6||x>maxX+1e-6||y<minY-1e-6)return;
-if(placed.some(p=>Math.hypot(x-p.x,y-p.y)<n.r+p.r+space-1e-6))return;
 const extent=Math.max(bottom,y+n.r);
-const score=extent*1.5+Math.hypot((x-w/2)*.72,(y-(header+pad+target*.45))*.8);
-if(!best||score<best.score)best={x,y,score};
+const sx=(x-w/2)*.72,sy=(y-cy0)*.8,score=extent*1.5+Math.sqrt(sx*sx+sy*sy);
+// The cheap score goes first: a spot that cannot beat the best so far needs no collision test.
+if(best&&!(score<best.score))return;
+if(hits(x,y,n.r))return;
+best={x,y,score};
 };
 if(!placed.length)offer(w/2,minY);
 else{
 for(const p of placed){
 const d=p.r+n.r+space;
-for(let j=0;j<48;j++){const a=j*Math.PI/24;offer(p.x+Math.cos(a)*d,p.y+Math.sin(a)*d);}
+for(let j=0;j<48;j++)offer(p.x+COS[j]*d,p.y+SIN[j]*d);
 for(const x of [minX,maxX,w/2]){const dx=x-p.x;if(Math.abs(dx)<=d){const dy=Math.sqrt(Math.max(0,d*d-dx*dx));offer(x,p.y+dy);offer(x,p.y-dy);}}
 }
 for(let x=minX;x<=maxX+.001;x+=Math.max(3,n.r*.35)){offer(x,minY);offer(x,bottom+space+n.r);}
 offer(w/2,bottom+space+n.r);
 }
 if(!best)throw Error('Support tile too narrow');
-n.x=best.x;n.y=best.y;placed.push(n);
+n.x=best.x;n.y=best.y;placed.push(n);{const k=key(Math.floor(n.x/cell),Math.floor(n.y/cell));const b=grid.get(k);if(b)b.push(n);else grid.set(k,[n]);}
 }
 const left=Math.min(...items.map(n=>n.x-n.r)),right=Math.max(...items.map(n=>n.x+n.r)),bottom=Math.max(...items.map(n=>n.y+n.r));
 const dx=w/2-(left+right)/2;

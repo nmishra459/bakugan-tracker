@@ -197,3 +197,9 @@
 #display-case.sup-on .bk-fmode[aria-label="Group by"]{transition:opacity .3s,visibility 0s .3s}
 @media (max-width:600px){.bk-mwrap{width:100%}.bk-mwrap>.bk-fmode{justify-self:stretch}}
 @media (prefers-reduced-motion:reduce){.bk-mwrap,.bk-mwrap>.bk-fmode{transition:none!important}}
+
+/* The shelf box has a set size, so layout work inside it (borders growing and shrinking) stays inside it. */
+.bk-sbox{contain:layout size style}
+.bk-sbox.moving>.bk-fb,.bk-sbox.moving>.bk-fg{will-change:transform}
+/* The two views crossfade as layers rather than being repainted every frame. */
+.bk-dstack.anim>.bk-dcase{will-change:opacity,transform}
