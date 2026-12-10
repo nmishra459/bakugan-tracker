@@ -1,0 +1,26 @@
+name: Signed Windows preview
+on:
+  push:
+    branches: [desktop-signing]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed-preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install --no-audit --no-fund
+      - name: Build and verify self-signed preview
+        shell: pwsh
+        run: ./tools/sign-windows-preview.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bakugan-signed-windows-preview
+          path: signed-preview/
+          if-no-files-found: error
+          retention-days: 30

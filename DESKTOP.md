@@ -29,3 +29,9 @@ The installer is not code-signed, so Windows SmartScreen will warn before runnin
 ## Building locally
 
 On Windows with Node 22, Rust and the Microsoft C++ build tools: `npm install`, then `npm run desktop:build`. The installer lands in `src-tauri/target/release/bundle/nsis/`. `npm run desktop:dev` opens the app without building an installer.
+
+## Signed preview (experimental)
+
+The separate Signed Windows preview workflow creates a non-exportable self-signed code-signing certificate on a disposable Windows runner, signs the app and NSIS installer through Tauri, verifies both signatures, and uploads the installer, public CER and signature report. It never uploads or commits a private key. The regular Windows workflow remains unchanged.
+
+For personal testing only: download the artifact from the successful run, compare the public certificate thumbprint and installer hash with SIGNATURES.txt and the workflow log, and inspect the installer's Digital Signatures tab. If you choose to trust this exact certificate on your PC, import the public CER into Current User Trusted Root Certification Authorities and Trusted Publishers. Do not trust arbitrary certificates from other sources. Self-signing does not establish public publisher trust or guarantee SmartScreen reputation. The private key is discarded; each preview build has a different certificate, so trust does not carry over to subsequent builds. A persistent signing identity requires a separately controlled key; do not use preview certificates as production signing keys.
