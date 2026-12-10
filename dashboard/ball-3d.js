@@ -7,6 +7,9 @@ const KEY = 'bk-card-view';
 const SPIN = Math.PI * 2 / 16; // one turn every 16 seconds
 const TEX = 2048, HTEX = 1024, LAB = 408;
 const ROOM = 1.6; // the canvas is this much bigger than the ball, so opened pieces have room to swing out
+// PUSH: how much of the 2D slide a piece keeps on top of its hinge swing. QFLAP: quarters swing less than side
+// pieces (FLAP is about 49°), so they open outward rather than folding over the middle.
+const PUSH = 0.6, QFLAP = 0.65;
 const D = 7, ELEV = 0.17, FLAP = 0.85, R = 47 / 102, MAXP = 40;
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
 
@@ -26,7 +29,7 @@ int i=int(k+.5);vec4 A=uA[i],B=uB[i];
 vec3 q=vec3(p.xy,p.z*sg),piv=A.xyz;
 float fl=length(B.xy);mat3 F=fl>1e-4?rotAx(vec3(B.xy/fl,0.),-uFlap*uOpen*fl):mat3(1.);
 float a=A.w*uOpen;mat3 Z=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.);
-q=Z*F*(q-piv)+piv;
+q=Z*F*(q-piv)+piv;q.xy+=B.zw*uOpen;
 p=vec3(q.xy,q.z*sg);
 mat3 S=mat3(1.,0.,0.,0.,1.,0.,0.,0.,sg);Rm=S*Z*F*S;}
 vec3 w=uM*p*uZoom;vW=w;vR0=Rm[0];vR1=Rm[1];vR2=Rm[2];
@@ -227,7 +230,8 @@ if (p.stay || p.g >= 100000) return;
 const self = twin[k] === k, ox = self ? 50 : +p.ox, P = onBall(ox, +p.oy), cx = self ? 0 : (p.cx - 50) / 47, cy = -(p.cy - 50) / 47, px = (ox - 50) / 47, py = -(+p.oy - 50) / 47;
 let dx = cx - px, dy = cy - py; const dl = Math.hypot(dx, dy); if (dl > 0.02) { dx /= dl; dy /= dl; } else { dx = dy = 0; }
 A.set([P[0], P[1], P[2], self ? 0 : -(+p.r) * Math.PI / 180], k * 4);
-B.set([-dy, dx, 0, 0], k * 4);
+// Each piece swings on its hinge, then eases a little way out (60% of its 2D slide) so the gaps show the core.
+B.set([-dy, dx, self ? 0 : PUSH * +p.tx / 47, -PUSH * +p.ty / 47], k * 4);
 if (!self) { const m = twin[k] * 4; A.set([-A[k * 4], A[k * 4 + 1], A[k * 4 + 2], -A[k * 4 + 3]], m); B.set([B[k * 4], -B[k * 4 + 1], -B[k * 4 + 2], B[k * 4 + 3]], m); }
 });
 return {lab, A, B};
@@ -235,7 +239,7 @@ return {lab, A, B};
 // No clean seam pieces: like the 2D ball, it opens in four quarters around its centre plates, which stay.
 // In 3D the quarters also swing out from the middle, top ones up like wings and bottom ones down like legs.
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) lab[y * N + x] = (x >= N / 2 ? 1 : 0) + (y >= N / 2 ? 2 : 0);
-QUART.forEach(([tx, ty, rr, fl], k) => { const sx = k % 2 ? 1 : -1, sy = k < 2 ? 1 : -1, d = Math.SQRT1_2 * fl; const P = onBall(50 + sx * 12, 50 - sy * 12); A.set([...P, -rr * Math.PI / 180], k * 4); B.set([-sy * d, sx * d, 0, 0], k * 4); });
+QUART.forEach(([tx, ty, rr, fl], k) => { const sx = k % 2 ? 1 : -1, sy = k < 2 ? 1 : -1, d = Math.SQRT1_2 * fl; A.set([0, 0, 1, -rr * Math.PI / 180], k * 4); B.set([-sy * d * QFLAP, sx * d * QFLAP, PUSH * tx / 47, -PUSH * ty / 47], k * 4); });
 return centreOf(parts, N).then((mask) => { if (mask) for (let i = 0; i < N * N; i++) if (mask[i]) lab[i] = 4; return {lab, A, B}; });
 });
 };
@@ -264,7 +268,7 @@ if (fl > 1e-4) { const ax = B[o] / fl, ay = B[o + 1] / fl, t = -FLAP * fl, c = M
 const cx = ay * z, cy = -ax * z, cz = ax * y - ay * x;
 [x, y, z] = [x * c + cx * s + ax * d * (1 - c), y * c + cy * s + ay * d * (1 - c), z * c + cz * s]; }
 const a = A[o + 3], c2 = Math.cos(a), s2 = Math.sin(a); [x, y] = [x * c2 - y * s2, x * s2 + y * c2];
-x += A[o]; y += A[o + 1]; z = (z + A[o + 2]) * sg;
+x += A[o] + B[o + 2]; y += A[o + 1] + B[o + 3]; z = (z + A[o + 2]) * sg;
 const f = D / (D - (z * ce + y * se)) * Math.sqrt(1 - 1 / (D * D)), sy = (y * ce - z * se) * f;
 side = Math.max(side, Math.hypot(x, z) * f); up = Math.max(up, sy); down = Math.max(down, -sy);
 }
