@@ -65,7 +65,7 @@ gl_Position=uVP*vec4(w,1.);}`;
 // half the same way, so the rim of the drawing (its dark outline) becomes the seam around the ball.
 const FS = `precision highp float;
 uniform sampler2D uArt,uH,uL;uniform mat3 uM;uniform vec3 uCam,uIn,uGlow;
-uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen,uThru,uCore;
+uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen,uThru,uCore,uAbsorb,uHaze;
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 const float R=${R.toFixed(6)},E=.0045;
 const vec3 L1=vec3(-.5459,.6948,.4682),L2=vec3(.9045,-.1696,.3919);
@@ -92,6 +92,21 @@ float sp=(pow(h,uShin*.42)*.27+pow(h,uShin)*.72+pow(h2,uShin*.7)*.24)*uSpec;
 vec3 sc=mix(vec3(.96,.98,1.),alb*.88+.12,uMetal);
 float fres=pow(1.-nv,4.);
 return col+sp*sc*mix(1.,.45,inside)+fres*(.035+.12*uSpec)*mix(vec3(.72,.79,.89),alb,uMetal);}
+// Approximate dielectric transmission using a bounded optical path and Schlick reflectance.
+// The texture supplies the local pigment, so painted regions can stay opaque.
+vec4 plastic(vec3 pigment,vec3 lit,float opacity,vec3 n,vec3 v,float thickness){
+float nv=clamp(abs(dot(n,v)),0.,1.);
+float path=thickness/max(.22,nv);
+vec3 tint=clamp(pigment,vec3(.055),vec3(1.));
+vec3 trans=exp(log(tint)*uAbsorb*path);
+float transmission=dot(trans,vec3(.2126,.7152,.0722));
+float fres=.04+.96*pow(1.-nv,5.);
+float glass=1.-smoothstep(.88,.995,opacity);
+float alpha=clamp(opacity+(1.-opacity)*(1.-transmission)*.52+fres*.48*glass+uHaze*.2*glass,0.,1.);
+vec3 body=mix(lit,lit*mix(vec3(1.),trans,.48),glass);
+vec3 reflection=vec3(.84,.9,1.)*fres*.52*glass;
+return vec4(min(body*alpha+reflection*(1.-alpha*.5),vec3(alpha)),alpha);
+}
 void main(){
 vec3 o=normalize(vO),v=normalize(uCam-vW);
 if(vK< -1.5){
@@ -121,7 +136,10 @@ base=mix(base,uGlow*.55+.05,socket);
 float face=max(dot(n,v),0.);
 vec3 glow=uGlow*uOpen*((.12+.75*pow(face,3.))*(1.-.6*max(rail,band))+socket*(.55+.9*(1.-dq/.29)));
 // Where a piece hides the core, a softer share of its light shines through that piece.
-if(uThru>.5){gl_FragColor=vec4(uGlow*uOpen*(.05+.55*pow(face,4.)+socket*.45*(1.-dq/.29)),0.);return;}
+if(uThru>.5){
+// Coloured transmission proxy for the core's additive light, separate from its emission.
+vec3 filter=mix(vec3(1.),exp(log(clamp(uIn,vec3(.10),vec3(1.)))*uAbsorb*.45),uClear);
+gl_FragColor=vec4(uGlow*filter*uOpen*(.05+.55*pow(face,4.)+socket*.45*(1.-dq/.29)),0.);return;}
 vec3 c=shade(base,n,v,.15)+glow;gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
 vec2 uv=uvOf(o);
 if(uLab>.5&&abs(texture2D(uL,uv).r*255.-vK)>.5)discard;
@@ -132,7 +150,9 @@ float depth=clamp((length(vO)-(1.-${THICK}))/${THICK},0.,1.);
 vec3 n=normalize(uM*(Rm*o));
 vec3 base=mix(max(uIn*.7,vec3(.07)),a.rgb,.45+.35*depth);
 vec3 c=shade(base,n,v,.65)+.09*depth;
-float al=uClear>.5?max(.35,a.a):1.;gl_FragColor=vec4(c*al,al);return;
+float al=uClear>.5?max(.35,a.a):1.;
+if(uClear>.5&&a.a<.995){gl_FragColor=plastic(a.rgb,c,al,n,v,1.65);return;}
+gl_FragColor=vec4(c*al,al);return;
 }
 float lip=edge(uv,vK)*smoothstep(.04,.45,uOpen);
 vec3 nn=normalize(uM*(Rm*bumped(o)));
@@ -149,6 +169,10 @@ vec3 base=mix(uClear>.5?a.rgb:max(uIn*.75,vec3(.07)),max(uIn,vec3(.19)),ribs*.52
 base=mix(base,a.rgb*.72,lip*.8);
 col=shade(base,n,v,1.);al=uClear>.5?a.a:1.;
 }
+if(uClear>.5&&a.a<.995){
+// Count the inner skin as a thinner optical layer, rather than a second full shell.
+float thickness=uCore>2.5?.28:(uOpen>.015?.72:1.);
+gl_FragColor=plastic(a.rgb,col,al,nn,v,thickness);return;}
 gl_FragColor=vec4(col*al,al);}`;
 
 // Small matrix helpers (column-major, as WebGL wants them).
@@ -180,7 +204,7 @@ prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.a
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 loc = {aP: gl.getAttribLocation(prog, 'aP')};
-['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom', 'uThru'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
+['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom', 'uThru', 'uAbsorb', 'uHaze'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
 gl.uniform1i(loc.uArt, 0); gl.uniform1i(loc.uH, 1); gl.uniform1i(loc.uL, 2);
 gl.uniformMatrix4fv(loc.uVP, false, VP); gl.uniform3fv(loc.uCam, CAM); gl.uniform1f(loc.uFlap, FLAP);
 gl.enableVertexAttribArray(loc.aP);
@@ -372,6 +396,14 @@ if (k === 'matte' || k === 'granite' || k === 'camo') return {spec: .07, shin: 1
 if (k === 'pearl' || k === 'frost') return {spec: .48, shin: 28, metal: .2};
 return {spec: .48, shin: 48, metal: 0};
 };
+// Optical coefficients are deliberately modest and shared across molds; no inventory overrides.
+const opticsOf = (r) => {
+const f = String(r.finish || '').toLowerCase();
+if (/frost|pearl/.test(f)) return {absorb:.24,haze:.62};
+if (/translucent|neon|lyte/.test(f)) return {absorb:.62,haze:.08};
+if (/clear/.test(f)) return {absorb:.16,haze:.015};
+return {absorb:.45,haze:.05};
+};
 // The core glows in the piece's attribute colour, except Gundalian Invaders Darkus pieces, which glow green.
 const glowOf = (r) => (r.group === 'Darkus' && r.season === 'Gundalian Invaders' ? '#2fd07a' : (window.bk.C || {})[r.group] || '#b4bcc9');
 const rgb = (hex) => { const n = parseInt(String(hex || '#333').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -420,7 +452,7 @@ gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 const f = cur.fin, a = ang + intro, c = Math.cos(a), s = Math.sin(a);
 gl.uniformMatrix3fv(loc.uM, false, new Float32Array([c, 0, -s, 0, 1, 0, s, 0, c]));
 gl.uniform1f(loc.uOpen, openV); gl.uniform1f(loc.uZoom, 1 + (rig.zoom - 1) * Math.min(1, openV)); gl.uniform4fv(loc.uA, rig.A); gl.uniform4fv(loc.uB, rig.B); gl.uniform3fv(loc.uIn, rig.inside); gl.uniform3fv(loc.uGlow, cur.glow);
-gl.uniform1f(loc.uSpec, f.spec); gl.uniform1f(loc.uShin, f.shin); gl.uniform1f(loc.uMetal, f.metal); gl.uniform1f(loc.uClear, cur.clear ? 1 : 0);
+gl.uniform1f(loc.uSpec, f.spec); gl.uniform1f(loc.uShin, f.shin); gl.uniform1f(loc.uMetal, f.metal); gl.uniform1f(loc.uClear, cur.clear ? 1 : 0); gl.uniform1f(loc.uAbsorb, cur.optics.absorb); gl.uniform1f(loc.uHaze, cur.optics.haze);
 gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 // The inside of the ball shows through the gaps while it is open.
 const coreA = cur.clear ? Math.min(1, openV * 2) : 1;
@@ -542,7 +574,7 @@ if (!init()) { tabs.remove(); stage.classList.remove('is3d', 'p3d'); return; }
 if (first) stage.classList.add('p3d');
 if (!grip.dataset.on) { handle(); grip.dataset.on = '1'; }
 size = px; grip.style.width = grip.style.height = px + 'px'; cv.style.width = cv.style.height = Math.round(px * ROOM) + 'px';
-cur = {stage, r, fin: finishOf(r), clear: window.bkBallArt ? window.bkBallArt.clear(r) : false, glow: rgb(glowOf(r))};
+cur = {stage, r, fin: finishOf(r), optics: opticsOf(r), clear: window.bkBallArt ? window.bkBallArt.clear(r) : false, glow: rgb(glowOf(r))};
 if (grip.parentNode !== stage) { stage.append(grip); ang = 0; vel = motion ? SPIN : 0; phase = 'closed'; openV = 0; grip.classList.remove('open'); }
 grip.setAttribute('aria-label', (grip.classList.contains('open') ? 'Close' : 'Open') + ' the 3D ball');
 const mine = cur;
