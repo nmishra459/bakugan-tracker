@@ -4,22 +4,27 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This script is for the disposable G
 Set-Location (Join-Path $PSScriptRoot '..')
 $out = Join-Path (Get-Location) 'signed-preview'
 New-Item -ItemType Directory -Path $out -Force | Out-Null
-$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Bakugan Tracker Preview' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddYears(2)
+Write-Host 'Creating ephemeral software-backed code-signing certificate'
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Bakugan Tracker Preview' -CertStoreLocation 'Cert:\CurrentUser\My' -Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddYears(2)
 $cer = Join-Path $out 'Bakugan-Tracker-Preview.cer'
 $config = Join-Path $env:RUNNER_TEMP 'bakugan-signing.json'
 try {
+    Write-Host "Certificate created: $($cert.Thumbprint)"
     Export-Certificate -Cert $cert -FilePath $cer | Out-Null
     # Trust only on this disposable runner, so signature validation can check the complete chain.
-    Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
-    Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+    Write-Host 'Trusting the preview certificate in the disposable machine stores (noninteractive)'
+    Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
+    Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPublisher' | Out-Null
+    Write-Host 'Certificate trust installed; starting Tauri build'
     @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256'}}} |
         ConvertTo-Json -Depth 5 | Set-Content -Path $config -Encoding utf8
-    npm run desktop:build -- --config $config
+    & npm.cmd run desktop:build -- --config $config
     if ($LASTEXITCODE -ne 0) { throw 'Signed build failed.' }
     $release = Join-Path (Get-Location) 'src-tauri/target/release'
     $apps = @(Get-ChildItem $release -File -Filter '*.exe' | Where-Object { $_.BaseName -in @('bakugan-collection','Bakugan Collection','Bakugan Tracker','BakuganTracker') })
     $installers = @(Get-ChildItem (Join-Path $release 'bundle/nsis') -File -Filter '*.exe')
     if ($apps.Count -ne 1 -or $installers.Count -lt 1) { throw 'Expected app executable and installer not found.' }
+    Write-Host 'Build finished; validating app and installer signatures'
     $report = foreach ($file in @($apps + $installers)) {
         $sig = Get-AuthenticodeSignature -LiteralPath $file.FullName
         if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
@@ -32,7 +37,8 @@ try {
     Get-Content (Join-Path $out 'SIGNATURES.txt')
 } finally {
     Remove-Item $config -ErrorAction SilentlyContinue
-    foreach ($store in @('My','Root','TrustedPublisher')) {
-        Remove-Item "Cert:\CurrentUser\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+    foreach ($store in @('Root','TrustedPublisher')) {
+        Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
     }
 }

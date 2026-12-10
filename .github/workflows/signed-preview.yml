@@ -8,6 +8,7 @@ permissions:
 jobs:
   signed-preview:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,7 +17,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm install --no-audit --no-fund
       - name: Build and verify self-signed preview
-        shell: pwsh
+        shell: powershell
+        timeout-minutes: 35
         run: ./tools/sign-windows-preview.ps1
       - uses: actions/upload-artifact@v4
         with:
