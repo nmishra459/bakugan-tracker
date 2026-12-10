@@ -2,7 +2,7 @@
 // Contact impulses use mass, restitution and penetration correction; no price-derived stats.
 (function(root){
 const DT=1/120,R=.68,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const body=(side,profile)=>({x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
+const body=(side,profile)=>({panels:Object.fromEntries((profile?.hinges||[]).filter(h=>h.movable).map(h=>[h.id,{q:0,v:0,inertia:h.inertia,travel:h.travel}])),x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
 const create=(profiles=[])=>({bodies:[body(-1,profiles[0]),body(1,profiles[1])],time:0,hits:0,running:false});
 const launch=(s,a=5.8,b=5.8,offset=0,aimA=0,aimB=0)=>{for(const [i,v,aim] of [[0,a,aimA],[1,b,aimB]]){const q=s.bodies[i],speed=clamp(v,2,10),angle=clamp(aim,-.5,.5);q.vx=-q.side*speed*Math.cos(angle);q.vz=speed*Math.sin(angle);q.z=-q.side*offset;q.yaw=Math.atan2(q.vx,q.vz);}s.running=true;};
 const radius=b=>R*(1+.23*b.open);
@@ -17,12 +17,17 @@ return [c*x+s*z,-s*x+c*z];
 const cross=(x,z,nx,nz)=>x*nz-z*nx;
 const inertia=b=>.4*b.mass*R*R*(1+.6*b.open);
 // Compound surface-sphere contacts. The core remains a sphere; shell lobes are separate per panel.
-const spheres=b=>{const out=[{x:b.x,y:b.y,z:b.z,r:b.open>.05?.60:R,id:-1}];if(!b.profile?.lobes||b.open<.08)return out;const c=Math.cos(b.yaw),s=Math.sin(b.yaw),cx=Math.cos(b.tipX),sx=Math.sin(b.tipX),cz=Math.cos(b.tipZ),sz=Math.sin(b.tipZ);for(const p of b.profile.lobes){let [x,y,z]=p.closed.map((v,i)=>v*(1-b.open)+p.open[i]*b.open);[x,y]=[cz*x-sz*y,sz*x+cz*y];[y,z]=[cx*y-sx*z,sx*y+cx*z];out.push({x:b.x+c*x+s*z,y:b.y+y,z:b.z-s*x+c*z,r:p.r*b.open,id:p.id});}return out;};
+const panelAmount=(b,id)=>b.panels?.[id]?.q??b.open;
+const spheres=b=>{const out=[{x:b.x,y:b.y,z:b.z,r:b.open>.05?.60:R,id:-1}];if(!b.profile?.lobes||b.open<.08)return out;const c=Math.cos(b.yaw),s=Math.sin(b.yaw),cx=Math.cos(b.tipX),sx=Math.sin(b.tipX),cz=Math.cos(b.tipZ),sz=Math.sin(b.tipZ);for(const p of b.profile.lobes){const q=panelAmount(b,p.id);let [x,y,z]=p.closed.map((v,i)=>v*(1-q)+p.open[i]*q);[x,y]=[cz*x-sz*y,sz*x+cz*y];[y,z]=[cx*y-sx*z,sx*y+cx*z];out.push({x:b.x+c*x+s*z,y:b.y+y,z:b.z-s*x+c*z,r:p.r*Math.min(1,Math.max(0,q)),id:p.id});}return out;};
 const panelContact=(a,b)=>{let best=null;for(const A of spheres(a))for(const B of spheres(b)){const dx=B.x-A.x,dz=B.z-A.z,dy=B.y-A.y,r=A.r+B.r,d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r)continue;const d=Math.sqrt(d2),h=Math.hypot(dx,dz);if(h<1e-6)continue;const pen=(r-d)*h/Math.max(d,1e-6);if(best&&best.pen>=pen)continue;const nx=dx/h,nz=dz/h;best={nx,nz,pen,pa:[A.x-a.x+nx*A.r,A.z-a.z+nz*A.r],pb:[B.x-b.x-nx*B.r,B.z-b.z-nz*B.r],height:(A.y+B.y)/2,ids:[A.id,B.id]};}return best;};
+// Apply the contact impulse along a panel's opening path. The signed generalized impulse
+// is negative when a contact pushes against opening and positive when it assists opening.
+const kickPanel=(b,id,fx,fz)=>{const h=b.panels?.[id];if(!h)return;const lobes=b.profile?.lobes?.filter(p=>p.id===id)||[];if(!lobes.length)return;const c=Math.cos(b.yaw),s=Math.sin(b.yaw);let dx=0,dz=0;for(const p of lobes){const x=p.open[0]-p.closed[0],z=p.open[2]-p.closed[2];dx+=c*x+s*z;dz+=-s*x+c*z;}dx/=lobes.length;dz/=lobes.length;const impulse=(fx*dx+fz*dz)/Math.max(.035,h.inertia);h.v=clamp(h.v+impulse,-22,22);};
+const advancePanels=(b,dt)=>{for(const h of Object.values(b.panels||{})){const target=b.target?1:0,k=clamp(15/h.inertia,95,340),damping=2*Math.sqrt(k)*.66;h.v+=(k*(target-h.q)-damping*h.v)*dt;h.q+=h.v*dt;if(h.q<0){h.q=0;h.v=Math.max(0,h.v)*.25;}if(h.q>1.12){h.q=1.12;h.v=Math.min(0,h.v)*.25;}if(Math.abs(target-h.q)<.001&&Math.abs(h.v)<.015){h.q=target;h.v=0;}}};
 const collide=(a,b)=>{
 const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>3.2)return false;
-let nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,pa=support(a,nx,nz),pb=support(b,-nx,-nz),pen=(pa[0]-pb[0])*nx+(pa[1]-pb[1])*nz-d,height=(a.y+b.y)/2;
-if((a.open>.08&&a.profile?.lobes)||(b.open>.08&&b.profile?.lobes)){const hit=panelContact(a,b);if(!hit)return false;({nx,nz,pa,pb,pen,height}=hit);a.lastPanel=hit.ids[0];b.lastPanel=hit.ids[1];}
+let nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,pa=support(a,nx,nz),pb=support(b,-nx,-nz),pen=(pa[0]-pb[0])*nx+(pa[1]-pb[1])*nz-d,height=(a.y+b.y)/2,ids=[-1,-1];
+if((a.open>.08&&a.profile?.lobes)||(b.open>.08&&b.profile?.lobes)){const hit=panelContact(a,b);if(!hit)return false;({nx,nz,pa,pb,pen,height}=hit);ids=hit.ids;a.lastPanel=ids[0];b.lastPanel=ids[1];}
 if(pen<=0)return false;
 const ia=1/a.mass,ib=1/b.mass,sum=ia+ib,ra=cross(pa[0],pa[1],nx,nz),rb=cross(pb[0],pb[1],nx,nz),Ia=inertia(a),Ib=inertia(b);
 a.x-=nx*pen*ia/sum;a.z-=nz*pen*ia/sum;b.x+=nx*pen*ib/sum;b.z+=nz*pen*ib/sum;
@@ -30,13 +35,13 @@ const v=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz-b.omega*rb+a.omega*ra;
 if(v>=0)return false;
 const j=-(1+.42)*v/(sum+ra*ra/Ia+rb*rb/Ib);
 a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;
-a.omega+=j*ra/Ia;b.omega-=j*rb/Ib;
+a.omega+=j*ra/Ia;b.omega-=j*rb/Ib;kickPanel(a,ids[0],-j*nx,-j*nz);kickPanel(b,ids[1],j*nx,j*nz);
 for(const [q,dir] of [[a,-1],[b,1]])if(q.open>.15){const lever=clamp(height-q.y+.25,.05,.8),kick=dir*j*lever/inertia(q)*.65;q.tipVX+=nz*kick;q.tipVZ-=nx*kick;}
 return true;
 };
 // Integrate a world-space rolling axis from displacement, then blend toward upright on opening.
 const rollBy=(q,dx,dz)=>{const len=Math.hypot(dx,dz);if(len<1e-9)return q;const a=len/R/2,s=Math.sin(a),x=dz/len*s,z=-dx/len*s,w=Math.cos(a),[i,j,k,l]=q;return [w*i+x*l-z*j,w*j+z*i-x*k,w*k+z*l+x*j,w*l-x*i-z*k];};
-const snapshot=s=>({time:s.time,hits:s.hits,bodies:s.bodies.map(({profile,...b})=>({...b,quat:[...b.quat]}))});
+const snapshot=s=>({time:s.time,hits:s.hits,bodies:s.bodies.map(({profile,...b})=>({...b,quat:[...b.quat],panels:Object.fromEntries(Object.entries(b.panels||{}).map(([id,h])=>[id,{...h}]))}))});
 const trajectory=(profiles,params)=>{const sim=create(profiles);launch(sim,...params);const paths=[[],[]];for(let i=0;i<240&&sim.running;i++){if(i%8===0)sim.bodies.forEach((b,j)=>paths[j].push([b.x,b.z]));step(sim);}return paths;};
 const step=(s,dt=DT)=>{
 if(!s.running)return;s.time+=dt;
@@ -50,7 +55,7 @@ if(card&&b.target){const cx=b.x<0?-1.32:1.32;b.vx+=(cx-b.x)*.65*dt;b.vz-=b.z*.65
 const drag=Math.exp(-(b.target?2.5:.35)*dt);b.vx*=drag;b.vz*=drag;
 b.roll+=Math.hypot(b.x-oldX,b.z-oldZ)/R;if(!b.target)b.quat=rollBy(b.quat,b.x-oldX,b.z-oldZ);
 b.yaw+=b.omega*dt;b.omega*=Math.exp(-(b.target?2.2:.6)*dt);
-b.open=Math.min(1,b.open+(b.target?dt*5:0));b.vy-=9.81*dt;b.y+=b.vy*dt;
+b.open=Math.min(1,b.open+(b.target?dt*5:0));advancePanels(b,dt);b.vy-=9.81*dt;b.y+=b.vy*dt;
 // Damped tipping with restoring torque; stronger impacts can knock a piece onto its side.
 const tilt=Math.hypot(b.tipX,b.tipZ),onCard=Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48;
 const stiffness=onCard?11:5,restore=tilt>1.15?.18:1;
@@ -63,9 +68,9 @@ if(b.y<ground){b.y=ground;b.vy=Math.max(0,-b.vy*.18);}
 for(const [p,v,lim] of [['x','vx',5.8],['z','vz',2.9]])if(Math.abs(b[p])>lim){b[p]=Math.sign(b[p])*lim;b[v]*=-.45;}
 }
 if(collide(...s.bodies))s.hits++;
-if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1&&Math.hypot(b.tipVX,b.tipVZ)<.1))s.running=false;
+if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1&&Math.hypot(b.tipVX,b.tipVZ)<.1&&Object.values(b.panels).every(h=>Math.abs(h.v)<.08&&Math.abs(h.q-b.target)<.01)))s.running=false;
 };
-const api={create,launch,step,collide,radius,support,spheres,panelContact,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
+const api={create,launch,step,collide,radius,support,spheres,panelContact,kickPanel,advancePanels,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
 if(typeof document==='undefined')return;
 const d=root.dash, state=root.bkBrawl, make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
 d.draw('brawl',{
