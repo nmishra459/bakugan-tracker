@@ -5,3 +5,7 @@ test('off-card roll does not open',()=>{const s=p.create();p.launch(s,2,2,2.2);f
 
 test('asymmetric opened panel support produces angular momentum on contact',()=>{const profile={radial:Array.from({length:64},(_,i)=>{const a=i*Math.PI/32;return [Math.cos(a)*.95,Math.sin(a)*.95+.15]}),ground:.82};const [a,b]=p.create([profile,null]).bodies;a.open=1;a.yaw=0;a.x=-.65;b.x=.65;a.vx=3;b.vx=-2;assert.ok(p.collide(a,b));assert.ok(Math.abs(a.omega)>.01);assert.ok(Math.abs(a.vx+b.vx-1)<1e-9);});
 test('directional launch steers off the centerline',()=>{const s=p.create();p.launch(s,6,6,0,.25,-.25);for(let i=0;i<30;i++)p.step(s);assert.ok(s.bodies[0].z>.1&&s.bodies[1].z<-.1);});
+
+test('rolling orientation follows displacement and stays normalized',()=>{const q=p.rollBy([0,0,0,1],.68,0);assert.ok(Math.abs(q[2]+Math.sin(.5))<1e-9);assert.ok(Math.abs(Math.hypot(...q)-1)<1e-9);});
+test('recorded replay frames do not mutate with the live simulation',()=>{const s=p.create();p.launch(s);const first=p.snapshot(s);for(let i=0;i<100;i++)p.step(s);assert.equal(first.bodies[0].x,-4.7);assert.deepEqual(first.bodies[0].quat,[0,0,0,1]);assert.notEqual(s.bodies[0].x,first.bodies[0].x);});
+test('trajectory is deterministic and reflects aim input',()=>{const a=p.trajectory([], [6,6,0,0,0]),b=p.trajectory([], [6,6,0,.25,0]);assert.deepEqual(a,p.trajectory([], [6,6,0,0,0]));assert.notDeepEqual(a,b);assert.ok(b[0].some(x=>x[1]>.1));});
