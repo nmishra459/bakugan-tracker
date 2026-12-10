@@ -1,22 +1,63 @@
 // Fixed-step tabletop prototype. Units are multiples of the closed ball radius.
 // Contact impulses use mass, restitution and penetration correction; no price-derived stats.
 (function(root){
-const DT=1/120,R=.68,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const body=(side)=>({x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,yaw:side<0?Math.PI/2:-Math.PI/2,open:0,target:0,mass:1,side,landed:false});
-const create=()=>({bodies:[body(-1),body(1)],time:0,hits:0,running:false});
-const launch=(s,a=5.8,b=5.8,offset=0)=>{s.bodies[0].vx=clamp(a,2,10);s.bodies[1].vx=-clamp(b,2,10);s.bodies[0].z=offset;s.bodies[1].z=-offset;s.running=true;};
+const DT=1/120,R=.68,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const body=(side,profile)=>({x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
+const create=(profiles=[])=>({bodies:[body(-1,profiles[0]),body(1,profiles[1])],time:0,hits:0,running:false});
+const launch=(s,a=5.8,b=5.8,offset=0,aimA=0,aimB=0)=>{for(const [i,v,aim] of [[0,a,aimA],[1,b,aimB]]){const q=s.bodies[i],speed=clamp(v,2,10),angle=clamp(aim,-.5,.5);q.vx=-q.side*speed*Math.cos(angle);q.vz=speed*Math.sin(angle);q.z=-q.side*offset;q.yaw=Math.atan2(q.vx,q.vz);}s.running=true;};
 const radius=b=>R*(1+.23*b.open);
-const collide=(a,b)=>{let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),r=radius(a)+radius(b);if(d>=r)return false;const nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,ia=1/a.mass,ib=1/b.mass,sum=ia+ib,pen=r-d;a.x-=nx*pen*ia/sum;a.z-=nz*pen*ia/sum;b.x+=nx*pen*ib/sum;b.z+=nz*pen*ib/sum;const v=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(v>=0)return false;const j=-(1+.42)*v/sum;a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;return true;};
-const step=(s,dt=DT)=>{if(!s.running)return;s.time+=dt;for(const b of s.bodies){const old=b.x;b.x+=b.vx*dt;b.z+=b.vz*dt;const drag=Math.exp(-(b.target?1.9:.35)*dt);b.vx*=drag;b.vz*=drag;b.roll+=(b.x-old)/R;if(!b.target&&Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48){b.target=1;b.landed=true;b.vy=.65;}b.open=Math.min(1,b.open+(b.target?dt*5:0));b.vy-=9.81*dt;b.y+=b.vy*dt;const ground=R+.035+b.open*.12;if(b.y<ground){b.y=ground;b.vy=Math.max(0,-b.vy*.18);}for(const [p,v,lim] of [['x','vx',5.8],['z','vz',2.9]]){if(Math.abs(b[p])>lim){b[p]=Math.sign(b[p])*lim;b[v]*=-.45;}}}if(collide(...s.bodies))s.hits++;if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09))s.running=false;};
-const api={create,launch,step,collide,radius,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
+const support=(b,nx,nz)=>{
+if(!b.profile||b.open<=0)return [nx*radius(b),nz*radius(b)];
+const c=Math.cos(b.yaw),s=Math.sin(b.yaw),lx=c*nx-s*nz,lz=s*nx+c*nz;
+const k=((Math.round(Math.atan2(lz,lx)*32/Math.PI)%64)+64)%64;
+const p=b.profile.radial[k]||[lx*R,lz*R];
+const x=lx*R*(1-b.open)+p[0]*b.open,z=lz*R*(1-b.open)+p[1]*b.open;
+return [c*x+s*z,-s*x+c*z];
+};
+const cross=(x,z,nx,nz)=>x*nz-z*nx;
+const inertia=b=>.4*b.mass*R*R*(1+.6*b.open);
+const collide=(a,b)=>{
+const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>3.2)return false;
+const nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,pa=support(a,nx,nz),pb=support(b,-nx,-nz);
+const r=(pa[0]-pb[0])*nx+(pa[1]-pb[1])*nz;
+if(d>=r)return false;
+const ia=1/a.mass,ib=1/b.mass,sum=ia+ib,pen=r-d,ra=cross(pa[0],pa[1],nx,nz),rb=cross(pb[0],pb[1],nx,nz),Ia=inertia(a),Ib=inertia(b);
+a.x-=nx*pen*ia/sum;a.z-=nz*pen*ia/sum;b.x+=nx*pen*ib/sum;b.z+=nz*pen*ib/sum;
+const v=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz-b.omega*rb+a.omega*ra;
+if(v>=0)return false;
+const j=-(1+.42)*v/(sum+ra*ra/Ia+rb*rb/Ib);
+a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;
+a.omega+=j*ra/Ia;b.omega-=j*rb/Ib;return true;
+};
+const step=(s,dt=DT)=>{
+if(!s.running)return;s.time+=dt;
+for(const b of s.bodies){
+const oldX=b.x,oldZ=b.z;
+b.x+=b.vx*dt;b.z+=b.vz*dt;
+const card=Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48;
+if(!b.target&&card){b.target=1;b.landed=true;b.vy=.65;}
+// Magnetic pull toward nearest card, only inside the capture area; no global snap.
+if(card&&b.target){const cx=b.x<0?-1.32:1.32;b.vx+=(cx-b.x)*.65*dt;b.vz-=b.z*.65*dt;}
+const drag=Math.exp(-(b.target?2.5:.35)*dt);b.vx*=drag;b.vz*=drag;
+b.roll+=Math.hypot(b.x-oldX,b.z-oldZ)/R;
+b.yaw+=b.omega*dt;b.omega*=Math.exp(-(b.target?2.2:.6)*dt);
+b.open=Math.min(1,b.open+(b.target?dt*5:0));b.vy-=9.81*dt;b.y+=b.vy*dt;
+const ground=.035+R*(1-b.open)+(b.profile?.ground||R+.12)*b.open;
+if(b.y<ground){b.y=ground;b.vy=Math.max(0,-b.vy*.18);}
+for(const [p,v,lim] of [['x','vx',5.8],['z','vz',2.9]])if(Math.abs(b[p])>lim){b[p]=Math.sign(b[p])*lim;b[v]*=-.45;}
+}
+if(collide(...s.bodies))s.hits++;
+if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1))s.running=false;
+};
+const api={create,launch,step,collide,radius,support,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
 if(typeof document==='undefined')return;
 const d=root.dash, state=root.bkBrawl, make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
 d.draw('brawl',{
 mount(el){const ac=new AbortController(),sec=el.closest('section'),st={ac,raf:0,version:0,renderer:null,sim:create(),orbit:0,key:''};const pick=()=>{const data=d.data('all');if(data.status!=='ok')return;const pool=data.data.filter(r=>r.bakugan&&r.group);if(pool.length<2)return;const i=Math.floor(Math.random()*pool.length),j=(i+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;state.a=pool[i].id;state.b=pool[j].id;d.draw('brawl');};st.pick=pick;
 sec.querySelectorAll('[data-brawl]').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.brawl==='random')pick();else st.start?.();},{signal:ac.signal}));return st;},
-update(el,st){const data=d.data('all');if(data.status!=='ok')return;const pool=data.data.filter(r=>r.bakugan&&r.group);if(pool.length<2)return;const rows=[pool.find(r=>r.id===state.a)||pool[0],pool.find(r=>r.id===state.b)||pool[1]];if(rows[0]===rows[1])rows[1]=pool.find(r=>r!==rows[0]);state.a=rows[0].id;state.b=rows[1].id;const key=rows.map(r=>r.id).join('|');if(key===st.key)return;st.key=key;const version=++st.version;cancelAnimationFrame(st.raf);st.renderer?.dispose();st.renderer=null;st.start=null;st.sim=create();el.className='bk-physics-arena';el.replaceChildren();
-const header=make('div','bk-brawl-selects');const selects=rows.map((r,i)=>{const label=make('label',null,i?'Opponent':'Bakugan'),select=make('select');for(const row of pool){const opt=make('option',null,[row.group,row.bakugan,row.finish].filter(Boolean).join(' · '));opt.value=row.id;select.append(opt);}select.value=r.id;select.addEventListener('change',()=>{state[i?'b':'a']=select.value;d.draw('brawl');});label.append(select);header.append(label);return select;});const canvas=make('canvas','bk-brawl-canvas');canvas.setAttribute('aria-label','3D tabletop brawl arena');const status=make('div','bk-brawl-status','Preparing models…');status.setAttribute('role','status');const controls=make('div','bk-brawl-controls');const speeds=[0,1].map(i=>{const label=make('label',null,i?'Right launch':'Left launch'),input=make('input');input.type='range';input.min=2;input.max=10;input.step=.2;input.value=i?5.4:6.2;label.append(input);controls.append(label);return input;});const orbit=make('input');orbit.type='range';orbit.min=-1.2;orbit.max=1.2;orbit.step=.02;orbit.value=0;const ol=make('label',null,'Camera');ol.append(orbit);controls.append(ol);el.append(header,canvas,controls,status);
-root.bkArena3d(canvas,rows).then(renderer=>{if(version!==st.version||!el.isConnected){renderer.dispose();return;}st.renderer=renderer;const render=()=>renderer.draw(st.sim.bodies,st.orbit);render();status.textContent='Ready';let last=0,acc=0;const frame=t=>{if(version!==st.version||!el.isConnected)return;acc+=last?Math.min(.05,(t-last)/1000):0;last=t;while(acc>=DT){step(st.sim);acc-=DT;}render();status.textContent=st.sim.running?(st.sim.hits?'Contacts: '+st.sim.hits:'Rolling…'):'Settled · '+st.sim.hits+' contacts';if(st.sim.running)st.raf=requestAnimationFrame(frame);};st.start=()=>{cancelAnimationFrame(st.raf);st.sim=create();launch(st.sim,+speeds[0].value,+speeds[1].value);last=0;acc=0;st.raf=requestAnimationFrame(frame);};orbit.addEventListener('input',()=>{st.orbit=+orbit.value;render();});st.resize?.disconnect();st.resize=new ResizeObserver(render);st.resize.observe(canvas);}).catch(e=>{if(version===st.version)status.textContent='3D arena unavailable: '+e.message;});},
+update(el,st){const data=d.data('all');if(data.status!=='ok')return;const pool=data.data.filter(r=>r.bakugan&&r.group);if(pool.length<2)return;const rows=[pool.find(r=>r.id===state.a)||pool[0],pool.find(r=>r.id===state.b)||pool[1]];if(rows[0]===rows[1])rows[1]=pool.find(r=>r!==rows[0]);state.a=rows[0].id;state.b=rows[1].id;const key=rows.map(r=>r.id).join('|');if(key===st.key)return;st.key=key;const version=++st.version;cancelAnimationFrame(st.raf);st.resize?.disconnect();st.renderer?.dispose();st.renderer=null;st.start=null;st.sim=create();el.className='bk-physics-arena';el.replaceChildren();
+const header=make('div','bk-brawl-selects');const selects=rows.map((r,i)=>{const label=make('label',null,i?'Opponent':'Bakugan'),select=make('select');for(const row of pool){const opt=make('option',null,[row.group,row.bakugan,row.finish].filter(Boolean).join(' · '));opt.value=row.id;select.append(opt);}select.value=r.id;select.addEventListener('change',()=>{state[i?'b':'a']=select.value;d.draw('brawl');});label.append(select);header.append(label);return select;});const canvas=make('canvas','bk-brawl-canvas');canvas.setAttribute('aria-label','3D tabletop brawl arena');const status=make('div','bk-brawl-status','Preparing models…');status.setAttribute('role','status');const controls=make('div','bk-brawl-controls');const speeds=[0,1].map(i=>{const label=make('label',null,i?'Right launch':'Left launch'),input=make('input');input.type='range';input.min=2;input.max=10;input.step=.2;input.value=i?5.4:6.2;label.append(input);controls.append(label);return input;});const aims=[0,1].map(i=>{const label=make('label',null,i?'Right aim':'Left aim'),input=make('input');input.type='range';input.min=-28;input.max=28;input.step=1;input.value=0;label.append(input);controls.append(label);return input;});const slow=make('input');slow.type='checkbox';const sl=make('label','bk-brawl-slow','Slow motion');sl.append(slow);controls.append(sl);const orbit=make('input');orbit.type='range';orbit.min=-1.2;orbit.max=1.2;orbit.step=.02;orbit.value=0;const ol=make('label',null,'Camera');ol.append(orbit);controls.append(ol);el.append(header,canvas,controls,status);
+root.bkArena3d(canvas,rows).then(renderer=>{if(version!==st.version||!el.isConnected){renderer.dispose();return;}st.renderer=renderer;st.sim=create(renderer.profiles);const render=()=>renderer.draw(st.sim.bodies,st.orbit);render();status.textContent='Ready';let last=0,acc=0;const frame=t=>{if(version!==st.version||!el.isConnected)return;acc+=last?Math.min(.05,(t-last)/1000)*(slow.checked?.25:1):0;last=t;while(acc>=DT){step(st.sim);acc-=DT;}render();status.textContent=st.sim.running?(st.sim.hits?'Contacts: '+st.sim.hits:'Rolling…'):'Settled · '+st.sim.hits+' contacts';if(st.sim.running)st.raf=requestAnimationFrame(frame);};st.start=()=>{cancelAnimationFrame(st.raf);st.sim=create(renderer.profiles);launch(st.sim,+speeds[0].value,+speeds[1].value,0,+aims[0].value*Math.PI/180,+aims[1].value*Math.PI/180);last=0;acc=0;st.raf=requestAnimationFrame(frame);};orbit.addEventListener('input',()=>{st.orbit=+orbit.value;render();});st.resize?.disconnect();st.resize=new ResizeObserver(render);st.resize.observe(canvas);}).catch(e=>{if(version===st.version)status.textContent='3D arena unavailable: '+e.message;});},
 unmount(el,st){if(!st)return;st.version++;cancelAnimationFrame(st.raf);st.ac.abort();st.resize?.disconnect();st.renderer?.dispose();}
 });
 })(typeof window==='undefined'?globalThis:window);
