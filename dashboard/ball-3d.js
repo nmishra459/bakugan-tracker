@@ -23,7 +23,23 @@ mat3 rotAx(vec3 a,float t){float c=cos(t),s=sin(t),C=1.-c;
 return mat3(c+a.x*a.x*C,a.y*a.x*C+a.z*s,a.z*a.x*C-a.y*s,a.x*a.y*C-a.z*s,c+a.y*a.y*C,a.z*a.y*C+a.x*s,a.x*a.z*C+a.y*s,a.y*a.z*C-a.x*s,c+a.z*a.z*C);}
 void main(){
 vO=aP.xyz;vec3 p=aP.xyz;mat3 Rm=mat3(1.);
-if(uCore>.5){p*=.9;vK=-1.;}else{
+if(uCore>1.5){
+// A link spans the chassis and the moving pivot; a pin crosses the pivot on its local hinge axis.
+float pin=step(100.,aP.w),id=aP.w-pin*100.;
+float k=floor(id*.5+.01),sg=id-2.*k>.5?-1.:1.;
+int i=int(k+.5);vec4 A=uA[i],B=uB[i];
+vec3 end=A.xyz+vec3(B.zw*uOpen,0.),start=A.xyz*.78;
+vec3 axis=normalize(end-start);
+float angle=A.w*uOpen;
+vec3 hinge=vec3(cos(angle)*B.x-sin(angle)*B.y,sin(angle)*B.x+cos(angle)*B.y,0.);
+if(length(hinge)<.001)hinge=vec3(1.,0.,0.);
+if(pin>.5){axis=normalize(hinge);start=end-axis*.065;end+=axis*.065;}
+vec3 ref=abs(axis.z)<.85?vec3(0.,0.,1.):vec3(0.,1.,0.);
+vec3 X=normalize(cross(axis,ref)),Y=cross(axis,X);
+vec3 radial=X*aP.x+Y*aP.y;
+p=mix(start,end,aP.z)+radial*mix(.043,.052,pin);
+vO=vec3(radial.xy,radial.z*sg);p.z*=sg;vK=-2.-pin;
+}else if(uCore>.5){p*=.9;vK=-1.;}else{
 float k=floor(aP.w*.5+.01),sg=aP.w-2.*k>.5?-1.:1.;vK=k;
 int i=int(k+.5);vec4 A=uA[i],B=uB[i];
 vec3 q=vec3(p.xy,p.z*sg),piv=A.xyz;
@@ -68,6 +84,13 @@ float fres=pow(1.-nv,4.);
 return col+sp*sc*mix(1.,.45,inside)+fres*(.035+.12*uSpec)*mix(vec3(.72,.79,.89),alb,uMetal);}
 void main(){
 vec3 o=normalize(vO),v=normalize(uCam-vW);
+if(vK< -1.5){
+vec3 n=normalize(uM*o);
+vec3 base=vK< -2.5?vec3(.48,.49,.51):mix(max(uIn*.7,vec3(.085)),vec3(.23,.24,.26),.35);
+float h=pow(max(dot(n,normalize(L1+v)),0.),32.);
+vec3 c=base*(.32+.68*max(dot(n,L1),0.)+.22*max(dot(n,L2),0.))+h*.32+uGlow*.07*uOpen;
+gl_FragColor=vec4(c,1.);return;
+}
 if(vK<0.){
 // Molded chassis: latitude rails, a dark centre band, screw heads and a glowing insert in the piece's attribute
 // colour on the front and back (the sides that face you when it opens). The core glows as the ball opens.
@@ -125,7 +148,7 @@ const uvOf = (x, y, z) => { const l = Math.hypot(x, y), rho = Math.atan2(l, Math
 // And back: a point of the art (in its own 0–100 units) to the front of the ball.
 const onBall = (sx, sy) => { const X = (sx - 50) / 47, Y = -(sy - 50) / 47, rho = Math.min(1, Math.hypot(X, Y)), th = rho * Math.PI / 2, l = Math.hypot(X, Y) || 1; return [Math.sin(th) * X / l, Math.sin(th) * Y / l, Math.cos(th)]; };
 
-let gl = null, cv = null, grip = null, prog = null, loc = null, tArt = null, tH = null, tL = null, bShell = null, bCore = null, nShell = 0, nCore = 0;
+let gl = null, cv = null, grip = null, prog = null, loc = null, tArt = null, tH = null, tL = null, bShell = null, bCore = null, bLinks = null, nShell = 0, nCore = 0, nLinks = 0;
 let broken = false, aniso = null, maxTex = 0;
 const init = () => {
 if (gl || broken) return !!gl;
@@ -146,7 +169,7 @@ gl.enableVertexAttribArray(loc.aP);
 aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
 maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
 tArt = gl.createTexture(); tH = gl.createTexture(); tL = gl.createTexture();
-bShell = gl.createBuffer(); bCore = gl.createBuffer();
+bShell = gl.createBuffer(); bCore = gl.createBuffer(); bLinks = gl.createBuffer();
 const core = sphere(48, 96, () => [0]); gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.bufferData(gl.ARRAY_BUFFER, core, gl.STATIC_DRAW); nCore = core.length / 4;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); broken = true; gl = null; document.querySelectorAll('.bk-tc-stage.is3d,.bk-tc-stage.p3d').forEach((s) => s.classList.remove('is3d', 'p3d')); document.querySelectorAll('.bk-tc-view').forEach((v) => v.remove()); });
 return true;
@@ -255,6 +278,25 @@ return set;
 });
 };
 
+// One small cylinder and cross-pin for every moving panel, on both mirrored hemispheres.
+// Vertices encode a unit cylinder; the vertex shader positions it from the same pivot and slide as the shell.
+const linksOf = (A, B, lab) => {
+const out = [], used = new Set(lab), sides = 10;
+for (const k of used) {
+const o = k * 4;
+if (Math.abs(A[o + 3]) + Math.hypot(B[o], B[o + 1], B[o + 2], B[o + 3]) < 1e-5) continue;
+for (let side = 0; side < 2; side++) for (let pin = 0; pin < 2; pin++) {
+const id = k * 2 + side + pin * 100;
+for (let i = 0; i < sides; i++) {
+const a = i * 2 * Math.PI / sides, b = (i + 1) * 2 * Math.PI / sides;
+const x = Math.cos(a), y = Math.sin(a), X = Math.cos(b), Y = Math.sin(b);
+out.push(x,y,0,id,X,Y,0,id,X,Y,1,id,x,y,0,id,X,Y,1,id,x,y,1,id);
+}
+}
+}
+return new Float32Array(out);
+};
+
 // How far the opened pieces reach, from any side it can be turned to, and so how much the ball shrinks as it opens to keep
 // every piece within its own space: clear of the name below and the tabs above.
 const fit = (mesh, A, B) => {
@@ -302,6 +344,7 @@ const hc = li ? raster(li, hn, hn / 340) : {n: 1, data: new Uint8Array([255])};
 upload(tH, 1, hc, gl.LUMINANCE, true);
 upload(tL, 2, {n: LAB, data: pcs.lab}, gl.LUMINANCE, false);
 const mesh = shellOf(pcs.lab); gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW); nShell = mesh.length / 4;
+const links = linksOf(pcs.A, pcs.B, pcs.lab); gl.bindBuffer(gl.ARRAY_BUFFER, bLinks); gl.bufferData(gl.ARRAY_BUFFER, links, gl.STATIC_DRAW); nLinks = links.length / 4;
 rig = {A: pcs.A, B: pcs.B, zoom: fit(mesh, pcs.A, pcs.B), inside: parts ? rgb(parts.inside) : [.2, .2, .25]};
 loaded = key; return rig;
 });
@@ -332,6 +375,11 @@ gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS
 const coreA = cur.clear ? Math.min(1, openV * 2) : 1;
 if (coreA > 0.01) { gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.uniform1f(loc.uCore, 1); gl.uniform1f(loc.uCoreA, coreA); gl.uniform1f(loc.uLab, 0);
 gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, nCore); }
+// Draw the mechanical connections before the shell, with depth testing and no extra context.
+if (openV > .01 && nLinks) {
+gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.uniform1f(loc.uCore, 2); gl.uniform1f(loc.uLab, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, bLinks); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, nLinks);
+}
 gl.uniform1f(loc.uCore, 0); gl.uniform1f(loc.uLab, 1);
 gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0);
 if (cur.clear) {
