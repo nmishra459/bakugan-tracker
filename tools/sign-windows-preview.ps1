@@ -1,5 +1,5 @@
 # Creates a disposable certificate only on the CI runner. Never exports the private key.
-param([ValidateSet('standard','offline')][string]$Edition = 'offline', [switch]$Persistent)
+param([ValidateSet('standard','offline')][string]$Edition = 'offline', [switch]$Persistent, [switch]$ReleaseBuild)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This script is for the disposable GitHub Actions preview runner.' }
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -37,6 +37,23 @@ try {
     Write-Host "Building $Edition installer ($webviewMode)"
     @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256';webviewInstallMode=@{type=$webviewMode;silent=$true}}}} |
         ConvertTo-Json -Depth 5 | Set-Content -Path $config -Encoding utf8
+    if ($ReleaseBuild) {
+        if (-not $Persistent) { throw 'Release builds require persistent Authenticode signing.' }
+        if (-not $env:TAURI_SIGNING_PRIVATE_KEY -or -not $env:BK_UPDATER_PUBLIC_KEY -or -not $env:BK_RELEASE_VERSION) {
+            throw 'Release updater signing configuration is missing.'
+        }
+        if ($env:BK_RELEASE_VERSION -notmatch '^0\.1\.[1-9][0-9]*$') { throw 'Invalid release version.' }
+        $releaseConfig = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
+        $releaseConfig | Add-Member -NotePropertyName version -NotePropertyValue $env:BK_RELEASE_VERSION
+        $releaseConfig.bundle | Add-Member -NotePropertyName createUpdaterArtifacts -NotePropertyValue $true
+        $releaseConfig | Add-Member -NotePropertyName plugins -NotePropertyValue @{updater=@{
+            pubkey=$env:BK_UPDATER_PUBLIC_KEY
+            endpoints=@('https://github.com/nmishra459/bakugan-tracker/releases/latest/download/latest.json')
+            windows=@{installMode='passive'}
+        }}
+        $releaseConfig | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $config -Encoding utf8
+        $env:BK_UPDATER_ENABLED = '1'
+    }
     & npm.cmd run desktop:build -- --config $config
     if ($LASTEXITCODE -ne 0) { throw 'Signed build failed.' }
     $release = Join-Path (Get-Location) 'src-tauri/target/release'
@@ -94,11 +111,16 @@ try {
             Remove-Item -LiteralPath $sentinel -ErrorAction SilentlyContinue
         }
         # Launch only the verified executable, and confirm it stays alive.
-        $app = Start-Process -FilePath $installed.FullName -PassThru
+        $stdout = Join-Path $env:RUNNER_TEMP 'bakugan-startup.stdout'
+        $stderr = Join-Path $env:RUNNER_TEMP 'bakugan-startup.stderr'
+        $app = Start-Process -FilePath $installed.FullName -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
         try {
             Start-Sleep -Seconds 8
             $app.Refresh()
-            if ($app.HasExited) { throw "Installed app exited during startup: $($app.ExitCode)" }
+            if ($app.HasExited) {
+                Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue | Write-Host
+                throw "Installed app exited during startup: $($app.ExitCode)"
+            }
             Write-Host 'Installed app survived startup smoke check.'
         } finally {
             if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
@@ -107,14 +129,21 @@ try {
     foreach ($installer in $installers) {
         Copy-Item -LiteralPath $installer.FullName -Destination (Join-Path $out ("Bakugan-Tracker-$Edition-x64-setup.exe"))
     }
-    @("Commit: $env:GITHUB_SHA","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
+    if ($ReleaseBuild) {
+        $signature = Get-Item -LiteralPath ($installers[0].FullName + '.sig')
+        Copy-Item -LiteralPath $signature.FullName -Destination (Join-Path $out "Bakugan-Tracker-$Edition-x64-setup.exe.sig")
+    }
+    $builtCommit = (& git rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $builtCommit -notmatch '^[0-9a-f]{40}$') { throw 'Cannot identify built commit.' }
+    @("Commit: $builtCommit","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
     Get-Content (Join-Path $out 'SIGNATURES.txt')
 } finally {
     Remove-Item $config,$pfx -ErrorAction SilentlyContinue
+    Remove-Item Env:\TAURI_SIGNING_PRIVATE_KEY,Env:\TAURI_SIGNING_PRIVATE_KEY_PASSWORD,Env:\BK_UPDATER_ENABLED -ErrorAction SilentlyContinue
     if ($cert) {
-    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    foreach ($store in @('Root','TrustedPublisher')) {
-        Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    }
+        Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+        foreach ($store in @('Root','TrustedPublisher')) {
+            Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+        }
     }
 }

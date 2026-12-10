@@ -1,0 +1,99 @@
+name: Desktop release
+on:
+  workflow_run:
+    workflows: [Collection checks]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: desktop-production-release
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - name: Confirm tested main commit and choose version
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual=$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)
+          test "$actual" = "$EXPECTED_SHA"
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$actual&event=push&status=success" --jq '.total_count')
+          test "$passed" -gt 0
+          version="0.1.$((1000 + GITHUB_RUN_NUMBER))"
+          echo "sha=$actual" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  build:
+    needs: gate
+    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: desktop-signing-key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install --no-audit --no-fund
+      - name: Build and verify signed release
+        shell: powershell
+        env:
+          BAKUGAN_SIGNING_PFX: ${{ secrets.BAKUGAN_SIGNING_PFX }}
+          BAKUGAN_SIGNING_PASSWORD: ${{ secrets.BAKUGAN_SIGNING_PASSWORD }}
+          BAKUGAN_SIGNING_THUMBPRINT: ${{ vars.BAKUGAN_SIGNING_THUMBPRINT }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          BK_UPDATER_PUBLIC_KEY: ${{ vars.BK_UPDATER_PUBLIC_KEY }}
+          BK_RELEASE_VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          ./tools/sign-windows-preview.ps1 -Edition standard -Persistent -ReleaseBuild
+          node tools/update-manifest.cjs signed-preview $env:BK_RELEASE_VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest generation failed.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-desktop-release
+          path: signed-preview/
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: [gate, build]
+    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop-release
+          path: release
+      - name: Publish verified EXE and update manifest together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$SHA"
+          test "$(jq -r .version release/latest.json)" = "$VERSION"
+          grep -F "Commit: $SHA" release/SIGNATURES.txt
+          cd release
+          exe=Bakugan-Tracker-standard-x64-setup.exe
+          expected=$(awk -v exe="$exe" '$1==exe && $2=="SHA256" {print tolower($3)}' SIGNATURES.txt)
+          test -n "$expected"
+          echo "$expected  $exe" | sha256sum -c -
+          gh release create "v$VERSION" "$exe" "$exe.sig" latest.json SIGNATURES.txt Bakugan-Tracker-Preview.cer --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bakugan Tracker $VERSION" --notes "Verified Windows installer and automatic update." --draft
+          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest

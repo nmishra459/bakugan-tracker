@@ -1,0 +1,59 @@
+name: Desktop release candidate
+on:
+  push:
+    branches: [desktop-auto-updates]
+  workflow_dispatch:
+    inputs:
+      signed_candidate:
+        description: Build with protected release keys (does not publish)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_candidate && 'desktop-signing-key' || 'desktop-preview' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install --no-audit --no-fund
+      - name: Parse signing scripts before building
+        shell: powershell
+        run: |
+          foreach ($file in Get-ChildItem tools/*.ps1) {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { $errors | Write-Host; throw "Invalid PowerShell: $($file.Name)" }
+          }
+      - name: Build and verify candidate
+        shell: powershell
+        env:
+          RELEASE_CANDIDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_candidate }}
+          BAKUGAN_SIGNING_PFX: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_candidate && secrets.BAKUGAN_SIGNING_PFX || '' }}
+          BAKUGAN_SIGNING_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_candidate && secrets.BAKUGAN_SIGNING_PASSWORD || '' }}
+          BAKUGAN_SIGNING_THUMBPRINT: ${{ vars.BAKUGAN_SIGNING_THUMBPRINT }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_candidate && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_candidate && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          BK_UPDATER_PUBLIC_KEY: ${{ vars.BK_UPDATER_PUBLIC_KEY }}
+          BK_RELEASE_VERSION: 0.1.${{ github.run_number }}
+        run: |
+          $signed = $env:RELEASE_CANDIDATE -eq 'true'
+          ./tools/sign-windows-preview.ps1 -Edition standard -Persistent:$signed -ReleaseBuild:$signed
+          if ($signed) {
+            node tools/update-manifest.cjs signed-preview $env:BK_RELEASE_VERSION
+            if ($LASTEXITCODE -ne 0) { throw 'Update manifest generation failed.' }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-release-candidate
+          path: signed-preview/
+          if-no-files-found: error
+          retention-days: 14
