@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: desktop-production-release
   cancel-in-progress: false
@@ -34,6 +35,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
   build:
     needs: gate
+    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     environment: desktop-signing-key

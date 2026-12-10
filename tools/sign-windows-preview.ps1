@@ -111,11 +111,16 @@ try {
             Remove-Item -LiteralPath $sentinel -ErrorAction SilentlyContinue
         }
         # Launch only the verified executable, and confirm it stays alive.
-        $app = Start-Process -FilePath $installed.FullName -PassThru
+        $stdout = Join-Path $env:RUNNER_TEMP 'bakugan-startup.stdout'
+        $stderr = Join-Path $env:RUNNER_TEMP 'bakugan-startup.stderr'
+        $app = Start-Process -FilePath $installed.FullName -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
         try {
             Start-Sleep -Seconds 8
             $app.Refresh()
-            if ($app.HasExited) { throw "Installed app exited during startup: $($app.ExitCode)" }
+            if ($app.HasExited) {
+                Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue | Write-Host
+                throw "Installed app exited during startup: $($app.ExitCode)"
+            }
             Write-Host 'Installed app survived startup smoke check.'
         } finally {
             if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
@@ -128,7 +133,21 @@ try {
         $signature = Get-Item -LiteralPath ($installers[0].FullName + '.sig')
         Copy-Item -LiteralPath $signature.FullName -Destination (Join-Path $out "Bakugan-Tracker-$Edition-x64-setup.exe.sig")
     }
-    @("Commit: $env:GITHUB_SHA","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
+    $builtCommit = (& git rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $builtCommit -notmatch '^[0-9a-f]{40},"Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
+    Get-Content (Join-Path $out 'SIGNATURES.txt')
+} finally {
+    Remove-Item $config,$pfx -ErrorAction SilentlyContinue
+    Remove-Item Env:\TAURI_SIGNING_PRIVATE_KEY,Env:\TAURI_SIGNING_PRIVATE_KEY_PASSWORD,Env:\BK_UPDATER_ENABLED -ErrorAction SilentlyContinue
+    if ($cert) {
+    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+    foreach ($store in @('Root','TrustedPublisher')) {
+        Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+    }
+    }
+}
+) { throw 'Cannot identify built commit.' }
+    @("Commit: $builtCommit","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
     Get-Content (Join-Path $out 'SIGNATURES.txt')
 } finally {
     Remove-Item $config,$pfx -ErrorAction SilentlyContinue

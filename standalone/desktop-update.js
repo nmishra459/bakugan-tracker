@@ -14,6 +14,7 @@
   const later = document.createElement('button');
   later.type = 'button'; later.textContent = 'Later'; later.hidden = true;
   panel.append(status, check, install, later);
+  panel.hidden = true;
   document.body.append(panel);
   let current = '', candidate = null, busy = false;
   const show = (message) => { status.textContent = current ? 'v' + current + ' · ' + message : message; };
@@ -39,5 +40,9 @@
     catch (_) { show('Update failed. Your current installation is unchanged or can be reopened.'); setBusy(false); }
   });
   invoke('desktop_version').then(v => { current = v; show(''); }).catch(() => {});
-  setTimeout(() => checkNow(), 5000);
+  invoke('desktop_updates_enabled').then(enabled => {
+    if (!enabled) return;
+    panel.hidden = false;
+    setTimeout(() => checkNow(), 5000);
+  }).catch(() => {});
 })();
