@@ -213,7 +213,7 @@ return set;
 });
 };
 
-// How far the opened pieces reach, seen from the front, and so how much the ball shrinks as it opens to keep
+// How far the opened pieces reach, from any side it can be turned to, and so how much the ball shrinks as it opens to keep
 // every piece within its own space: clear of the name below and the tabs above.
 const fit = (mesh, A, B) => {
 const ce = Math.cos(ELEV), se = Math.sin(ELEV);
@@ -228,7 +228,7 @@ const cx = ay * z, cy = -ax * z, cz = ax * y - ay * x;
 const a = A[o + 3], c2 = Math.cos(a), s2 = Math.sin(a); [x, y] = [x * c2 - y * s2, x * s2 + y * c2];
 x += A[o] + B[o + 2]; y += A[o + 1] + B[o + 3]; z = (z + A[o + 2]) * sg;
 const f = D / (D - (z * ce + y * se)) * Math.sqrt(1 - 1 / (D * D)), sy = (y * ce - z * se) * f;
-side = Math.max(side, Math.abs(x * f)); up = Math.max(up, sy); down = Math.max(down, -sy);
+side = Math.max(side, Math.hypot(x, z) * f); up = Math.max(up, sy); down = Math.max(down, -sy);
 }
 return Math.min(1, 1.5 / side, 1.06 / up, 1.06 / down);
 };
@@ -300,6 +300,7 @@ if (phase === 'turning') { const k = Math.min(1, (t - pt0) / 200); ang = a0 + (a
 else if (phase === 'opening') { const k = Math.max(0, Math.min(1, (t - pt0 - 90) / 160)); openV = oFrom + (1 - oFrom) * back(k); if (k >= 1) { phase = 'open'; openV = 1; } }
 else if (phase === 'closing') { const k = Math.min(1, (t - pt0) / 160); openV = oFrom * (1 - ease(k)); if (k >= 1) { phase = 'closed'; openV = 0; } }
 if (!held && phase === 'closed') { vel += ((motion ? SPIN : 0) - vel) * Math.min(1, dt * 1.6); ang += vel * dt; }
+else if (!held && phase === 'open') { ang += vel * dt; vel *= Math.pow(0.03, dt); }
 if (introT) { const k = Math.min(1, (t - introT) / 800); intro = -3 * Math.PI * Math.pow(1 - k, 3); if (k >= 1) { introT = 0; intro = 0; } }
 draw();
 const busy = held || introT || phase === 'turning' || phase === 'opening' || phase === 'closing' || (phase === 'closed' && motion) || Math.abs(vel) > 0.002;
@@ -307,7 +308,7 @@ if (busy) raf = requestAnimationFrame(frame);
 };
 const run = () => { if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
 
-// Tap it to open it, tap again to close it. Drag sideways to turn it while it is closed.
+// Tap it to open it, tap again to close it. Drag sideways to turn it, open or closed; an opened ball coasts to a stop.
 const toggle = () => {
 if (!rig) return;
 if (introT) { ang += intro; intro = 0; introT = 0; }
@@ -334,8 +335,8 @@ grip.classList.add('held'); run();
 grip.addEventListener('pointermove', (e) => {
 if (!held || e.pointerId !== id) return;
 if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) { if (!moved) vel = 0; moved = true; }
-// Open, it stays facing you, as in 2D; it turns again once it is closed.
-if (!moved || phase !== 'closed') return;
+// It can be turned open or closed, but not while it is still opening or closing.
+if (!moved || (phase !== 'closed' && phase !== 'open')) return;
 const now = performance.now(), dx = e.clientX - lastX, dt = Math.max(1, now - last) / 1000;
 const turn = dx / Math.max(60, size) * Math.PI;
 ang += turn; vel = vel * .4 + (turn / dt) * .6; lastX = e.clientX; last = now; draw();
