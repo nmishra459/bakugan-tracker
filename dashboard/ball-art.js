@@ -84,7 +84,29 @@ s: [['a', 'M10,30 L22,34 L20,44 L8,42 Z'], ['l', 'M28,37 L8,22 M28,63 L10,80 M0,
 const ALLV = [...VARIANTS, NEUTRAL];
 // Each attribute's base design: used for its icon and for its most valuable piece.
 const BASE7 = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'];
-const variantOf = (r) => (r.variant != null && ALLV[r.variant]) || VARIANTS[hash((r.bakugan ? window.bkMold(r.bakugan) : '') || r.mold || r.group) % VARIANTS.length];
+// Reference-based mold profiles use the same normalized 100x100 coordinate system as generic artwork.
+// Neo Dragonoid: folded head with three horn accents, paired wing seams and lower equatorial shell.
+// Reference: https://bakugan.wiki/wiki/Neo_Dragonoid_(Generation_1)/Gallery
+// This is a front-facing stylization, not measured 3D geometry.
+const MOLD_PROFILES = Object.freeze({
+'neo dragonoid': {
+c: [
+['l','M34,3 Q32,23 35,42 L39,51 L35,66 L39,85 Q50,89 61,85 L65,66 L61,51 L65,42 Q68,23 66,3'],
+['a','M33,8 Q29,7 31,16 L36,43 Q39,49 43,44 L39,17 Q36,8 33,8 Z'],
+['a','M67,8 Q71,7 69,16 L64,43 Q61,49 57,44 L61,17 Q64,8 67,8 Z'],
+['a','M50,18 L54,24 L50,30 L46,24 Z'],
+['l','M39,51 Q50,47 61,51 M35,66 Q50,71 65,66 M39,85 L40,97 M61,85 L60,97'],
+['a','M48,48 Q50,45 52,48 L54,77 Q50,83 46,77 Z']
+],
+s: [
+['l','M13,17 Q25,12 34,23 M5,36 Q13,30 25,32 L35,42 M7,59 Q21,66 35,66 M12,75 Q23,81 39,85'],
+['a','M12,33 Q7,45 12,56 L18,60 L21,55 Q15,45 18,33 Z'],
+['l','M23,32 Q20,47 25,58 L35,61 M21,80 L26,93']
+]
+}
+});
+const moldProfile = (r) => Object.hasOwn(MOLD_PROFILES, String(window.bkMold(r.bakugan || r.mold || '')).toLowerCase()) ? String(window.bkMold(r.bakugan || r.mold || '')).toLowerCase() : null;
+const variantOf = (r) => MOLD_PROFILES[moldProfile(r)] || (r.variant != null && ALLV[r.variant]) || VARIANTS[hash((r.bakugan ? window.bkMold(r.bakugan) : '') || r.mold || r.group) % VARIANTS.length];
 // Shell + accent colours change with the season the piece is from. BB and NV share one set; GI has its own;
 // MS keeps the GI shell with a silver accent. Pieces with no season (keys, icons, BakuTech) use the BB/NV set.
 const ERA_PAIRS = {
@@ -281,7 +303,7 @@ const ballBg = (r) => {
 artStats.calls++;
 const input = artInputs(r), cached = rowCache.get(r);
 if (cached && cached.input === input) { artStats.rowHits++; return cached.uri; }
-const v = ALLV.indexOf(variantOf(r)), sp = splitOf(r), cl = clear(r), key = [v, kind(r), r.group, pearl(r), sp ? sp.join('/') : '', halfClear(r) || '', cl ? 'c' : '', isB1(r) ? 'b1' : isBT(r) ? 'bt' : '', eraOf(r), kind(r) === 'rainbow' ? 'o' + rbOrder(r) : ''].join('|');
+const v = (moldProfile(r) || ALLV.indexOf(variantOf(r))), sp = splitOf(r), cl = clear(r), key = [v, kind(r), r.group, pearl(r), sp ? sp.join('/') : '', halfClear(r) || '', cl ? 'c' : '', isB1(r) ? 'b1' : isBT(r) ? 'bt' : '', eraOf(r), kind(r) === 'rainbow' ? 'o' + rbOrder(r) : ''].join('|');
 if (!uriCache.has(key)) {
 artStats.generated++;
 uriDefs ??= armorDefs('u') + rbDefs('urb');
@@ -314,5 +336,5 @@ window.bkAttrIcon = attrIcon;
 const attrUri = (g) => { const m = ballBg(attrBall(g)).match(/url\("(.*)"\)$/); return m ? m[1] : ''; };
 const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') || !['gold', 'metalgold', 'bronze', 'steel', 'bluecast', 'rainbow'].includes(k) ? (k.startsWith('a-') ? '' : 'tr') : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: k === 'bluecast' ? '#3b8cff' : k === 'metalgold' ? '#e8b93a' : C[r.group] || C.Other}; };
 window.bkBallArtStats = () => ({...artStats, unique:uriCache.size});
-window.bkBallArt = Object.freeze({C, BASE7, kind, clear, ballBg, textureSvg, defs, ball, attrBall, attrIcon, attrUri, cssBall});
+window.bkBallArt = Object.freeze({C, BASE7, moldProfile, kind, clear, ballBg, textureSvg, defs, ball, attrBall, attrIcon, attrUri, cssBall});
 }
