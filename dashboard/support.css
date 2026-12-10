@@ -153,7 +153,7 @@
 @media (max-width:600px){.bk.bk .bk-ed-tabs{margin-right:0;gap:16px}}
 
 .bk-sfig{overflow:hidden}
-.bk-sbox{transform-origin:0 0;transition:transform .65s cubic-bezier(.6,.05,.25,1)}
+.bk-sbox{transform-origin:0 0;transition:transform .65s cubic-bezier(.6,.05,.25,1),height .85s cubic-bezier(.6,.05,.25,1)}
 .bk-sbox.wheeling{transition:none;will-change:transform}
 .bk-sbox.zoomed{cursor:zoom-out}
 .bk-sbox.zoomed .bk-fl{opacity:0}
