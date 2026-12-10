@@ -66,21 +66,25 @@ return col+sp*sc*mix(1.,.45,inside)+fres*(.035+.12*uSpec)*mix(vec3(.72,.79,.89),
 void main(){
 vec3 o=normalize(vO),v=normalize(uCam-vW);
 if(vK<0.){
-// Molded chassis: segmented ribs, a central socket, fastener heads and a coloured insert.
+// Molded chassis: latitude rails, a dark centre band, screw heads and a glowing insert in the piece's attribute
+// colour on the front and back (the sides that face you when it opens). The core glows as the ball opens.
 vec3 n=normalize(uM*o);float th=acos(clamp(o.y,-1.,1.))/3.14159,ph=atan(o.x,o.z)/6.28318+.5;
-float rail=stripe(th,8.,.045),rib=stripe(ph,12.,.075)*(1.-smoothstep(.28,.44,abs(th-.5)));
+float pole=1.-smoothstep(.3,.42,abs(th-.5));
+float rail=stripe(th,8.,.045),rib=stripe(ph,12.,.075)*pole;
 float band=1.-smoothstep(.09,.11,abs(th-.5));
-float socket=1.-smoothstep(.075,.088,length(vec2((fract(ph*4.)-.5)*.65,th-.5)));
-float ring=line(length(vec2((fract(ph*4.)-.5)*.65,th-.5))-.095,.012);
-vec2 f=vec2((fract(ph*12.)-.5)*.55,(fract(th*4.)-.5)*.55);
-float screw=(1.-smoothstep(.037,.044,length(f)))*(1.-band);
-float slot=line(f.x,.005)*step(abs(f.y),.028)*screw;
+vec2 q=vec2((fract(ph*2.+.5)-.5)*3.14159*sin(th*3.14159),(th-.5)*3.14159);
+float dq=length(q),socket=1.-smoothstep(.27,.29,dq),ring=line(dq-.31,.018);
+vec2 f=vec2((fract(ph*8.+.5)-.5)*.8,(fract(th*4.)-.5)*.55);
+float screw=(1.-smoothstep(.055,.064,length(f)))*(1.-band)*pole*(1.-smoothstep(.3,.36,dq));
+float slot=line(f.x,.008)*step(abs(f.y),.045)*screw;
 vec3 base=mix(max(uIn*.62,vec3(.055)),vec3(.22,.24,.26),max(rail,rib)*.62);
-base=mix(base,vec3(.105,.115,.125),band*.85);
+base=mix(base,vec3(.105,.115,.125),band*.85*(1.-socket));
 base=mix(base,vec3(.47,.49,.51),max(ring,screw)*.85);
 base=mix(base,vec3(.075),slot);
-base=mix(base,uGlow*.7+.055,socket);
-vec3 c=shade(base,n,v,.15);gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
+base=mix(base,uGlow*.55+.05,socket);
+float face=max(dot(n,v),0.);
+vec3 glow=uGlow*uOpen*((.12+.75*pow(face,3.))*(1.-.6*max(rail,band))+socket*(.55+.9*(1.-dq/.29)));
+vec3 c=shade(base,n,v,.15)+glow;gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
 vec2 uv=uvOf(o);
 if(uLab>.5&&abs(texture2D(uL,uv).r*255.-vK)>.5)discard;
 mat3 Rm=mat3(vR0,vR1,vR2);vec4 a=texture2D(uArt,uv);vec3 col;float al;
