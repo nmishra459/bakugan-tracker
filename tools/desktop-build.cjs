@@ -16,8 +16,10 @@ for(const name of scripts){
  fs.writeFileSync(dest,'(function(){\n'+source+'\n}).call(window);\n');
 }
 fs.writeFileSync(path.join(out,'desktop-scripts','mode.js'),'window.bkPackagedDesktop = true;\n');
+// Desktop-only branding; leave the web favicon and title intact.
+fs.copyFileSync(path.join(root,'src-tauri/app-icon.svg'),path.join(out,'favicon.svg'));
 const file=path.join(out,'index.html');
-fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('<script src="standalone/runtime.js">','<script src="desktop-scripts/mode.js"></script>\n<script src="standalone/runtime.js">'));
+fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('<title>Bakugan Collection</title>','<title>Bakugan Tracker</title>').replace('<script src="standalone/runtime.js">','<script src="desktop-scripts/mode.js"></script>\n<script src="standalone/runtime.js">'));
 for(const p of ['dashboard/index.html','data/priced.json','data/wishlist.json','standalone/runtime.js','desktop-scripts/mode.js']){
  if(!fs.existsSync(path.join(out,p)))throw Error('Missing desktop asset: '+p);
 }

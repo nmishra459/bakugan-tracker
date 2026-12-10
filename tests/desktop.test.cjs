@@ -25,6 +25,8 @@ test('the staged desktop build lists every runtime asset and nothing else', () =
   }
   for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.match(html, /<title>Bakugan Tracker<\/title>/);
+  assert.equal(fs.readFileSync(path.join(DIST,'favicon.svg'),'utf8'),fs.readFileSync(path.join(ROOT,'src-tauri/app-icon.svg'),'utf8'));
   assert.doesNotMatch(html, /standalone\/desktop\.(?:js|css)/);
   assert.match(html, /desktop-scripts\/mode\.js/);
   const dashboard=fs.readFileSync(path.join(DIST,'dashboard/index.html'),'utf8');
