@@ -418,7 +418,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.vertexAttribPointer(loc.aP, 4, gl.FLO
 };
 // Neo Dragonoid: explicit solid components, based on the open toy silhouette.
 // Coordinates: x lateral, y up, z forward. Rear wings are curved plates, not sphere fragments.
-// Closed state remains the original shell; the intermediate pose is an illustrative fold, not a measured mechanism.
+// Closed and open states share rigid geometry; hinge positions are approximate, not measured.
 const neoParts = (() => {
 const parts = [];
 const add = (name, center, fold, color, vertices) => parts.push({name, center, fold, color, vertices});
@@ -437,26 +437,53 @@ const sweep = (points, radii, sides=12) => {
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<sides;j++){const k=(j+1)%sides,a=rings[i][j],b=rings[i+1][j],c=rings[i+1][k],d=rings[i][k];out.push(a,b,c,a,c,d);}
  for(let j=0;j<sides;j++){const k=(j+1)%sides;out.push(points[0],rings[0][k],rings[0][j],points.at(-1),rings.at(-1)[j],rings.at(-1)[k]);}return out;
 };
+// Build the closed shell first, then attach interior details in its folded coordinate system.
+// Latitude bands and longitude sectors tile the same sphere. Every shell patch has an inner skin and rim.
+const patch=(t0,t1,p0,p1)=>{
+ const out=[], nt=20,np=28, point=(i,j,rad)=>{const t=t0+(t1-t0)*i/nt,p=p0+(p1-p0)*j/np;return [rad*Math.sin(t)*Math.cos(p),rad*Math.cos(t),rad*Math.sin(t)*Math.sin(p)];};
+ const quad=(a,b,c,d)=>out.push(a,b,c,a,c,d);
+ for(let i=0;i<nt;i++)for(let j=0;j<np;j++){quad(point(i,j,1),point(i,j+1,1),point(i+1,j+1,1),point(i+1,j,1));quad(point(i,j,.91),point(i+1,j,.91),point(i+1,j+1,.91),point(i,j+1,.91));}
+ for(let j=0;j<np;j++)for(const i of [0,nt])quad(point(i,j,1),point(i,j,.91),point(i,j+1,.91),point(i,j+1,1));
+ for(let i=0;i<nt;i++)for(const j of [0,np])quad(point(i,j,1),point(i+1,j,1),point(i+1,j,.91),point(i,j,.91));
+ return out;
+};
+const rot=(p,axis,a)=>{const c=Math.cos(a),s=Math.sin(a),d=p.reduce((v,x,i)=>v+x*axis[i],0),q=[axis[1]*p[2]-axis[2]*p[1],axis[2]*p[0]-axis[0]*p[2],axis[0]*p[1]-axis[1]*p[0]];return p.map((x,i)=>x*c+q[i]*s+axis[i]*d*(1-c));};
 const shift=(mesh,x,y,z)=>mesh.map(p=>[p[0]+x,p[1]+y,p[2]+z]);
-add('lower shell',[0,-.55,0],[0,-.4,0],'shell',ell(.77,.55,.73));
-add('upper rim',[0,-.25,0],[0,-.17,0],'shell',ell(.82,.19,.76));
-add('neck',[0,.08,.18],[0,.2,.05],'shell',sweep([[0,0,0],[0,.35,.02],[0,.73,.29],[0,.92,.5]],[.28,.23,.22,.26]));
-add('head',[0,1.06,.70],[0,.42,.25],'shell',shift(ell(.33,.23,.43),0,0,.12));
-add('snout',[0,1.01,1.04],[0,.32,.45],'shell',prism([[-.28,-.12],[.28,-.12],[.32,.04],[.21,.16],[-.21,.16],[-.32,.04]],.38));
-add('mouth',[0,.94,1.23],[0,.31,.45],'dark',ell(.22,.043,.055));
-add('nose horn',[0,1.18,1.15],[0,.45,.35],'accent',sweep([[0,0,0],[0,.20,.02],[0,.43,-.07]],[.084,.054,.005]));
+const joint=(name,pivot,axis,angle,parent=null)=>({name,pivot,axis,angle,parent});
+const fixed=joint('base',[0,0,0],[1,0,0],0);
+const neck=joint('neck',[0,.15,-.38],[1,0,0],-1.95);
+const head=joint('head',[0,.62,.38],[1,0,0],-.42,neck);
+const pose=(v,j,t)=>{if(!j)return v;const p=rot(v.map((x,i)=>x-j.pivot[i]),j.axis,j.angle*t).map((x,i)=>x+j.pivot[i]);return pose(p,j.parent,t);};
+const unpose=(v,j)=>{if(!j)return v;const p=unpose(v,j.parent);return rot(p.map((x,i)=>x-j.pivot[i]),j.axis,-j.angle).map((x,i)=>x+j.pivot[i]);};
+const put=(name,j,color,mesh,open=false)=>parts.push({name,j,color,vertices:open?mesh.map(v=>unpose(v,j)):mesh});
+const pi=Math.PI, gap=.022;
+// The lower hemisphere remains a bowl, with two front flaps and two rear flaps.
+put('lower bowl',fixed,'shell',patch(pi*.67,pi,0,2*pi));
+put('equatorial rim',fixed,'shell',patch(pi*.48,pi*.67,pi+gap,2*pi-gap));
+const tail=joint('tail',[0,-.26,-.8],[1,0,0],.94);
+put('tail shell',tail,'shell',patch(pi*.31,pi*.48,pi+gap,2*pi-gap));
 for(const side of [-1,1]){
- add('crest horn '+side,[side*.27,1.16,.62],[side*.25,.4,.15],'accent',sweep([[0,0,0],[side*.055,.22,-.12],[side*.09,.48,-.34],[side*.07,.61,-.48]],[.115,.095,.055,.005]));
- add('eye '+side,[side*.303,1.12,.95],[side*.25,.35,.4],'eye',ell(.025,.063,.105));
- add('foot '+side,[side*.49,-.87,.49],[side*.42,-.41,.23],'shell',shift(ell(.25,.16,.48),0,-.04,.19));
- for(const d of [-1,1])add('toe '+side+' '+d,[side*.49+d*.09,-.88,.99],[side*.35,-.45,.28],'accent',ell(.055,.067,.10));
- const wing=prism([[0,0],[.2,.40],[.59,.71],[.94,.76],[1.17,.62],[.84,.61],[.63,.39],[.40,.44],[.17,.08]],.12).map(p=>[side*p[0],p[1],p[2]-.35*p[0]]);
- add('wing '+side,[side*.33,.03,-.31],[side*.43,.05,-.28],'shell',wing);
- add('wing hinge '+side,[side*.39,.03,-.29],[side*.38,.02,-.22],'dark',ell(.16,.16,.16));
- add('side latch '+side,[side*.63,-.29,.19],[side*.48,-.15,.2],'accent',prism([[-.09,-.10],[.09,-.10],[.09,.1],[-.09,.1]],.15));
+ const p0=side===1?gap:pi/2+gap,p1=side===1?pi/2-gap:pi-gap;
+ const foot=joint('foot '+side,[side*.45,-.56,.44],[side*.6,0,.8],side*1.17);
+ put('foot shell '+side,foot,'shell',patch(pi*.48,pi*.67,p0,p1));
+ const wing=joint('wing '+side,[side*.48,.08,-.25],[0,0,1],side*1.85);
+ const w0=side===1?-pi/2+gap:pi/2+gap,w1=side===1?pi/2-gap:3*pi/2-gap;
+ put('wing shell '+side,wing,'shell',patch(pi*.14,pi*.31,w0,w1));
+ put('wing lower '+side,wing,'shell',patch(pi*.31,pi*.48,p0,p1));
+ put('hinge '+side,fixed,'metal',shift(ell(.095,.095,.095),side*.48,.08,-.25));
 }
-add('rear tail',[0,-.38,-.65],[0,-.25,-.4],'shell',sweep([[0,0,0],[0,.02,-.32],[0,.20,-.66]],[.19,.14,.025]));
-return parts;
+put('head crown shell',head,'shell',patch(0,pi*.14,0,2*pi));
+// Open-pose interior details are inverse-transformed into folded coordinates and move with their parent joint.
+put('neck spine',neck,'shell',shift(sweep([[0,0,0],[0,.32,.01],[0,.61,.19]],[.19,.15,.17]),0,.05,.04),true);
+put('head block',head,'shell',shift(ell(.28,.18,.30),0,.76,.37),true);
+put('snout',head,'shell',shift(prism([[-.23,-.07],[.23,-.07],[.26,.03],[.15,.11],[-.15,.11],[-.26,.03]],.26),0,.72,.62),true);
+put('mouth recess',head,'dark',shift(ell(.17,.035,.025),0,.675,.75),true);
+put('nose horn',head,'accent',shift(sweep([[0,0,0],[0,.14,0],[0,.27,-.045]],[.05,.035,.004]),0,.85,.66),true);
+for(const side of [-1,1]){
+ put('crest '+side,head,'accent',shift(sweep([[0,0,0],[side*.035,.15,-.075],[side*.055,.35,-.22]],[.075,.055,.005]),side*.20,.83,.34),true);
+ put('eye '+side,head,'eye',shift(ell(.016,.045,.067),side*.263,.79,.48),true);
+}
+return {parts,pose};
 })();
 let neoGL=null;
 const drawNeo = (r, amount, angle) => {
@@ -464,16 +491,16 @@ const drawNeo = (r, amount, angle) => {
  const sh=(kind,src)=>{const q=gl.createShader(kind);gl.shaderSource(q,src);gl.compileShader(q);if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(q));return q;};
  const p=gl.createProgram();
  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec3 pos,nor,col;uniform mat4 vp;uniform mat3 turn;varying vec3 N,C;void main(){N=turn*nor;C=col;gl_Position=vp*vec4(turn*pos,1.);}'));
- gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 N,C;void main(){vec3 n=normalize(N);float d=max(dot(n,normalize(vec3(-.5,.8,.7))),0.);float h=pow(max(dot(n,normalize(vec3(-.2,.4,1.))),0.),24.);gl_FragColor=vec4(C*(.44+.56*d)+vec3(.14*h),1.);}'));
+ gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 N,C;void main(){vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;float d=max(dot(n,normalize(vec3(-.5,.8,.7))),0.);float fill=max(dot(n,normalize(vec3(.8,.1,-.5))),0.);float h=pow(max(dot(n,normalize(vec3(-.2,.4,1.))),0.),24.);gl_FragColor=vec4(C*(.32+.62*d+.22*fill)+vec3(.32*h),1.);}'));
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  neoGL={p,b:gl.createBuffer(),pos:gl.getAttribLocation(p,'pos'),nor:gl.getAttribLocation(p,'nor'),col:gl.getAttribLocation(p,'col'),vp:gl.getUniformLocation(p,'vp'),turn:gl.getUniformLocation(p,'turn')};
  }
  const t=Math.max(0,Math.min(1,amount)), f=t*t*(3-2*t), out=[];
- const shell=rgb((window.bkBallArt.C||{})[r.group]||'#c42a1c').map(x=>x*.77);
- const colors={shell,accent:r.group==='Pyrus'?[1,.72,.11]:[.74,.78,.85],dark:[.22,.09,.10],eye:[.15,.58,.29]};
- for(const part of neoParts){
- const color=colors[part.color], scale=.25+.75*f;
- const v=part.vertices.map(p=>p.map((x,k)=>(x*scale+part.fold[k]*(1-f)+part.center[k]*f-(k===1?.29*f:0))*.78));
+ const shell=rgb(/blue/i.test(r.bakugan||'')?'#1f7cff':({Pyrus:'#c42a1c',Aquos:'#2563c4',Darkus:'#24182f',Haos:'#c3c5cb',Ventus:'#1aa39a',Subterra:'#80512e'}[r.group]||'#69717c'));
+ const colors={shell,accent:r.group==='Pyrus'?[1,.72,.11]:[.74,.78,.85],dark:[.14,.07,.08],eye:[.15,.58,.29],metal:[.58,.61,.64]};
+ for(const part of neoParts.parts){
+ const color=colors[part.color];
+ const v=part.vertices.map(p=>neoParts.pose(p,part.j,f).map(x=>x*.78));
  for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],c=v[i+2],u=b.map((x,k)=>x-a[k]),w=c.map((x,k)=>x-a[k]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n);if(l<1e-8)continue;for(const p of [a,b,c])out.push(...p,...n.map(x=>x/l),...color);}
  }
  const q=neoGL,c=Math.cos(angle+.7),sn=Math.sin(angle+.7);
@@ -490,7 +517,7 @@ const dpr = Math.min(window.devicePixelRatio || 1, 3), w = Math.round(size * ROO
 if (cv.width !== w) { cv.width = cv.height = w; }
 gl.viewport(0, 0, w, w);
 gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-if (openV > .08 && window.bkBallArt.moldProfile && window.bkBallArt.moldProfile(cur.r) === 'neo dragonoid') { drawNeo(cur.r, openV, ang + intro); return; }
+if (window.bkBallArt.moldProfile && window.bkBallArt.moldProfile(cur.r) === 'neo dragonoid') { drawNeo(cur.r, openV, ang + intro); return; }
 const f = cur.fin, a = ang + intro, c = Math.cos(a), s = Math.sin(a);
 gl.uniformMatrix3fv(loc.uM, false, new Float32Array([c, 0, -s, 0, 1, 0, s, 0, c]));
 gl.uniform1f(loc.uOpen, openV); gl.uniform1f(loc.uZoom, 1 + (rig.zoom - 1) * Math.min(1, openV)); gl.uniform4fv(loc.uA, rig.A); gl.uniform4fv(loc.uB, rig.B); gl.uniform3fv(loc.uIn, rig.inside); gl.uniform3fv(loc.uGlow, cur.glow);
