@@ -522,7 +522,7 @@ grip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '
 
 // Collision envelope samples follow the shader's panel transforms, not an invented mold radius.
 const arenaProfile = (pcs) => {
-const points=[], N=LAB, seen=new Set();
+const points=[], panels=new Map(), N=LAB, seen=new Set();
 for(let y=4;y<N;y+=9)for(let x=4;x<N;x+=9){
 const sx=(x+.5)*102/N-1,sy=(y+.5)*102/N-1;
 if(Math.hypot(sx-50,sy-50)>47)continue;
@@ -534,11 +534,14 @@ if(fl>1e-4){const ax=B[o]/fl,ay=B[o+1]/fl,t=-FLAP*fl,c=Math.cos(t),s=Math.sin(t)
 const c=Math.cos(A[o+3]),s=Math.sin(A[o+3]);[X,Y]=[X*c-Y*s,Y*c+X*s];
 X=(X+A[o]+B[o+2])*.68;Y=(Y+A[o+1]+B[o+3])*.68;Z=(Z+A[o+2])*sign*.68;
 // Deduplicate approximate projected surface points; retain height for grounding.
-const key=[X,Y,Z].map(v=>Math.round(v*28)).join(',');if(!seen.has(key)){seen.add(key);points.push([X,Y,Z]);}
+const key=[k,sign,...[X,Y,Z].map(v=>Math.round(v*28))].join(',');if(!seen.has(key)){seen.add(key);points.push([X,Y,Z]);const id=k*2+(sign<0?1:0);if(!panels.has(id))panels.set(id,[]);panels.get(id).push({closed:[p[0]*.68,p[1]*.68,p[2]*sign*.68],open:[X,Y,Z]});}
 }
 }
 const radial=Array.from({length:64},(_,i)=>{const a=i*Math.PI/32,c=Math.cos(a),s=Math.sin(a);let best=[.60*c,.60*s],d=.60;for(const [x,y,z] of points){const h=x*c+z*s;if(h>d){d=h;best=[x,z];}}return best;});
-return {radial,ground:Math.max(.68,...points.map(p=>-p[1]))};
+// Each shell plate receives its own small compound of sampled surface spheres.
+const lobes=[];for(const [id,samples] of panels){const chosen=[samples[Math.floor(samples.length/2)]];while(chosen.length<Math.min(6,samples.length)){let best=null,dist=0;for(const sample of samples){const d=Math.min(...chosen.map(q=>Math.hypot(...sample.open.map((x,i)=>x-q.open[i]))));if(d>dist){dist=d;best=sample;}}if(!best||dist<.16)break;chosen.push(best);}
+for(const p of chosen){const coverage=Math.max(.105,Math.min(.19,Math.max(...samples.map(q=>Math.min(...chosen.map(v=>Math.hypot(...q.open.map((x,i)=>x-v.open[i]))))))));lobes.push({id,closed:p.closed,open:p.open,r:coverage});}}
+return {radial,lobes,ground:Math.max(.68,...points.map(p=>-p[1]))};
 };
 
 // Arena-specific resources live in their own WebGL context, with two independent texture/mesh sets.
@@ -570,13 +573,13 @@ let camera=null;
 const draw=(bodies,orbit=0,paths=null)=>{if(disposed)return;const w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio||1,2))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio||1,2)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.viewport(0,0,w,h);ctx.clearColor(.075,.09,.115,1);ctx.clear(ctx.COLOR_BUFFER_BIT|ctx.DEPTH_BUFFER_BIT);ctx.enable(ctx.DEPTH_TEST);ctx.disable(ctx.CULL_FACE);ctx.depthMask(true);
 const cam=[Math.sin(orbit)*11,10,Math.cos(orbit)*11], projection=persp(.89, .1,60);projection[0]/=w/h;const view=lookAt(cam),vp=mul(projection,view);camera={cam,view,projection};
 ctx.useProgram(fp);ctx.enableVertexAttribArray(fa);ctx.uniformMatrix4fv(fv,false,vp);ctx.disable(ctx.BLEND);
-paint(rect(0,0,13,7,-.025),[.15,.18,.22,1]);for(let x=-6;x<=6;x++)paint(rect(x,0,.012,7,-.01),[.21,.24,.28,1]);for(let z=-3;z<=3;z++)paint(rect(0,z,13,.012,-.01),[.21,.24,.28,1]);
-for(const [x,c] of [[-1.32,[.63,.24,.16,1]],[1.32,[.22,.37,.63,1]]]){paint(rect(x,0,2.58,3.15,.015),c);paint(rect(x,0,2.38,2.95,.021),[.12,.15,.2,1]);paint(rect(x,0,2.18,2.75,.027),c.map((v,i)=>i===3?1:v*.65));paint(rect(x,0,1.98,2.55,.033),[.13,.16,.2,1]);}
+paint(rect(0,0,13.3,7.3,-.11),[.07,.085,.105,1]);paint(rect(0,0,13,7,-.025),[.19,.22,.25,1]);for(let x=-6;x<=6;x++)paint(rect(x,0,.008,7,-.01),[.22,.25,.28,1]);for(let z=-3;z<=3;z++)paint(rect(0,z,13,.008,-.01),[.22,.25,.28,1]);for(const x of [-6.35,6.35])paint(rect(x,0,.035,6.8,.001),[.34,.38,.42,1]);
+for(const [x,c] of [[-1.32,[.63,.24,.16,1]],[1.32,[.22,.37,.63,1]]]){paint(rect(x,0,2.58,3.15,.015),c);paint(rect(x,0,2.38,2.95,.021),[.12,.15,.2,1]);paint(rect(x,0,2.18,2.75,.027),c.map((v,i)=>i===3?1:v*.65));paint(rect(x,0,1.98,2.55,.033),[.13,.16,.2,1]);const ink=c.map((v,i)=>i===3?1:Math.min(1,v*.85+.18));for(const z of [-1.12,1.12]){paint(rect(x,z,1.7,.055,.036),ink);paint(rect(x,z*.87,.92,.024,.036),ink);}const ring=[];for(let j=0;j<48;j++){const a=j*Math.PI/24,b=(j+1)*Math.PI/24;for(const [ang,r] of [[a,.72],[b,.72],[b,.66],[a,.72],[b,.66],[a,.66]])ring.push(x+Math.cos(ang)*r,.037,Math.sin(ang)*r);}paint(ring,ink);paint([x-.48,.038,0,x,.038,-.42,x+.48,.038,0,x-.48,.038,0,x+.48,.038,0,x,.038,.42],ink);}
 if(paths)paths.forEach((path,i)=>{for(let j=0;j<path.length;j++){const [x,z]=path[j];paint(rect(x,z,.075,.075,.044),i?[.32,.62,.94,1]:[.94,.48,.31,1]);}});
-for(const b of bodies){const v=[];for(let i=0;i<32;i++){const a=i*Math.PI/16,d=(i+1)*Math.PI/16;v.push(b.x,.04,b.z,b.x+Math.cos(a)*.9,.04,b.z+Math.sin(a)*.7,b.x+Math.cos(d)*.9,.04,b.z+Math.sin(d)*.7);}paint(v,[.065,.075,.09,1]);}
+ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);ctx.depthMask(false);for(const b of bodies){for(let k=5;k>=1;k--){const v=[],radius=.68+b.open*.23+k*.075;for(let i=0;i<32;i++){const a=i*Math.PI/16,d=(i+1)*Math.PI/16;v.push(b.x,.04,b.z,b.x+Math.cos(a)*radius,.04,b.z+Math.sin(a)*radius*.76,b.x+Math.cos(d)*radius,.04,b.z+Math.sin(d)*radius*.76);}paint(v,[.025,.03,.04,.10]);}}ctx.depthMask(true);ctx.disable(ctx.BLEND);
 ctx.disableVertexAttribArray(fa);ctx.useProgram(p);ctx.enableVertexAttribArray(at);ctx.uniformMatrix4fv(u.uVP,false,vp);ctx.uniform3fv(u.uCam,cam);ctx.uniform1f(u.uFlap,FLAP);ctx.uniform1f(u.uZoom,.68);ctx.uniform1f(u.uThru,0);ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.ONE,ctx.ONE_MINUS_SRC_ALPHA);
 const pass=(mesh,type,lab)=>{ctx.uniform1f(u.uCore,type);ctx.uniform1f(u.uLab,lab);ctx.bindBuffer(ctx.ARRAY_BUFFER,mesh.b);ctx.vertexAttribPointer(at,4,ctx.FLOAT,false,0,0);ctx.drawArrays(ctx.TRIANGLES,0,mesh.n);};
-objects.forEach((o,i)=>{const b=bodies[i],yaw=b.yaw,half=yaw/2,target=[0,Math.sin(half),0,Math.cos(half)],q=b.quat||[0,0,0,1],sign=q.reduce((sum,v,i)=>sum+v*target[i],0)<0?-1:1,mix=q.map((v,i)=>v*(1-b.open)+target[i]*sign*b.open),len=Math.hypot(...mix)||1,[x,y,z,w]=mix.map(v=>v/len);ctx.uniformMatrix3fv(u.uM,false,new Float32Array([1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)]));ctx.uniform3fv(u.uPos,[b.x,b.y,b.z]);ctx.uniform1f(u.uOpen,b.open);ctx.uniform4fv(u.uA,o.pcs.A);ctx.uniform4fv(u.uB,o.pcs.B);ctx.uniform3fv(u.uIn,o.inside);ctx.uniform3fv(u.uGlow,o.glow);ctx.uniform1f(u.uSpec,o.fin.spec);ctx.uniform1f(u.uShin,o.fin.shin);ctx.uniform1f(u.uMetal,o.fin.metal);ctx.uniform1f(u.uClear,+o.clear);ctx.uniform1f(u.uAbsorb,o.opt.absorb);ctx.uniform1f(u.uHaze,o.opt.haze);['uArt','uH','uL'].forEach((k,j)=>{ctx.activeTexture(ctx.TEXTURE0+j);ctx.bindTexture(ctx.TEXTURE_2D,o.tex[j]);ctx.uniform1i(u[k],j);});
+objects.forEach((o,i)=>{const b=bodies[i],yaw=b.yaw,half=yaw/2,target=(()=>{const a=(b.tipX||0)/2,d=(b.tipZ||0)/2,cy=Math.cos(half),sy=Math.sin(half),cx=Math.cos(a),sx=Math.sin(a),cz=Math.cos(d),sz=Math.sin(d);return [cy*sx*cz+sy*cx*sz,sy*cx*cz-cy*sx*sz,cy*cx*sz-sy*sx*cz,cy*cx*cz+sy*sx*sz];})(),q=b.quat||[0,0,0,1],sign=q.reduce((sum,v,i)=>sum+v*target[i],0)<0?-1:1,mix=q.map((v,i)=>v*(1-b.open)+target[i]*sign*b.open),len=Math.hypot(...mix)||1,[x,y,z,w]=mix.map(v=>v/len);ctx.uniformMatrix3fv(u.uM,false,new Float32Array([1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)]));ctx.uniform3fv(u.uPos,[b.x,b.y,b.z]);ctx.uniform1f(u.uOpen,b.open);ctx.uniform4fv(u.uA,o.pcs.A);ctx.uniform4fv(u.uB,o.pcs.B);ctx.uniform3fv(u.uIn,o.inside);ctx.uniform3fv(u.uGlow,o.glow);ctx.uniform1f(u.uSpec,o.fin.spec);ctx.uniform1f(u.uShin,o.fin.shin);ctx.uniform1f(u.uMetal,o.fin.metal);ctx.uniform1f(u.uClear,+o.clear);ctx.uniform1f(u.uAbsorb,o.opt.absorb);ctx.uniform1f(u.uHaze,o.opt.haze);['uArt','uH','uL'].forEach((k,j)=>{ctx.activeTexture(ctx.TEXTURE0+j);ctx.bindTexture(ctx.TEXTURE_2D,o.tex[j]);ctx.uniform1i(u[k],j);});
 const ca=o.clear?Math.min(1,b.open*2):1;ctx.uniform1f(u.uCoreA,ca);if(ca>.01)pass(core,1,0);if(b.open>.015){pass(o.inner,3,1);pass(o.walls,4,0);}if(o.clear){ctx.depthMask(false);ctx.enable(ctx.CULL_FACE);ctx.cullFace(ctx.FRONT);pass(o.shell,0,1);ctx.cullFace(ctx.BACK);pass(o.shell,0,1);ctx.disable(ctx.CULL_FACE);ctx.depthMask(true);}else pass(o.shell,0,1);
 });
 };

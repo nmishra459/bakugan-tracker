@@ -2,7 +2,7 @@
 // Contact impulses use mass, restitution and penetration correction; no price-derived stats.
 (function(root){
 const DT=1/120,R=.68,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const body=(side,profile)=>({x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
+const body=(side,profile)=>({x:side*4.7,z:0,y:R,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
 const create=(profiles=[])=>({bodies:[body(-1,profiles[0]),body(1,profiles[1])],time:0,hits:0,running:false});
 const launch=(s,a=5.8,b=5.8,offset=0,aimA=0,aimB=0)=>{for(const [i,v,aim] of [[0,a,aimA],[1,b,aimB]]){const q=s.bodies[i],speed=clamp(v,2,10),angle=clamp(aim,-.5,.5);q.vx=-q.side*speed*Math.cos(angle);q.vz=speed*Math.sin(angle);q.z=-q.side*offset;q.yaw=Math.atan2(q.vx,q.vz);}s.running=true;};
 const radius=b=>R*(1+.23*b.open);
@@ -16,18 +16,23 @@ return [c*x+s*z,-s*x+c*z];
 };
 const cross=(x,z,nx,nz)=>x*nz-z*nx;
 const inertia=b=>.4*b.mass*R*R*(1+.6*b.open);
+// Compound surface-sphere contacts. The core remains a sphere; shell lobes are separate per panel.
+const spheres=b=>{const out=[{x:b.x,y:b.y,z:b.z,r:b.open>.05?.60:R,id:-1}];if(!b.profile?.lobes||b.open<.08)return out;const c=Math.cos(b.yaw),s=Math.sin(b.yaw),cx=Math.cos(b.tipX),sx=Math.sin(b.tipX),cz=Math.cos(b.tipZ),sz=Math.sin(b.tipZ);for(const p of b.profile.lobes){let [x,y,z]=p.closed.map((v,i)=>v*(1-b.open)+p.open[i]*b.open);[x,y]=[cz*x-sz*y,sz*x+cz*y];[y,z]=[cx*y-sx*z,sx*y+cx*z];out.push({x:b.x+c*x+s*z,y:b.y+y,z:b.z-s*x+c*z,r:p.r*b.open,id:p.id});}return out;};
+const panelContact=(a,b)=>{let best=null;for(const A of spheres(a))for(const B of spheres(b)){const dx=B.x-A.x,dz=B.z-A.z,dy=B.y-A.y,r=A.r+B.r,d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r)continue;const d=Math.sqrt(d2),h=Math.hypot(dx,dz);if(h<1e-6)continue;const pen=(r-d)*h/Math.max(d,1e-6);if(best&&best.pen>=pen)continue;const nx=dx/h,nz=dz/h;best={nx,nz,pen,pa:[A.x-a.x+nx*A.r,A.z-a.z+nz*A.r],pb:[B.x-b.x-nx*B.r,B.z-b.z-nz*B.r],height:(A.y+B.y)/2,ids:[A.id,B.id]};}return best;};
 const collide=(a,b)=>{
 const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>3.2)return false;
-const nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,pa=support(a,nx,nz),pb=support(b,-nx,-nz);
-const r=(pa[0]-pb[0])*nx+(pa[1]-pb[1])*nz;
-if(d>=r)return false;
-const ia=1/a.mass,ib=1/b.mass,sum=ia+ib,pen=r-d,ra=cross(pa[0],pa[1],nx,nz),rb=cross(pb[0],pb[1],nx,nz),Ia=inertia(a),Ib=inertia(b);
+let nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,pa=support(a,nx,nz),pb=support(b,-nx,-nz),pen=(pa[0]-pb[0])*nx+(pa[1]-pb[1])*nz-d,height=(a.y+b.y)/2;
+if((a.open>.08&&a.profile?.lobes)||(b.open>.08&&b.profile?.lobes)){const hit=panelContact(a,b);if(!hit)return false;({nx,nz,pa,pb,pen,height}=hit);a.lastPanel=hit.ids[0];b.lastPanel=hit.ids[1];}
+if(pen<=0)return false;
+const ia=1/a.mass,ib=1/b.mass,sum=ia+ib,ra=cross(pa[0],pa[1],nx,nz),rb=cross(pb[0],pb[1],nx,nz),Ia=inertia(a),Ib=inertia(b);
 a.x-=nx*pen*ia/sum;a.z-=nz*pen*ia/sum;b.x+=nx*pen*ib/sum;b.z+=nz*pen*ib/sum;
 const v=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz-b.omega*rb+a.omega*ra;
 if(v>=0)return false;
 const j=-(1+.42)*v/(sum+ra*ra/Ia+rb*rb/Ib);
 a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;
-a.omega+=j*ra/Ia;b.omega-=j*rb/Ib;return true;
+a.omega+=j*ra/Ia;b.omega-=j*rb/Ib;
+for(const [q,dir] of [[a,-1],[b,1]])if(q.open>.15){const lever=clamp(height-q.y+.25,.05,.8),kick=dir*j*lever/inertia(q)*.65;q.tipVX+=nz*kick;q.tipVZ-=nx*kick;}
+return true;
 };
 // Integrate a world-space rolling axis from displacement, then blend toward upright on opening.
 const rollBy=(q,dx,dz)=>{const len=Math.hypot(dx,dz);if(len<1e-9)return q;const a=len/R/2,s=Math.sin(a),x=dz/len*s,z=-dx/len*s,w=Math.cos(a),[i,j,k,l]=q;return [w*i+x*l-z*j,w*j+z*i-x*k,w*k+z*l+x*j,w*l-x*i-z*k];};
@@ -46,14 +51,21 @@ const drag=Math.exp(-(b.target?2.5:.35)*dt);b.vx*=drag;b.vz*=drag;
 b.roll+=Math.hypot(b.x-oldX,b.z-oldZ)/R;if(!b.target)b.quat=rollBy(b.quat,b.x-oldX,b.z-oldZ);
 b.yaw+=b.omega*dt;b.omega*=Math.exp(-(b.target?2.2:.6)*dt);
 b.open=Math.min(1,b.open+(b.target?dt*5:0));b.vy-=9.81*dt;b.y+=b.vy*dt;
-const ground=.035+R*(1-b.open)+(b.profile?.ground||R+.12)*b.open;
+// Damped tipping with restoring torque; stronger impacts can knock a piece onto its side.
+const tilt=Math.hypot(b.tipX,b.tipZ),onCard=Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48;
+const stiffness=onCard?11:5,restore=tilt>1.15?.18:1;
+b.tipVX+=(-stiffness*restore*Math.sin(b.tipX)-2.7*b.tipVX)*dt;b.tipVZ+=(-stiffness*restore*Math.sin(b.tipZ)-2.7*b.tipVZ)*dt;
+b.tipX=clamp(b.tipX+b.tipVX*dt,-1.55,1.55);b.tipZ=clamp(b.tipZ+b.tipVZ*dt,-1.55,1.55);
+b.onCard=onCard;b.tipped=Math.hypot(b.tipX,b.tipZ)>.85;
+let ground=.035+R*(1-b.open)+(b.profile?.ground||R+.12)*b.open;
+if(b.profile?.lobes&&b.open>.08){const lowest=Math.min(...spheres(b).map(p=>p.y-b.y-p.r));ground=.035-lowest;}
 if(b.y<ground){b.y=ground;b.vy=Math.max(0,-b.vy*.18);}
 for(const [p,v,lim] of [['x','vx',5.8],['z','vz',2.9]])if(Math.abs(b[p])>lim){b[p]=Math.sign(b[p])*lim;b[v]*=-.45;}
 }
 if(collide(...s.bodies))s.hits++;
-if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1))s.running=false;
+if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1&&Math.hypot(b.tipVX,b.tipVZ)<.1))s.running=false;
 };
-const api={create,launch,step,collide,radius,support,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
+const api={create,launch,step,collide,radius,support,spheres,panelContact,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
 if(typeof document==='undefined')return;
 const d=root.dash, state=root.bkBrawl, make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
 d.draw('brawl',{
@@ -68,7 +80,7 @@ const render=()=>renderer.draw(mode==='replay'&&record.length?record[Math.min(re
 const schedule=()=>{cancelAnimationFrame(st.raf);last=0;st.raf=requestAnimationFrame(frame);};
 const updateClock=()=>{const v=mode==='replay'?record[Math.floor(cursor)]?.time||0:st.sim.time;clock.textContent=v.toFixed(2)+' s';};
 const frame=t=>{if(version!==st.version||!el.isConnected||paused)return;const dt=last?Math.min(.05,(t-last)/1000)*(slow.checked?.25:1):0;last=t;
-if(mode==='live'){acc+=dt;while(acc>=DT&&st.sim.running){step(st.sim);acc-=DT;record.push(snapshot(st.sim));}scrub.max=String(record.length-1);scrub.value=scrub.max;status.textContent=st.sim.running?(st.sim.hits?'Contacts: '+st.sim.hits:'Rolling…'):'Settled · '+st.sim.hits+' contacts';if(!st.sim.running){replayBtn.disabled=false;pause.disabled=true;scrub.disabled=false;}}
+if(mode==='live'){acc+=dt;while(acc>=DT&&st.sim.running){step(st.sim);acc-=DT;record.push(snapshot(st.sim));}scrub.max=String(record.length-1);scrub.value=scrub.max;status.textContent=st.sim.running?(st.sim.hits?'Contacts: '+st.sim.hits:'Rolling…'):'Settled · '+st.sim.hits+' contacts · '+st.sim.bodies.filter(b=>b.landed&&b.onCard&&!b.tipped).length+'/2 upright on cards';if(!st.sim.running){replayBtn.disabled=false;pause.disabled=true;scrub.disabled=false;}}
 else if(mode==='replay'){cursor=Math.min(record.length-1,cursor+dt/DT);scrub.value=String(Math.floor(cursor));status.textContent='Replay · '+record[Math.floor(cursor)].hits+' contacts';if(cursor>=record.length-1)pause.disabled=true;}
 render();updateClock();if(mode==='live'&&st.sim.running||mode==='replay'&&cursor<record.length-1)st.raf=requestAnimationFrame(frame);};
 st.start=()=>{cancelAnimationFrame(st.raf);st.sim=create(renderer.profiles);launch(st.sim,...params());record=[snapshot(st.sim)];mode='live';paused=false;acc=0;replayBtn.disabled=scrub.disabled=true;pause.disabled=false;pause.textContent='Pause';schedule();};
