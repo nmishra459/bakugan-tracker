@@ -40,33 +40,65 @@ uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen;
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 const float R=${R.toFixed(6)},E=.0045;
 const vec3 L1=vec3(-.5459,.6948,.4682),L2=vec3(.9045,-.1696,.3919);
+const vec3 L3=vec3(-.2182,-.4364,-.8729);
+float line(float d,float w){return 1.-smoothstep(w,w+.012,abs(d));}
+float stripe(float x,float count,float w){return line(fract(x*count)-.5,w);}
+float part(vec2 uv){return texture2D(uL,uv).r*255.;}
+float edge(vec2 uv,float k){
+vec2 d=vec2(2./${LAB}.);
+float e=step(.5,abs(part(uv+d*vec2(1.,0.))-k))+step(.5,abs(part(uv-d*vec2(1.,0.))-k));
+e+=step(.5,abs(part(uv+d*vec2(0.,1.))-k))+step(.5,abs(part(uv-d*vec2(0.,1.))-k));
+return clamp(e,0.,1.);}
 vec2 uvOf(vec3 o){float l=length(o.xy);float rho=atan(l,abs(o.z))/1.5707963;vec2 d=l>1e-6?o.xy/l:vec2(0.);return vec2(.5)+rho*R*vec2(d.x,-d.y);}
 float H(vec3 o){return texture2D(uH,uvOf(normalize(o))).r;}
 vec3 bumped(vec3 o){vec3 a=abs(o.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.);vec3 t1=normalize(cross(o,a)),t2=cross(o,t1);
 float h0=H(o),h1=H(o+E*t1),h2=H(o+E*t2);return normalize(o-.014*((h1-h0)*t1+(h2-h0)*t2)/E);}
 vec3 shade(vec3 alb,vec3 n,vec3 v,float inside){
 float d1=max(dot(n,L1),0.),d2=max(dot(n,L2),0.),wrap=.5+.5*dot(n,L1);
-vec3 col=alb*(.26+.62*d1+.18*d2+.14*wrap)*mix(1.,.55,inside);
-float sp=pow(max(dot(n,normalize(L1+v)),0.),uShin)*uSpec*(1.-inside);
-float sp2=pow(max(dot(n,normalize(L2+v)),0.),uShin*.6)*uSpec*.35*(1.-inside);
-vec3 sc=mix(vec3(1.),alb*1.4+.1,uMetal);
-float rim=pow(1.-max(dot(n,v),0.),3.)*.22*(1.-inside);
-return col+(sp+sp2)*sc+rim*mix(vec3(.75,.82,1.),alb,.4);}
+float d3=max(dot(n,L3),0.),nv=max(dot(n,v),0.);
+vec3 col=alb*(.23+.64*d1+.16*d2+.13*wrap+.09*d3)*mix(1.,.72,inside);
+// Broad studio reflection with a smaller clear-coat highlight, scaled by the finish.
+float h=max(dot(n,normalize(L1+v)),0.),h2=max(dot(n,normalize(L2+v)),0.);
+float sp=(pow(h,uShin*.42)*.27+pow(h,uShin)*.72+pow(h2,uShin*.7)*.24)*uSpec;
+vec3 sc=mix(vec3(.96,.98,1.),alb*.88+.12,uMetal);
+float fres=pow(1.-nv,4.);
+return col+sp*sc*mix(1.,.45,inside)+fres*(.035+.12*uSpec)*mix(vec3(.72,.79,.89),alb,uMetal);}
 void main(){
 vec3 o=normalize(vO),v=normalize(uCam-vW);
 if(vK<0.){
-// The inside: a dark ribbed body around a core that glows in the piece's attribute colour as it opens.
+// Molded chassis: segmented ribs, a central socket, fastener heads and a coloured insert.
 vec3 n=normalize(uM*o);float th=acos(clamp(o.y,-1.,1.))/3.14159,ph=atan(o.x,o.z)/6.28318+.5;
-float rib=smoothstep(.4,.47,abs(fract(th*9.)-.5))*.8+smoothstep(.44,.49,abs(fract(ph*16.)-.5))*(1.-smoothstep(.3,.45,abs(th-.5)))*.5;
-float face=max(dot(n,v),0.),heart=pow(face,3.),d1=max(dot(n,L1),0.);
-vec3 body=uIn*(.32+.55*d1+.15*max(dot(n,L2),0.))*(1.-.6*rib)+pow(max(dot(n,normalize(L1+v)),0.),24.)*.25*(1.-rib);
-vec3 glow=uGlow*(.18+1.25*heart)*uOpen*(1.-.55*rib)+vec3(1.)*pow(face,14.)*.45*uOpen;
-vec3 c=body+glow;gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
+float rail=stripe(th,8.,.045),rib=stripe(ph,12.,.075)*(1.-smoothstep(.28,.44,abs(th-.5)));
+float band=1.-smoothstep(.09,.11,abs(th-.5));
+float socket=1.-smoothstep(.075,.088,length(vec2((fract(ph*4.)-.5)*.65,th-.5)));
+float ring=line(length(vec2((fract(ph*4.)-.5)*.65,th-.5))-.095,.012);
+vec2 f=vec2((fract(ph*12.)-.5)*.55,(fract(th*4.)-.5)*.55);
+float screw=(1.-smoothstep(.037,.044,length(f)))*(1.-band);
+float slot=line(f.x,.005)*step(abs(f.y),.028)*screw;
+vec3 base=mix(max(uIn*.62,vec3(.055)),vec3(.22,.24,.26),max(rail,rib)*.62);
+base=mix(base,vec3(.105,.115,.125),band*.85);
+base=mix(base,vec3(.47,.49,.51),max(ring,screw)*.85);
+base=mix(base,vec3(.075),slot);
+base=mix(base,uGlow*.7+.055,socket);
+vec3 c=shade(base,n,v,.15);gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
 vec2 uv=uvOf(o);
 if(uLab>.5&&abs(texture2D(uL,uv).r*255.-vK)>.5)discard;
 mat3 Rm=mat3(vR0,vR1,vR2);vec4 a=texture2D(uArt,uv);vec3 col;float al;
-if(gl_FrontFacing){col=shade(a.rgb,normalize(uM*(Rm*bumped(o))),v,0.);al=a.a;}
-else{col=shade(uClear>.5?a.rgb:uIn,-normalize(uM*(Rm*o)),v,1.)+uGlow*.16*uOpen;al=uClear>.5?a.a:1.;}
+float lip=edge(uv,vK)*smoothstep(.04,.45,uOpen);
+vec3 nn=normalize(uM*(Rm*bumped(o)));
+if(gl_FrontFacing){
+vec3 base=a.rgb*(1.-lip*.28);
+col=shade(base,nn,v,0.);
+col+=lip*max(dot(nn,L1),0.)*.11;
+al=a.a;
+}else{
+// Molded inner faces: reinforcing ribs and a contrasting rim on each shell segment.
+vec3 n=-normalize(uM*(Rm*o));
+float ribs=max(stripe(uv.x,19.,.035),stripe(uv.y,19.,.035)*.6);
+vec3 base=mix(uClear>.5?a.rgb:max(uIn*.75,vec3(.07)),max(uIn,vec3(.19)),ribs*.52);
+base=mix(base,a.rgb*.72,lip*.8);
+col=shade(base,n,v,1.);al=uClear>.5?a.a:1.;
+}
 gl_FragColor=vec4(col*al,al);}`;
 
 // Small matrix helpers (column-major, as WebGL wants them).
@@ -235,10 +267,10 @@ return Math.min(1, 1.5 / side, 1.06 / up, 1.06 / down);
 // How each finish catches the light: metals are glossy and tint their highlights, matte barely shines.
 const finishOf = (r) => {
 const k = window.bkBallArt ? window.bkBallArt.kind(r) : '';
-if (/^(metalgold|gold|bronze|bronzeattack|steel|bluecast|chrome)$/.test(k)) return {spec: 1.05, shin: 46, metal: .85};
-if (k === 'matte' || k === 'granite' || k === 'camo') return {spec: .12, shin: 10, metal: 0};
-if (k === 'pearl' || k === 'frost') return {spec: .55, shin: 30, metal: .2};
-return {spec: .42, shin: 38, metal: 0};
+if (/^(metalgold|gold|bronze|bronzeattack|steel|bluecast|chrome)$/.test(k)) return {spec: 1.05, shin: 58, metal: .85};
+if (k === 'matte' || k === 'granite' || k === 'camo') return {spec: .07, shin: 12, metal: 0};
+if (k === 'pearl' || k === 'frost') return {spec: .48, shin: 28, metal: .2};
+return {spec: .48, shin: 48, metal: 0};
 };
 const rgb = (hex) => { const n = parseInt(String(hex || '#333').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
