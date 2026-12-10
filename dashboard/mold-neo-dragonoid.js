@@ -1,113 +1,123 @@
-// Neo Dragonoid (Generation 1, New Vestroia), modelled from photographs of the opened toy: the lower ball stays a
-// red sphere with orange chevrons; a black, angular head on a black neck rises from the top and faces forward, with
-// three orange horns sweeping back; two red wings swing up and back from the upper shell; two black feet with pale
-// claws fold down and forward from the bottom. Proportions and hinge places are read from photos, not measured.
+// Mold for the Neo Dragonoid cards. The closed ball follows a custom ball design by an independent artist (used with
+// permission): a raised plate down the front centre with a slot, tapered trim either side of it, curved trim on the upper
+// sides, a waist band and two leg panels low at the front. The creature inside is an original design: the front plate
+// is the crown of a round, beaked head that swings up out of the ball on a single arm; the upper shell splits into two
+// wings that fold up and back; the leg panels swing forward to set down clawed feet.
 // Closed, every part sits inside the ball; opening only turns parts about their hinges.
 (function (root) {
 const K = typeof module !== 'undefined' && module.exports ? require('./mold-kit.js') : root.bkMoldKit;
-const {plane, all, any, loft, tube, curve, folded, mesh, merge, norm} = K;
+const {plane, all, any, loft, tube, curve, folded, merge} = K;
 
 // Hinges. Angles are the turn from closed to open; from/to set when in the opening each one moves.
 const JOINTS = [
-// The two halves of the upper shell are the wings. Each hinges low at the back of the ball and flips up, out and
-// back, clearing the top for the head.
+// The upper shell halves are the wings: each hinges low at the back and flips up, out and back, clearing the top.
 {id: 'wingL', pivot: [-0.259, 0.02, -0.966], axis: [-0.909, -0.342, 0.237], angle: 0.9, from: 0, to: 0.4},
 {id: 'wingR', pivot: [0.259, 0.02, -0.966], axis: [-0.909, 0.342, -0.237], angle: 0.9, from: 0, to: 0.4},
-// The neck swings up from inside the ball, between the wings; the head unfolds forward from the end of it.
-{id: 'neck', pivot: [0, 0.2, -0.32], axis: [1, 0, 0], angle: -0.7, from: 0.2, to: 0.55},
-{id: 'head', parent: 'neck', pivot: [0, 1.08, 0.16], axis: [1, 0, 0], angle: -1.5, from: 0.55, to: 0.88},
-// The horns lie along the skull when folded and spring up last.
-{id: 'horns', parent: 'head', pivot: [0, 1.48, 0.0], axis: [1, 0, 0], angle: -0.4, from: 0.78, to: 1},
-// The feet hinge at the front of the waist and fold down and forward.
-{id: 'footL', pivot: [-0.34, -0.5, 0.84], axis: [1, 0, 0.12], angle: -1.95, from: 0, to: 0.45},
-{id: 'footR', pivot: [0.34, -0.5, 0.84], axis: [1, 0, -0.12], angle: -1.95, from: 0, to: 0.45}
+// The front plate and the head behind it turn up together about the middle of the ball: the plate becomes the crown.
+{id: 'head', pivot: [0, 0.43, -0.03], axis: [1, 0, 0], angle: -Math.PI / 2, from: 0.3, to: 0.85},
+// The leg panels swing forward from their top edges and the feet beneath them come down.
+{id: 'footL', pivot: [-0.75, -0.5, 0.7], axis: [1, 0, 0.3], angle: -2.4, from: 0.05, to: 0.5},
+{id: 'footR', pivot: [0.75, -0.5, 0.7], axis: [1, 0, -0.3], angle: -2.4, from: 0.05, to: 0.5}
 ];
 
 // ---- Shell panels (closed pose, on the unit sphere) ----
-const phi = (p) => Math.atan2(p[0], -p[2]);
-// The wings' lower edge is scalloped into three points, like the trailing edge of the toy's wings.
-const scallop = (p) => p[1] + 0.06 - 0.09 * Math.abs(Math.cos(3.2 * phi(p))) - 0.08 * Math.max(0, p[2]);
+const ax = (p) => Math.abs(p[0]);
+// The front plate: a column down the centre, taller in the middle where the slot rises, with a shallow V at the chin.
+const PLATE = all((p) => 0.36 - ax(p), (p) => p[1] + 0.43 - 0.3 * ax(p), plane([0, 0, 1], 0.2),
+any((p) => 0.42 - p[1], all((p) => 0.12 - ax(p), (p) => 0.58 - p[1])));
+// The wings' lower edge runs from the plate's shoulders to just above the equator at the sides.
+const wingEdge = (p) => p[1] - 0.02 - 0.07 * Math.min(1, Math.max(0, (ax(p) - 0.36) / 0.62));
+const footLine = (p) => -0.55 + 0.15 * (ax(p) - 0.45) - p[1];
 const FIELDS = {
 body: () => 0,
-wingL: all(plane([-1, 0, 0], 0), scallop),
-wingR: all(plane([1, 0, 0], 0), scallop),
-footL: all(plane([-1, 0, 0], 0.08), plane([0, -1, 0], 0.55), plane([0, 0, 1], 0.25)),
-footR: all(plane([1, 0, 0], 0.08), plane([0, -1, 0], 0.55), plane([0, 0, 1], 0.25))
+head: PLATE,
+wingL: all(plane([-1, 0, 0], 0), wingEdge, (p) => -PLATE(p)),
+wingR: all(plane([1, 0, 0], 0), wingEdge, (p) => -PLATE(p)),
+footL: all(plane([-1, 0, 0], 0.42), footLine, plane([0, 0, 1], 0.15)),
+footR: all(plane([1, 0, 0], 0.42), footLine, plane([0, 0, 1], 0.15))
 };
-const PANEL_JOINT = {body: null, wingL: 'wingL', wingR: 'wingR', footL: 'footL', footR: 'footR'};
+const PANEL_JOINT = {body: null, head: 'head', wingL: 'wingL', wingR: 'wingR', footL: 'footL', footR: 'footR'};
 
-// ---- Paint on the closed shell: grooves and painted trim, as directions on the sphere ----
-// Returns {paint: 'shell' | 'accent' | 'ink', groove: 0..1}. Grooves are molded lines (shaded in relief).
-const near = (x, w) => Math.max(0, 1 - Math.abs(x) / w);
+// ---- Paint on the closed shell, from the design's front view ----
+// Each trim shape is a signed distance in the front view (negative inside); trim is outlined in ink.
+const seg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+const poly = (x, y, pts) => {
+let d = Infinity, inside = false;
+for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+const a = pts[j], b = pts[i];
+d = Math.min(d, seg(x, y, a, b));
+if ((b[1] > y) !== (a[1] > y) && x < (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1]) + b[0]) inside = !inside;
+}
+return inside ? -d : d;
+};
+const box = (x, y, cx, cy, hw, hh, r) => { const qx = Math.abs(x - cx) - hw + r, qy = Math.abs(y - cy) - hh + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+const SWOOSH = curve([[0.68, 0.66], [0.75, 0.44], [0.69, 0.2], [0.53, 0.03]], 14);
+const swoosh = (x, y) => { let best = Infinity; for (let i = 1; i < SWOOSH.length; i++) { const t = i / (SWOOSH.length - 1), w = 0.028 + 0.045 * Math.sin(Math.PI * Math.min(1, t * 1.15)); best = Math.min(best, seg(x, y, SWOOSH[i - 1], SWOOSH[i]) - w); } return best; };
+const HORN = [[0.36, 0.47], [0.22, 0.51], [0.235, 1.0], [0.36, 1.0]];
+const INK = 0.009;
 const paintAt = (p) => {
-const [x, y, z] = p, ax = Math.abs(x);
+const [sx, y, z] = p, x = Math.abs(sx);
 let paint = 'shell', groove = 0;
-// Orange chevrons on each flank, just below the waist, pointing forward.
-const f = phi(p) * Math.sign(x || 1);
-if (y < 0.12 && y > -0.42 && ax > 0.55) {
-const u = f - 1.5, v = y + 0.12;
-const chevron = (o) => Math.abs(v) < 0.2 && Math.abs((u - o) + Math.abs(v) * 1.15) < 0.06;
-if (chevron(0.05) || chevron(0.3)) paint = 'accent';
+const trim = (d) => { if (d < -INK) paint = 'accent'; else if (d < INK) paint = 'ink'; };
+if (z > 0) {
+// The slot down the plate, set in a darker recess.
+const slot = box(x, y, 0, 0.12, 0.075, 0.43, 0.07);
+if (slot < 0.028) paint = 'dark';
+trim(slot);
+trim(Math.abs(x) + Math.abs(y - 0.86) - 0.065);
+trim(poly(x, y, HORN));
+trim(swoosh(x, y));
+// Trim along each flank, at the edge of the front view.
+if (z < 0.5) trim(Math.max(0.905 + 0.08 * Math.max(0, -y - 0.1) - x, y - 0.06, -0.42 - y));
+// A molded lip just inside the plate's lower edge, and a fine line across the waist band.
+if (PLATE(p) > 0) groove = Math.max(groove, Math.max(0, 1 - Math.abs(p[1] + 0.43 - 0.3 * x - 0.03) / 0.012));
+else if (y < 0.02 && y > -0.5) groove = Math.max(groove, Math.max(0, 1 - Math.abs(y + 0.24 + 0.1 * (1 - x)) / 0.01));
+// The top of each leg panel is a shadowed recess.
+const f = footLine(p);
+if (x > 0.42 && f > 0 && f < 0.065 - 0.03 * (x - 0.45) / 0.4 && z > 0.15) paint = 'dark';
 }
-// An orange trim line runs either side of the spine seam over the front of the crown.
-if (y > 0.5 && z > 0.15 && Math.abs(ax - 0.11) < 0.045) paint = 'accent';
-// Wings: a molded rib along each, and a dark edge band near the scallops.
-if (scallop(p) > 0) {
-groove = Math.max(groove, near(y - 0.55 + 0.2 * ax, 0.02));
-if (scallop(p) < 0.07 && scallop(p) > 0.0) paint = 'ink';
-}
-// A molded belt around the waist of the body, broken at the feet.
-if (Math.abs(y + 0.02) < 0.02 && !(z > 0.12 && y < -0.3)) groove = Math.max(groove, near(y + 0.02, 0.02));
 return {paint, groove};
 };
 
-// ---- Interior parts, authored where they sit when open (from the photos) ----
+// ---- Interior parts ----
+const ROUNDISH = K.circle(12);
 const SQUARISH = [[-0.72, 1], [0.72, 1], [1, 0.38], [0.92, -0.5], [0.46, -1], [-0.46, -1], [-0.92, -0.5], [-1, 0.38]];
-const ROUNDISH = K.circle(10);
+const radii = (n, r0, r1 = 0.006) => Array.from({length: n}, (_, i) => r0 + (r1 - r0) * i / (n - 1));
+const st = (rows) => rows.map(([x, y, z, w, h]) => ({c: [x, y, z], w, h}));
 const build = () => {
 const parts = [];
-// The head group is drawn at photo proportions: about as long as the ball's radius, overhanging the front.
-const HEAD_SCALE = 1.5, HEAD_AT = [0, 1.08, 0.16];
-const big = (m) => K.mapMesh ? K.mapMesh(m, (p) => [HEAD_AT[0] + (p[0] - HEAD_AT[0]) * HEAD_SCALE, HEAD_AT[1] + (p[1] - 0.8) * HEAD_SCALE - 0.0, HEAD_AT[2] + (p[2] - HEAD_AT[2]) * HEAD_SCALE], (n) => n) : m;
-const put = (id, joint, material, m, authoredOpen = true) => { if (joint === 'head' || joint === 'horns') m = big(m); parts.push({id, joint, material, authoredOpen: authoredOpen && !!joint, authored: m,
-mesh: authoredOpen && joint ? folded(m, JOINTS, joint) : m}); };
-// Shell panels: outer face (painted), inner skin and cut walls.
+// Parts are authored closed (where they sit inside the ball) unless marked open; open ones are folded in.
+const put = (id, joint, material, m, open = false) => parts.push({id, joint, material, authoredOpen: open && !!joint, authored: m, mesh: open ? folded(m, JOINTS, joint) : m});
 const shell = K.cutShell(FIELDS, {level: 4});
 for (const [id, s] of Object.entries(shell)) {
-put(id, PANEL_JOINT[id], 'shell', s.outer, false);
-put(id + ' inside', PANEL_JOINT[id], 'inside', merge(s.inner, s.walls), false);
+put(id, PANEL_JOINT[id], 'shell', s.outer);
+put(id + ' inside', PANEL_JOINT[id], 'inside', merge(s.inner, s.walls));
 }
-// A dark chassis fills the middle of the ball, so the opened ball shows mechanism rather than an empty shell.
-put('chassis', null, 'chassis', loft(curve([[0, -0.78, -0.16], [0, -0.66, -0.2], [0, -0.54, -0.24], [0, -0.46, -0.27]], 8).map((c, i, a) => ({c, w: 0.34 - 0.07 * Math.abs(i / (a.length - 1) - 0.4), h: 0.24})), ROUNDISH, {up: [0, 0, 1], crease: 70}), false);
-// Neck: a black column, square in section, rising up and forward, with a silver joint where it meets the body.
-const neckPath = curve([[0, 0.12, -0.27], [0, 0.52, -0.2], [0, 0.9, -0.03], [0, 1.08, 0.16]], 10);
-put('neck', 'neck', 'black', loft(neckPath.map((c, i) => ({c, w: 0.17 - 0.03 * i / 9, h: 0.15 - 0.02 * i / 9})), SQUARISH, {up: [0, 0, -1], crease: 50}));
-put('neck joint', 'neck', 'metal', tube([[-0.17, 0.08, -0.3], [0.17, 0.08, -0.3]], [0.075, 0.075], {sides: 14}));
-// Head: an angular wedge from the back of the skull to the snout, highest at the brow.
-const head = [[0, 0.96, -0.02, 0.15, 0.12], [0, 0.99, 0.09, 0.22, 0.19], [0, 0.98, 0.22, 0.21, 0.18], [0, 0.95, 0.36, 0.17, 0.14],
-[0, 0.92, 0.5, 0.13, 0.115], [0, 0.89, 0.63, 0.095, 0.09], [0, 0.86, 0.74, 0.045, 0.05]];
-put('head', 'head', 'black', loft(head.map(([x, y, z, w, h]) => ({c: [x, y, z], w, h})), SQUARISH, {crease: 34}));
-// Lower jaw, slightly open below the muzzle.
-const jaw = [[0, 0.79, 0.14, 0.15, 0.05], [0, 0.765, 0.32, 0.12, 0.045], [0, 0.76, 0.5, 0.085, 0.04], [0, 0.775, 0.64, 0.04, 0.03]];
-put('jaw', 'head', 'black', loft(jaw.map(([x, y, z, w, h]) => ({c: [x, y, z], w, h})), SQUARISH, {crease: 40}));
-// Eyes: pale blue lenses set into the sides of the head.
+// A dark chassis in the lower half, so the opened ball shows mechanism rather than an empty shell.
+put('chassis', null, 'chassis', loft(st([[0, -0.8, -0.1, 0.3, 0.2], [0, -0.62, -0.14, 0.42, 0.28], [0, -0.42, -0.18, 0.36, 0.26], [0, -0.3, -0.2, 0.22, 0.18]]), ROUNDISH, {up: [0, 0, 1], crease: 70}));
+// Head, behind the plate. Opened, closed +z is up and closed -y is forward, so it is lofted along -y.
+const UP = {up: [0, 0, 1]};
+put('skull', 'head', 'chassis', loft(st([[0, 0.36, 0.6, 0.11, 0.11], [0, 0.24, 0.65, 0.21, 0.19], [0, 0.07, 0.67, 0.25, 0.22],
+[0, -0.1, 0.65, 0.22, 0.19], [0, -0.22, 0.6, 0.15, 0.14]]), ROUNDISH, {...UP, crease: 60}));
+// A short hooked beak.
+put('beak', 'head', 'claw', loft(st([[0, -0.2, 0.64, 0.1, 0.09], [0, -0.31, 0.62, 0.07, 0.07], [0, -0.38, 0.56, 0.045, 0.05], [0, -0.41, 0.48, 0.02, 0.03]]), SQUARISH, {...UP, crease: 40}));
+put('jaw', 'head', 'chassis', loft(st([[0, 0.12, 0.47, 0.15, 0.05], [0, -0.05, 0.46, 0.13, 0.045], [0, -0.2, 0.49, 0.07, 0.035]]), SQUARISH, {...UP, crease: 40}));
 for (const s of [-1, 1]) {
-put('eye ' + s, 'head', 'eye', loft(curve([[s * 0.17, 1.0, 0.18], [s * 0.19, 1.0, 0.27], [s * 0.17, 0.985, 0.35]], 5).map((c, i) => ({c, w: 0.03 * Math.sin(Math.PI * (i + 0.5) / 5) + 0.006, h: 0.022 * Math.sin(Math.PI * (i + 0.5) / 5) + 0.004})), ROUNDISH, {up: [s, 0.4, 0]}));
+// Round eyes on the sides of the skull.
+put('eye ' + s, 'head', 'eye', loft(curve([[s * 0.2, 0.12, 0.74], [s * 0.235, 0.05, 0.74], [s * 0.2, -0.02, 0.74]], 6).map((c, i) => ({c, w: 0.05 * Math.sin(Math.PI * (i + 0.5) / 6) + 0.006, h: 0.05 * Math.sin(Math.PI * (i + 0.5) / 6) + 0.006})), ROUNDISH, {up: [0, 0, 1]}));
+// A pair of swept fins behind the eyes.
+put('fin ' + s, 'head', 'horn', tube(curve([[s * 0.17, 0.22, 0.72], [s * 0.24, 0.3, 0.75], [s * 0.3, 0.4, 0.74]], 8), radii(8, 0.045), {flat: 0.45, sides: 10, up: [0, 0, 1]}));
 }
-// Horns: two long ones sweeping back from the brow, and a short one on the muzzle.
-const hornRadii = (n, r0) => Array.from({length: n}, (_, i) => r0 * (1 - i / (n - 1)) + 0.004);
-for (const s of [-1, 1]) {
-const path = curve([[s * 0.12, 1.07, 0.08], [s * 0.18, 1.22, -0.02], [s * 0.23, 1.36, -0.18], [s * 0.23, 1.45, -0.38], [s * 0.2, 1.48, -0.52]], 16);
-put('horn ' + s, 'horns', 'horn', tube(path, hornRadii(16, 0.06), {flat: 0.7, sides: 10, up: [s, 0, 0]}));
-}
-put('horn mid', 'horns', 'horn', tube(curve([[0, 1.0, 0.42], [0, 1.1, 0.39], [0, 1.19, 0.31]], 8), hornRadii(8, 0.04), {flat: 0.8, sides: 10, up: [1, 0, 0]}));
-// Feet: a black foot under each leg panel with three pale claws pointing forward.
+// The arm: from the hinge in the middle of the ball to the back of the head.
+put('arm', 'head', 'black', loft(st([[0, 0.43, -0.03, 0.12, 0.1], [0, 0.42, 0.2, 0.12, 0.1], [0, 0.38, 0.45, 0.1, 0.09]]), SQUARISH, {up: [0, 1, 0], crease: 50}));
+put('arm joint', 'head', 'metal', tube([[-0.16, 0.43, -0.03], [0.16, 0.43, -0.03]], [0.08, 0.08], {sides: 14}));
+// Feet, authored where they stand when open: a block under each leg panel with three pale claws pointing forward.
 for (const [s, joint] of [[-1, 'footL'], [1, 'footR']]) {
-const x = s * 0.4;
-put('foot ' + s, joint, 'black', loft([[x, -0.9, 0.66, 0.14, 0.1], [x, -0.97, 0.86, 0.19, 0.1], [x, -1.0, 1.06, 0.21, 0.08]].map(([a, b, c, w, h]) => ({c: [a, b, c], w, h})), SQUARISH, {crease: 40}));
+const x = s * 0.6;
+put('foot ' + s, joint, 'black', loft(st([[x, -0.88, 0.62, 0.13, 0.09], [x, -0.95, 0.8, 0.17, 0.09], [x, -0.99, 0.98, 0.18, 0.07]]), SQUARISH, {crease: 40}), true);
 for (const t of [-1, 0, 1]) {
-const base = [x + t * 0.12, -1.0, 1.04];
-put('claw ' + s + t, joint, 'claw', tube(curve([base, [base[0] + t * 0.04, -1.01, 1.18], [base[0] + t * 0.07, -1.07, 1.3]], 7), hornRadii(7, 0.045), {flat: 0.75, sides: 8, up: [0, 1, 0]}));
+const base = [x + t * 0.1, -0.99, 0.96];
+put('claw ' + s + t, joint, 'claw', tube(curve([base, [base[0] + t * 0.03, -1.0, 1.08], [base[0] + t * 0.05, -1.05, 1.18]], 7), radii(7, 0.04), {flat: 0.75, sides: 8, up: [0, 1, 0]}), true);
 }
 }
 return parts;

@@ -113,7 +113,8 @@ const a = Math.min(rho, 1.08) * Math.PI / 2, s = rho > 1e-6 ? Math.sin(a) / rho 
 return [dx * s, dy * s, Math.cos(a) * (front ? 1 : -1)];
 };
 const rgba = (hex, alpha) => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, Math.round(alpha * 255)]; };
-const cols = {shell: rgba(look.shell, look.alpha), accent: rgba(look.accent, 1), ink: rgba(look.ink, 1)};
+const shellRgb = rgba(look.shell, look.alpha);
+const cols = {shell: shellRgb, dark: [...shellRgb.slice(0, 3).map((v) => Math.round(v * 0.68)), shellRgb[3]], accent: rgba(look.accent, 1), ink: rgba(look.ink, 1)};
 for (let y = 0; y < H; y++) {
 for (let x = 0; x < W; x++) {
 const p = def.paintAt(dirAt((x + 0.5) / W, (y + 0.5) / H)), c = cols[p.paint] || cols.shell, i = (y * W + x) * 4;
