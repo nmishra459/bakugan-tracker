@@ -36,7 +36,7 @@ gl_Position=uVP*vec4(w,1.);}`;
 // half the same way, so the rim of the drawing (its dark outline) becomes the seam around the ball.
 const FS = `precision highp float;
 uniform sampler2D uArt,uH,uL;uniform mat3 uM;uniform vec3 uCam,uIn,uGlow;
-uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen;
+uniform float uSpec,uShin,uMetal,uClear,uLab,uCoreA,uOpen,uThru;
 varying vec3 vO,vW,vR0,vR1,vR2;varying float vK;
 const float R=${R.toFixed(6)},E=.0045;
 const vec3 L1=vec3(-.5459,.6948,.4682),L2=vec3(.9045,-.1696,.3919);
@@ -84,6 +84,8 @@ base=mix(base,vec3(.075),slot);
 base=mix(base,uGlow*.55+.05,socket);
 float face=max(dot(n,v),0.);
 vec3 glow=uGlow*uOpen*((.12+.75*pow(face,3.))*(1.-.6*max(rail,band))+socket*(.55+.9*(1.-dq/.29)));
+// Where a piece hides the core, a softer share of its light shines through that piece.
+if(uThru>.5){gl_FragColor=vec4(uGlow*uOpen*(.05+.55*pow(face,4.)+socket*.45*(1.-dq/.29)),0.);return;}
 vec3 c=shade(base,n,v,.15)+glow;gl_FragColor=vec4(c*uCoreA,uCoreA);return;}
 vec2 uv=uvOf(o);
 if(uLab>.5&&abs(texture2D(uL,uv).r*255.-vK)>.5)discard;
@@ -134,7 +136,7 @@ prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.a
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 loc = {aP: gl.getAttribLocation(prog, 'aP')};
-['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
+['uVP', 'uM', 'uOpen', 'uFlap', 'uCore', 'uA', 'uB', 'uArt', 'uH', 'uL', 'uCam', 'uIn', 'uSpec', 'uShin', 'uMetal', 'uClear', 'uLab', 'uCoreA', 'uGlow', 'uZoom', 'uThru'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
 gl.uniform1i(loc.uArt, 0); gl.uniform1i(loc.uH, 1); gl.uniform1i(loc.uL, 2);
 gl.uniformMatrix4fv(loc.uVP, false, VP); gl.uniform3fv(loc.uCam, CAM); gl.uniform1f(loc.uFlap, FLAP);
 gl.enableVertexAttribArray(loc.aP);
@@ -323,7 +325,17 @@ gl.depthMask(false); gl.enable(gl.CULL_FACE);
 gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, nShell);
 gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, nShell);
 gl.depthMask(true); gl.disable(gl.CULL_FACE);
-} else { gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, nShell); }
+} else {
+gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, nShell);
+// The core's glow through whatever piece is in front of it: the core again, drawn only where something is
+// nearer, and added as light.
+if (openV > 0.01) {
+gl.depthMask(false); gl.depthFunc(gl.GREATER); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.blendFunc(gl.ONE, gl.ONE);
+gl.uniform1f(loc.uCore, 1); gl.uniform1f(loc.uLab, 0); gl.uniform1f(loc.uThru, 1);
+gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, nCore);
+gl.uniform1f(loc.uThru, 0); gl.uniform1f(loc.uCore, 0); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+}
 };
 const ease = (k) => (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 const back = (k) => { const c1 = .9, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
