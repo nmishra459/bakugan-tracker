@@ -529,7 +529,11 @@ mount(top, stage, r, px) {
 if (broken) return;
 const tabs = document.createElement('div'); tabs.className = 'bk-tc-view'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Ball view');
 const b2 = document.createElement('button'), b3 = document.createElement('button');
-b2.type = b3.type = 'button'; b2.textContent = '2D'; b3.textContent = '3D';
+b2.type = b3.type = 'button';
+b2.setAttribute('aria-label','2D view'); b2.title = '2D view';
+b3.setAttribute('aria-label','3D view'); b3.title = '3D view';
+b2.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/></svg>';
+b3.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.6" ry="8"/><path d="M4.5 9.5q7.5 4 15 0M4.5 14.5q7.5-4 15 0"/></svg>';
 tabs.append(b2, b3);
 top.append(tabs);
 const set = (on, save, first) => {

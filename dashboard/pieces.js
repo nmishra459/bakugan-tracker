@@ -19,6 +19,7 @@ const finish = (reason = 'cancelled') => {
   if (!flip) return;
   const f = flip; flip = null;
   clearTimeout(f.timer); cancelAnimationFrame(f.frame);
+  for (const a of f.animations || []) a.cancel();
   f.list.classList.remove('bk-flip', 'bk-flip-run');
   for (const d of f.moved) { d.style.transform = ''; d.style.opacity = ''; }
   f.ghosts.remove();
@@ -29,8 +30,12 @@ const finish = (reason = 'cancelled') => {
 };
 // Every laid-out ball, read in one pass after a single layout.
 const snapshot = (list) => {
-  const out = new Map();
-  for (const dot of list.querySelectorAll('.bk-chip .dot')) { const r = dot.getBoundingClientRect(); if (r.width) out.set(dot, r); }
+  const out = new Map(), isCompact = tier.classList.contains('compact');
+  // Skip folded rows' hidden chips before asking the layout engine for geometry.
+  for (const row of list.querySelectorAll('.bk-tlrow')) {
+    const folded = !isCompact && !row.classList.contains('expanded');
+    for (const dot of row.querySelectorAll('.bk-chip .dot')) { if (folded && dot.parentElement.classList.contains('bk-tier-extra')) continue; const r = dot.getBoundingClientRect(); if (r.width) out.set(dot, r); }
+  }
   return out;
 };
 // Where a tier's hidden balls go: its "more" button, or failing that its last ball still laid out.
@@ -75,29 +80,28 @@ const setCompact = (next, animate = false) => {
   }
   // Start: every travelling ball drawn back where it was, before any transition is allowed. Only the balls'
   // own inline transforms change here, so the forced style pass stays small.
-  const moved = [];
+  const moved = [], tracks = [];
   for (const [dot, to] of after) {
     const from = before.get(dot);
     if (from) {
       if (!onScreen(from) && !onScreen(to)) continue;
-      dot.style.transform = `translate(${(from.left - to.left).toFixed(1)}px,${(from.top - to.top).toFixed(1)}px) scale(${(from.width / to.width).toFixed(3)})`;
+      tracks.push([dot, `translate(${(from.left - to.left).toFixed(1)}px,${(from.top - to.top).toFixed(1)}px) scale(${(from.width / to.width).toFixed(3)})`, 1]);
     } else {
       // Back from behind "more": start at the button, small and faint, and travel out to its place.
       const home = homeBefore.get(dot.closest('.bk-tlrow'));
       if (!onScreen(to) && !(home && onScreen(home))) continue;
       const [hx, hy] = home ? centre(home) : centre(to);
-      dot.style.transform = `translate(${(hx - to.left - to.width * .175).toFixed(1)}px,${(hy - to.top - to.height * .175).toFixed(1)}px) scale(.35)`;
-      dot.style.opacity = '0';
+      tracks.push([dot, `translate(${(hx - to.left - to.width * .175).toFixed(1)}px,${(hy - to.top - to.height * .175).toFixed(1)}px) scale(.35)`, 0]);
     }
     moved.push(dot);
   }
   if (exits) document.body.append(ghosts);
-  void list.offsetWidth;
-  // Go: one class turns the transition on and every ball, real or stand-in, heads for its new spot together.
+  // Explicit compositor keyframes avoid a third forced layout to commit initial transforms.
   list.classList.add('bk-flip', 'bk-flip-run');
-  for (const dot of moved) { dot.style.transform = ''; dot.style.opacity = ''; }
-  if (exits) ghosts.classList.add('go');
-  const st = {list, moved, ghosts, exits, gaps: [], frame: 0, setup: performance.now() - started, timer: 0};
+  const timing = {duration:DURATION,easing:'cubic-bezier(.22,.61,.36,1)'};
+  const animations = tracks.map(([dot,transform,opacity]) => dot.animate([{transform,opacity},{transform:'none',opacity:1}],timing));
+  for (const g of ghosts.children) animations.push(g.animate([{transform:'none',opacity:1},{transform:'translate('+g.style.getPropertyValue('--tx')+','+g.style.getPropertyValue('--ty')+') scale(.35)',opacity:0}],{...timing,fill:'forwards'}));
+  const st = {list, moved, ghosts, exits, animations, gaps: [], frame: 0, setup: performance.now() - started, timer: 0};
   flip = st;
   // Main-thread frame gaps are recorded only to report how free the page stays while the balls move.
   let last = null;
