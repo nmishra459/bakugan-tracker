@@ -127,11 +127,12 @@ float depth=clamp((length(vO)-(1.-${THICK}))/${THICK},0.,1.);
 vec3 n=normalize(uM*(Rm*o));
 // Coloured from the shell around the cut (a blurred read of the art), not the ink line it runs along, which made
 // the edge flicker between ink and shell along its length.
-vec3 edgeC=texture2D(uArt,uv,4.).rgb;
+vec4 edgeA=texture2D(uArt,uv,4.);vec3 edgeC=edgeA.rgb;
 vec3 base=mix(max(uIn*.7,vec3(.07)),edgeC,.45+.35*depth);
 vec3 c=shade(base,n,v,.65)+.09*depth;
-float al=uClear>.5?max(.35,a.a):1.;
-if(uClear>.5&&a.a<.995){gl_FragColor=plastic(a.rgb,c,al,n,v,1.65);return;}
+// See-through edges too: their colour and clearness come from the same blurred read, not the ink at the cut.
+float al=uClear>.5?max(.35,edgeA.a):1.;
+if(uClear>.5&&edgeA.a<.995){gl_FragColor=plastic(edgeC,c,al,n,v,1.65);return;}
 gl_FragColor=vec4(c*al,al);return;
 }
 float lip=edge(uv,vK)*smoothstep(.04,.45,uOpen);
@@ -142,9 +143,10 @@ col=shade(base,nn,v,0.);
 col+=lip*max(dot(nn,L1),0.)*.11;
 al=a.a;
 }else{
-// Molded inner faces: reinforcing ribs and a contrasting rim on each shell segment.
+// Inner faces: the inside colour with a contrasting rim on each shell segment.
 vec3 n=-normalize(uM*(Rm*o));
-float ribs=max(stripe(uv.x,19.,.035),stripe(uv.y,19.,.035)*.6);
+// Plain inner faces: ribs drawn here read as a grid of bands, and as comb teeth on narrow pieces.
+float ribs=0.;
 vec3 base=mix(uClear>.5?a.rgb:max(uIn*.75,vec3(.07)),max(uIn,vec3(.19)),ribs*.52);
 base=mix(base,a.rgb*.72,lip*.8);
 col=shade(base,n,v,1.);al=uClear>.5?a.a:1.;

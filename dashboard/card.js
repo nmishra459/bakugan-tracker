@@ -73,11 +73,33 @@ const anchor = anchors.get(src.g) || {x: src.hx, y: src.hy};
 const rot = cross.has(src.g) ? 0 : -(18 + 17 * Math.abs(uy));
 return {tx: flip * ux * push * .65, ty: uy * push * .65, r: flip * rot, dl: 0.09, hx: flip === 1 ? anchor.x : N - 1 - anchor.x, hy: anchor.y};
 };
+// Each piece is cut from the art at twice the map's size along a smooth line: its patch of the map is softened a
+// little and cut where it crosses halfway, so edges run smoothly instead of stepping pixel by pixel, and lone seam
+// pixels fall away. Near the rim each point belongs to the piece just inside it, so pieces keep the ball's outline.
+const S2 = N * 2, A2 = cv(S2), a2 = A2.getContext('2d'); if (urls) a2.drawImage(ai, 0, 0, S2, S2);
+const ad2 = urls ? a2.getImageData(0, 0, S2, S2) : null, Cm = (N - 1) / 2, rimR = R * .93;
+const blur = (f) => { const t = new Float32Array(N * N);
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s2 = 0, n2 = 0; for (let d = -1; d <= 1; d++) { const xx = x + d; if (xx >= 0 && xx < N) { s2 += f[y * N + xx]; n2++; } } t[y * N + x] = s2 / n2; }
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s2 = 0, n2 = 0; for (let d = -1; d <= 1; d++) { const yy = y + d; if (yy >= 0 && yy < N) { s2 += t[yy * N + x]; n2++; } } f[y * N + x] = s2 / n2; } };
+const cut = (G) => {
+const f = new Float32Array(N * N); G.px.forEach((i) => { f[i] = 1; }); blur(f); blur(f);
+let x0 = N, x1 = 0, y0 = N, y1 = 0; G.px.forEach((i) => { const x = i % N, y = (i / N) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
+const sample = (u, v) => { const dx = u - Cm, dy = v - Cm, rr = Math.hypot(dx, dy); if (rr > rimR) { u = Cm + dx / rr * rimR; v = Cm + dy / rr * rimR; }
+const xa = Math.max(0, Math.min(N - 2, Math.floor(u))), ya = Math.max(0, Math.min(N - 2, Math.floor(v))), fx = Math.min(1, Math.max(0, u - xa)), fy = Math.min(1, Math.max(0, v - ya));
+return (f[ya * N + xa] * (1 - fx) + f[ya * N + xa + 1] * fx) * (1 - fy) + (f[(ya + 1) * N + xa] * (1 - fx) + f[(ya + 1) * N + xa + 1] * fx) * fy; };
+const c = cv(S2), g = c.getContext('2d'), out = g.createImageData(S2, S2), pad = 4;
+const near = (x, y) => { const dx = x - Cm, dy = y - Cm, rr = Math.hypot(dx, dy); return rr > rimR ? [Cm + dx / rr * rimR, Cm + dy / rr * rimR] : [x, y]; };
+for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) {
+const u = (x + .5) / 2 - .5, v = (y + .5) / 2 - .5, [nu, nv] = near(u, v);
+if (nu < x0 - pad || nu > x1 + pad || nv < y0 - pad || nv > y1 + pad) continue;
+const val = sample(u, v); if (val <= .3) continue;
+const a = val >= .7 ? 1 : (val - .3) / .4, k = (y * S2 + x) * 4;
+out.data[k] = ad2.data[k]; out.data[k + 1] = ad2.data[k + 1]; out.data[k + 2] = ad2.data[k + 2]; out.data[k + 3] = ad2.data[k + 3] * a * a * (3 - 2 * a);
+}
+g.putImageData(out, 0, 0); return c.toDataURL();
+};
 const pieces = list.map((G) => {
-let url = null;
-if (urls) { const c = cv(N), g = c.getContext('2d'), out = g.createImageData(N, N);
-G.px.forEach((i) => { const k = i * 4; out.data[k] = ad.data[k]; out.data[k + 1] = ad.data[k + 1]; out.data[k + 2] = ad.data[k + 2]; out.data[k + 3] = ad.data[k + 3]; });
-g.putImageData(out, 0, 0); url = c.toDataURL(); }
+const url = urls ? cut(G) : null;
 const m = motion(G);
 return {url, g: G.g, cx: (G.cx + .5) * s - 1, cy: (G.cy + .5) * s - 1, stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((m.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
 });
