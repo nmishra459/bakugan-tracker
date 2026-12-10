@@ -186,13 +186,13 @@ const body = (pl, glass) => {
 const sh = /^#/.test(pl.b) ? d3.hsl(pl.b) : null, ink = pl.ink || (sh && sh.l < .16 ? '#8c82a8' : INK), sw = pl.heavy ? 3 : 2.2;
 const fo = glass ? ' fill-opacity=".82"' : '';
 const paint = (list) => list.map(([t, d]) => t === 'l'
-? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"/>`
+? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="butt"/>`
 : `<path d="${d}" fill="${t === 'a' ? pl.a : t === 'm' ? `url(#${ids.rb}S)` : pl.p || pl.b}"${fo} stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>` + bevel(d)).join('');
-// Raised plates: a light edge inside each plate's top-left, like the grooves catching the light in 3D (the
-// painted shading already darkens the bottom-right). Only in the cached ball image, where each plate gets its own clip.
-const bevel = (d) => { if (!ids.bevel) return '';
+// Raised plates: a light edge along the inside of each plate's top, like the grooves catching the light in 3D.
+// Lit from straight above, so every plate stays left-right symmetric. Only in the cached ball image, where each plate gets its own clip.
+const bevel = (d) => { if (ids.raw || !ids.bevel) return '';
 const id = ids.bevel + (ids.n = (ids.n || 0) + 1); ids.defs = (ids.defs || '') + `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
-return `<g clip-path="url(#${id})" fill="none" stroke-width="1.5" stroke-linejoin="round"><path d="${d}" stroke="#fff" stroke-opacity=".34" transform="translate(1 1)"/></g>`; };
+return `<g clip-path="url(#${id})" fill="none" stroke-width="1.5" stroke-linejoin="round"><path d="${d}" stroke="#fff" stroke-opacity=".34" transform="translate(0 1.2)"/></g>`; };
 // See-through pieces show the far side's panel lines faintly through the shell.
 const back = glass ? `<g opacity=".2" transform="translate(50 50) scale(.86) translate(-50 -50)" fill="none" stroke="${ink}" stroke-width="1.6">${[...v.c, ...v.s].map(([, d]) => `<path d="${d}"/>`).join('')}<g transform="matrix(-1 0 0 1 100 0)">${v.s.map(([, d]) => `<path d="${d}"/>`).join('')}</g></g>` : '';
 const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
@@ -228,7 +228,7 @@ const pl = palette(splitOf(r) ? {...r, group: splitOf(r)[0]} : r, p + 'rb'), gla
 const sh = /^#/.test(pl.b) ? d3.hsl(pl.b) : null, ink = pl.ink || (sh && sh.l < .16 ? '#8c82a8' : INK), sw = pl.heavy ? 3 : 2.2;
 const fo = glass ? ' fill-opacity=".82"' : '';
 const paint = (list) => list.map(([t, d]) => t === 'l'
-? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"/>`
+? `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="butt"/>`
 : `<path d="${d}" fill="${t === 'a' ? pl.a : t === 'm' ? `url(#${p}rbS)` : pl.p || pl.b}"${fo} stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>`).join('');
 const clip = (inner) => `<g clip-path="url(#${p}clip)">${inner}</g>`;
 const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
