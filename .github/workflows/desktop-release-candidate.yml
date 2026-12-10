@@ -24,6 +24,15 @@ jobs:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
       - run: npm install --no-audit --no-fund
+      - name: Parse signing scripts before building
+        shell: powershell
+        run: |
+          foreach ($file in Get-ChildItem tools/*.ps1) {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { $errors | Write-Host; throw "Invalid PowerShell: $($file.Name)" }
+          }
       - name: Build and verify candidate
         shell: powershell
         env:

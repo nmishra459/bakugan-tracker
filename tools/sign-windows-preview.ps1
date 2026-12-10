@@ -134,28 +134,16 @@ try {
         Copy-Item -LiteralPath $signature.FullName -Destination (Join-Path $out "Bakugan-Tracker-$Edition-x64-setup.exe.sig")
     }
     $builtCommit = (& git rev-parse HEAD).Trim()
-    if ($LASTEXITCODE -ne 0 -or $builtCommit -notmatch '^[0-9a-f]{40},"Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
-    Get-Content (Join-Path $out 'SIGNATURES.txt')
-} finally {
-    Remove-Item $config,$pfx -ErrorAction SilentlyContinue
-    Remove-Item Env:\TAURI_SIGNING_PRIVATE_KEY,Env:\TAURI_SIGNING_PRIVATE_KEY_PASSWORD,Env:\BK_UPDATER_ENABLED -ErrorAction SilentlyContinue
-    if ($cert) {
-    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    foreach ($store in @('Root','TrustedPublisher')) {
-        Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    }
-    }
-}
-) { throw 'Cannot identify built commit.' }
+    if ($LASTEXITCODE -ne 0 -or $builtCommit -notmatch '^[0-9a-f]{40}$') { throw 'Cannot identify built commit.' }
     @("Commit: $builtCommit","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
     Get-Content (Join-Path $out 'SIGNATURES.txt')
 } finally {
     Remove-Item $config,$pfx -ErrorAction SilentlyContinue
     Remove-Item Env:\TAURI_SIGNING_PRIVATE_KEY,Env:\TAURI_SIGNING_PRIVATE_KEY_PASSWORD,Env:\BK_UPDATER_ENABLED -ErrorAction SilentlyContinue
     if ($cert) {
-    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    foreach ($store in @('Root','TrustedPublisher')) {
-        Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    }
+        Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+        foreach ($store in @('Root','TrustedPublisher')) {
+            Remove-Item "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+        }
     }
 }
