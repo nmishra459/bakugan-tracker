@@ -102,6 +102,14 @@ In the connected live dashboard only, **Got it** marks the Wishlist row and adds
 - Works on phones: compact top bar, responsive inventory and scrollable piece cards that fit the viewport
 - On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). Every ball on screen glides to its new place; balls the full view folds away fly into their tier's "Show all" button, and come back out of it. Filtering in either mode animates retained pieces into their new positions, fades and shrinks exiting pieces, and brings returning pieces back in. The normal view moves entire labeled chips; compact mode moves the balls. Reduced motion switches instantly. The choice is remembered and set aside on phones.
 
+### Brawl
+
+Pick two Bakugan (or shuffle) and press **Brawl!** Both roll across a tabletop toward one shared Gate Card. A Bakugan opens when its magnetic base touches the card, and stops where it lands. Balls can collide while rolling, while opening, or with one already open, and a hard enough hit knocks a held Bakugan off the card. When everything settles, a Bakugan that is open and still held to the card has stood: one standing wins, both is a draw, neither is no contest. These are the simulator's own rules, not an official ruleset. Collection value, rarity and price play no part.
+
+The settings button opens launch speed, aim and starting orientation for each side, a choice of one shared card or a card each, slow motion, camera controls, collision shapes, diagnostics and a replay timeline. Masses and inertia are estimated from each mold's shape, not measured. Brawl's files load the first time the section opens.
+
+Bakugan of the day is built but hidden for now (`hidden` on `#spotlight` in `index.html`).
+
 Brawl mode and Bakugan of the day are present but hidden in the production dashboard. The experimental mechanical 3D card renderer, 3D battle simulator, offline PWA and editable local storage branches are not part of the current main release.
 
 ## Ball art
@@ -141,6 +149,12 @@ dashboard/
   core.js           loaders, calcs, Breakdown, Showcase and Inventory
   facts.js          per-piece rank, tier and copies for the cards
   card.js           the trading card (and Brawl state)
+  brawl.js          registers the Brawl section and loads the files below the first time it opens
+  brawl-contact.js  Brawl shapes and contacts: rolling, panel hinge paths, collisions, spring-loaded panels
+  brawl-sim.js      Brawl simulation: arena layouts, launches, magnetic attachment, outcomes, replay recording
+  brawl-arena.js    Brawl rendering: mold collision shapes, the tabletop and Gate Card, camera framing (WebGL)
+  brawl-ui.js       Brawl controls: fighters, battle flow, settings, replay
+  brawl.css         Brawl styles
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
   champs.js         Showcase: switching between per-attribute and the overall shelf

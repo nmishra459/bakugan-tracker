@@ -53,6 +53,7 @@ This is the maintained engineering contract. README.md describes current feature
 ## Current development and deferred work
 
 - `card-3d-mechanical`: consolidated rendering integration, synchronized with main at the time of this guide. Verify CI, compact-to-full latency, actual desktop/mobile rendering and preview before approval. Do not assume current CI is green just because a prior commit passed.
+- `brawl-3d-physics`: Brawl simulator built on `card-3d-mechanical`. Outcomes come only from physics (launch, geometry, magnetic attachment), never from value, rarity or price; no health, damage or abilities. Magnets act on contact with a card only (no attraction at a distance). `brawl-contact.js` and `brawl-sim.js` stay pure and Node-tested; `brawl.js` is the only Brawl file the page loads up front. The runtime's `bkLoadAssets` installs on-demand files once.
 - `offline-pwa`: parked installable web app; revisit only on request.
 - `collection-storage`: rejected public-site editing, local database, undo/redo and untested Supabase sync. Do not merge or cherry-pick without explicit reconsideration.
 - Do not revive wishlist priorities, target prices, budgets, wishlist-specific search/filter/sort or possibly-owned hints; universal search remains supported. Do not add a Diecast column, mold completion matrix, valuation history, custom designer, virtual display cabinet, accounts, cloud sync or public-site editing.
