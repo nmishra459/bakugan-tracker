@@ -137,6 +137,9 @@ dashboard/
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   ball-art.js       procedural SVG artwork, palettes, cached images and opening geometry
   ball-3d.js        the piece card's 3D view: the ball art wrapped onto a lit, turning sphere (WebGL)
+  mold-kit.js       molds modelled part by part: shell panels cut from the sphere, lofted parts, hinges
+  mold-render.js    draws modelled molds in the 3D view with its lighting and finishes
+  mold-neo-dragonoid.js  Neo Dragonoid's parts, hinges and paint
   filters.js        shared inventory and Showcase filter state and controls
   core.js           loaders, calcs, Breakdown, Showcase and Inventory
   facts.js          per-piece rank, tier and copies for the cards
