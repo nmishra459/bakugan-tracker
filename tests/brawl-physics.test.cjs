@@ -31,3 +31,5 @@ test('a weak contact cannot translate an anchored Bakugan',()=>{const [a,b]=p.cr
 test('anchor height remains fixed through opening and weak impacts',()=>{const sim=p.create();p.launch(sim);for(let i=0;i<1200;i++){p.step(sim);for(const b of sim.bodies)if(b.anchored){assert.equal(b.y,b.anchorY);assert.equal(b.tipX,0);assert.equal(b.tipZ,0);}}assert.ok(sim.bodies.every(b=>b.anchored));});
 test('strong direct impact can release an anchor',()=>{const [a,b]=p.create().bodies;a.x=-.5;b.x=.5;p.latch(a);b.vx=-9;assert.ok(p.collide(a,b));assert.equal(a.anchored,false);assert.equal(a.detached,true);});
 test('shared orientation keeps the base vertical when latched',()=>{const [a]=p.create().bodies;p.latch(a);const base=p.transform(p.orientation(a),[0,-.68,0]);assert.ok(Math.abs(base[0])+Math.abs(base[2])<1e-9);assert.ok(Math.abs(base[1]+.68)<1e-9);});
+
+test('unequal mold masses conserve total linear momentum at impact',()=>{const [a,b]=p.create([{mass:1.32},{mass:.9}]).bodies;a.x=-.5;b.x=.5;a.vx=4;b.vx=-2;const before=a.mass*a.vx+b.mass*b.vx;assert.ok(p.collide(a,b));assert.ok(Math.abs(a.mass*a.vx+b.mass*b.vx-before)<1e-9);});
