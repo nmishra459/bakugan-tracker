@@ -43,7 +43,7 @@ test('piece card 3D view', {skip: !chromium && !process.env.CI && 'Playwright is
 
   await open(0);
   await page.waitForSelector('.bk-cv.open .bk-tc-view');
-  assert.deepEqual(await page.$eval('.bk-cv.open .bk-tc-view button', bs=>bs.map(b=>[b.getAttribute('aria-label'),!!b.querySelector('svg'),b.textContent.trim()])),[['2D view',true,''],['3D view',true,'']]);
+  assert.deepEqual(await page.$$eval('.bk-cv.open .bk-tc-view button', bs=>bs.map(b=>[b.getAttribute('aria-label'),!!b.querySelector('svg'),b.textContent.trim()])),[['2D view',true,''],['3D view',true,'']]);
   const pressed = () => page.$$eval('.bk-cv.open .bk-tc-view button', (bs) => bs.map((b) => b.getAttribute('aria-pressed')));
   assert.deepEqual(await pressed(), ['true', 'false']);
   await page.click('.bk-cv.open .bk-tc-view button:nth-child(2)');

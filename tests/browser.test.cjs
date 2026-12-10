@@ -199,6 +199,14 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
       await page.waitForTimeout(600);
       assert.deepEqual(await visibleIds(),full);
+      assert.equal(await page.locator('#tier-list .bk-flip-track').count(),0);
+      if(motion==='no-preference'){
+        const stats=await page.evaluate(()=>window.bkTierMotionStats);
+        assert.equal(stats.direction,'full');
+        assert.equal(stats.reason,'completed');
+        assert.ok(stats.tracks>0);
+        console.log('Full tier motion:',JSON.stringify(stats));
+      }
       const animations=await page.evaluate(()=>window.__tierAnimations);
       assert.equal(animations.length,0,'Do not allocate independent Web Animations per ball');
       await toggle.click();

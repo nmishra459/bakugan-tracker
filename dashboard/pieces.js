@@ -19,12 +19,11 @@ const finish = (reason = 'cancelled') => {
   if (!flip) return;
   const f = flip; flip = null;
   clearTimeout(f.timer); cancelAnimationFrame(f.frame);
-  for (const a of f.animations || []) a.cancel();
   f.list.classList.remove('bk-flip', 'bk-flip-run');
-  for (const d of f.moved) { d.style.transform = ''; d.style.opacity = ''; }
+  for (const d of f.moved) { d.parentElement.classList.remove('bk-flip-track'); d.style.removeProperty('--flip-from'); d.style.removeProperty('--flip-alpha'); }
   f.ghosts.remove();
   const gaps = f.gaps.slice().sort((a, b) => a - b);
-  window.bkTierMotionStats = {mode: 'compositor', duration: DURATION, setupMs: +f.setup.toFixed(1), tracks: f.moved.length, exits: f.exits,
+  window.bkTierMotionStats = {mode: 'compositor', duration: DURATION, setupMs: +f.setup.toFixed(1), tracks: f.moved.length, exits: f.exits, direction: f.direction, beforeMs: +f.beforeMs.toFixed(1), afterMs: +f.afterMs.toFixed(1),
     frames: gaps.length, p95FrameMs: gaps.length ? +gaps[Math.ceil(gaps.length * .95) - 1].toFixed(1) : null, maxFrameMs: gaps.length ? +gaps.at(-1).toFixed(1) : null,
     framesOver25ms: gaps.filter((x) => x > 25).length, reason};
 };
@@ -55,6 +54,7 @@ const setCompact = (next, animate = false) => {
   if (!tier || !toggle) return;
   finish();stopFilter();
   const started = performance.now(), list = tier.querySelector('.bk-tl');
+  const direction = next ? 'compact' : 'full';
   const active = next && !phone.matches;
   const motion = animate && list && !phone.matches && !reduced.matches;
   const before = motion ? snapshot(list) : null, homeBefore = motion ? homes(list, before) : null;
@@ -65,7 +65,9 @@ const setCompact = (next, animate = false) => {
   if (!list) return;
   list.classList.remove('bk-pop');
   if (!motion || !before.size) return;
+  const measuredBefore = performance.now();
   const after = snapshot(list), homeAfter = homes(list, after);
+  const measuredAfter = performance.now();
   // Balls that leave the layout (chips the full view folds behind "more") fly into that button, shrinking and
   // fading as they go. Stand-ins make the trip, since the real chips are already out of the layout.
   const ghosts = document.createElement('div'); ghosts.className = 'bk-flip-ghosts'; ghosts.setAttribute('aria-hidden', 'true');
@@ -96,12 +98,15 @@ const setCompact = (next, animate = false) => {
     moved.push(dot);
   }
   if (exits) document.body.append(ghosts);
-  // Explicit compositor keyframes avoid a third forced layout to commit initial transforms.
+  // CSS keyframes start from per-dot variables; no third layout or independent JS Animation objects.
+  // Scope label and chip paint effects to the same travelling balls, not every chip in the full list.
+  for (const [dot, transform, opacity] of tracks) {
+    dot.style.setProperty('--flip-from', transform); dot.style.setProperty('--flip-alpha', opacity);
+    dot.parentElement.classList.add('bk-flip-track');
+  }
   list.classList.add('bk-flip', 'bk-flip-run');
-  const timing = {duration:DURATION,easing:'cubic-bezier(.22,.61,.36,1)'};
-  const animations = tracks.map(([dot,transform,opacity]) => dot.animate([{transform,opacity},{transform:'none',opacity:1}],timing));
-  for (const g of ghosts.children) animations.push(g.animate([{transform:'none',opacity:1},{transform:'translate('+g.style.getPropertyValue('--tx')+','+g.style.getPropertyValue('--ty')+') scale(.35)',opacity:0}],{...timing,fill:'forwards'}));
-  const st = {list, moved, ghosts, exits, animations, gaps: [], frame: 0, setup: performance.now() - started, timer: 0};
+  if (exits) ghosts.classList.add('go');
+  const st = {list, moved, ghosts, exits, direction, beforeMs: measuredBefore-started, afterMs: measuredAfter-measuredBefore, gaps: [], frame: 0, setup: performance.now() - started, timer: 0};
   flip = st;
   // Main-thread frame gaps are recorded only to report how free the page stays while the balls move.
   let last = null;
