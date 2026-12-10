@@ -10,7 +10,7 @@ const ROOM = 1.6; // the canvas is this much bigger than the ball, so opened pie
 // PUSH: how much of the 2D slide a piece keeps on top of its hinge swing. QFLAP: quarters swing less than side
 // pieces (FLAP is about 49°), so they open outward rather than folding over the middle.
 const PUSH = 0.6, QFLAP = 0.65;
-const THICK = .055, WALL = 102; // radial shell depth; contour sampling resolution
+const THICK = .055, WALL = 102; // radial shell depth; the outlines are traced on a grid twice this fine
 const D = 7, ELEV = 0.17, FLAP = 0.85, R = 47 / 102, MAXP = 40;
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
 
@@ -125,7 +125,10 @@ if(uCore>3.5){
 // Solid cut edge: its radial span is real geometry, with a restrained highlight.
 float depth=clamp((length(vO)-(1.-${THICK}))/${THICK},0.,1.);
 vec3 n=normalize(uM*(Rm*o));
-vec3 base=mix(max(uIn*.7,vec3(.07)),a.rgb,.45+.35*depth);
+// Coloured from the shell around the cut (a blurred read of the art), not the ink line it runs along, which made
+// the edge flicker between ink and shell along its length.
+vec3 edgeC=texture2D(uArt,uv,4.).rgb;
+vec3 base=mix(max(uIn*.7,vec3(.07)),edgeC,.45+.35*depth);
 vec3 c=shade(base,n,v,.65)+.09*depth;
 float al=uClear>.5?max(.35,a.a):1.;
 if(uClear>.5&&a.a<.995){gl_FragColor=plastic(a.rgb,c,al,n,v,1.65);return;}
@@ -297,27 +300,38 @@ return set;
 });
 };
 
-// A second, inset skin and radial walls along sampled label boundaries give the cut panels depth.
-// Trace grid edges once, emitting a wall for each neighbouring panel, on each hemisphere.
+// A second, inset skin and radial walls along each piece's outline give the cut panels depth.
+// Each piece's outline is traced as a smooth line (its mask softened a little, then followed where it crosses
+// halfway), so the walls run along the cut instead of stepping along a grid, which looked like fuzz at an angle.
 const wallsOf = (lab) => {
-const out = [], N = WALL, at = (x,y) => lab[Math.min(LAB-1,Math.floor((y+.5)*LAB/N))*LAB+Math.min(LAB-1,Math.floor((x+.5)*LAB/N))];
-const point = (x,y) => onBall(x*102/N-1,y*102/N-1);
-const emit = (p,q,k,sg) => {
-const id=k*2+(sg<0?1:0);
-const v=(a,r)=>out.push(a[0]*r,a[1]*r,a[2]*r*sg,id);
-v(p,1);v(q,1);v(q,1-THICK);v(p,1);v(q,1-THICK);v(p,1-THICK);
+const out = [], M = WALL * 2, at = (i, j) => lab[Math.min(LAB - 1, Math.floor((j + .5) * LAB / M)) * LAB + Math.min(LAB - 1, Math.floor((i + .5) * LAB / M))];
+const art = (gx, gy) => [(gx + .5) * 102 / M - 1, (gy + .5) * 102 / M - 1];
+const emit = (p, q, k, sg) => {
+const id = k * 2 + (sg < 0 ? 1 : 0);
+const v = (a, r) => out.push(a[0] * r, a[1] * r, a[2] * r * sg, id);
+v(p, 1); v(q, 1); v(q, 1 - THICK); v(p, 1); v(q, 1 - THICK); v(p, 1 - THICK);
 };
-const edge = (x,y,X,Y,k,l) => {
-if(k===l)return;
-const midX=(x+X)*51/N-1,midY=(y+Y)*51/N-1;
-if(Math.hypot(midX-50,midY-50)>46.8)return;
-const p=point(x,y),q=point(X,Y);
-for(const sg of [1,-1]){emit(p,q,k,sg);emit(q,p,l,sg);}
-};
-for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-const k=at(x,y);
-if(x+1<N)edge(x+1,y,x+1,y+1,k,at(x+1,y));
-if(y+1<N)edge(x,y+1,x+1,y+1,k,at(x,y+1));
+const ids = new Int16Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) ids[j * M + i] = at(i, j);
+const blur = (f) => { const t = new Float32Array(M * M);
+for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { let s = 0, n = 0; for (let d = -1; d <= 1; d++) { const x = i + d; if (x >= 0 && x < M) { s += f[j * M + x]; n++; } } t[j * M + i] = s / n; }
+for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { let s = 0, n = 0; for (let d = -1; d <= 1; d++) { const y = j + d; if (y >= 0 && y < M) { s += t[y * M + i]; n++; } } f[j * M + i] = s / n; } };
+for (const k of new Set(ids)) {
+const f = new Float32Array(M * M); for (let i = 0; i < M * M; i++) f[i] = ids[i] === k ? 1 : 0;
+blur(f); blur(f);
+for (let j = 0; j < M - 1; j++) for (let i = 0; i < M - 1; i++) {
+const a = f[j * M + i], b = f[j * M + i + 1], c = f[(j + 1) * M + i + 1], d = f[(j + 1) * M + i];
+const code = (a > .5 ? 8 : 0) | (b > .5 ? 4 : 0) | (c > .5 ? 2 : 0) | (d > .5 ? 1 : 0);
+if (code === 0 || code === 15) continue;
+const lerp = (u, w) => (.5 - u) / (w - u);
+const T = [i + lerp(a, b), j], Rr = [i + 1, j + lerp(b, c)], B = [i + lerp(d, c), j + 1], L = [i, j + lerp(a, d)];
+const segs = {1: [[L, B]], 2: [[B, Rr]], 3: [[L, Rr]], 4: [[T, Rr]], 5: [[L, T], [B, Rr]], 6: [[T, B]], 7: [[L, T]], 8: [[L, T]], 9: [[T, B]], 10: [[T, Rr], [L, B]], 11: [[T, Rr]], 12: [[L, Rr]], 13: [[B, Rr]], 14: [[L, B]]}[code];
+for (const [P, Q] of segs) {
+const pa = art(P[0], P[1]), qa = art(Q[0], Q[1]);
+if (Math.hypot((pa[0] + qa[0]) / 2 - 50, (pa[1] + qa[1]) / 2 - 50) > 46.8) continue;
+const p = onBall(pa[0], pa[1]), q = onBall(qa[0], qa[1]);
+emit(p, q, k, 1); emit(p, q, k, -1);
+}
+}
 }
 return new Float32Array(out);
 };
