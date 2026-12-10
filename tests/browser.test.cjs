@@ -438,7 +438,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.mouse.move(2,2);
       await page.click('#display-case .bk-ksw button[data-k=support]');
       await page.click('#display-case .bk-smodes button[data-sm=all]');
-      await page.waitForFunction(()=>document.querySelectorAll('#display-case .bk-sbox>.bk-fg').length===1&&document.querySelector('#display-case .bk-sbox>.bk-fg.round'));
+      await page.waitForFunction(()=>document.querySelectorAll('#display-case .bk-sbox>.bk-fg').length===1);
       // The side panel still breaks Support down by type.
       assert.ok(await page.$$eval('#display-case .bk-scase .bk-row',r=>r.length)>1);
       await page.click('#display-case .bk-smodes button[data-sm=type]');

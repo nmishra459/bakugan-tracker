@@ -366,7 +366,7 @@ const head = sec.querySelector('.bk-fhead'), bmodes = head.querySelector('.bk-fm
 const kind = document.createElement('div'); kind.className = 'bk-fmode bk-ksw'; kind.setAttribute('role', 'group'); kind.setAttribute('aria-label', 'Show');
 kind.innerHTML = '<button type="button" data-k="bakugan" aria-pressed="true">Bakugan</button><button type="button" data-k="support" aria-pressed="false">Support</button>';
 head.querySelector('h2').after(kind);
-// The Support side's own grouping: by type, or all of it as one round cluster. It takes the Bakugan grouping's place.
+// The Support side's own grouping: by type, or all of it on one shelf. It takes the Bakugan grouping's place.
 const smodes = document.createElement('div'); smodes.className = 'bk-fmode bk-smodes'; smodes.setAttribute('role', 'group'); smodes.setAttribute('aria-label', 'Group Support by');
 smodes.innerHTML = '<button type="button" class="bk-icon-switch" data-sm="type" aria-pressed="true" aria-label="Type" title="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span class="bk-icon-label" aria-hidden="true">Type</span></button><button type="button" class="bk-icon-switch" data-sm="all" aria-pressed="false" aria-label="All" title="All"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r="2"/><circle cx="14.5" cy="10.5" r="1.5"/><circle cx="12" cy="14.5" r="2"/></svg><span class="bk-icon-label" aria-hidden="true">All</span></button>';
 bmodes.after(smodes);
@@ -485,17 +485,6 @@ if (!st.raf) st.raf = requestAnimationFrame(glide);
 if (back) back.addEventListener('click', () => { if (st.zoom) zoomTo(null); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.zoom && st.kind === 'support') zoomTo(null); });
 fig.addEventListener('click', (e) => { if (st.zoom && (e.target === fig || e.target === box)) zoomTo(null); });
-// All Support as one round cluster: the same price-sized balls, packed round and scaled to fit the width.
-function roundLayout(groups, width) {
-const g = groups[0], W = Math.max(260, Math.floor(width)); if (!g) return {width: W, height: 0, tiles: []};
-const wt = (r) => Math.sqrt(Math.pow(Math.max(r.value || 0, 3), .85));
-const ns = g.rs.slice().sort((a, b) => wt(b) - wt(a) || String(a.id).localeCompare(String(b.id))).map((row) => ({row, r: wt(row) + .35}));
-d3.packSiblings(ns); const enc = d3.packEnclose(ns);
-// The label sits in the ring's top, so the balls pack a little lower and smaller to leave it room.
-const R = Math.min(W / 2 - 12, 330), k = (R - 26) / enc.r;
-const nodes = ns.map((n) => ({row: n.row, r: (n.r - .35) * k, x: (n.x - enc.x) * k + R, y: (n.y - enc.y) * k + R + 14}));
-return {width: W, height: 2 * R + 12, tiles: [{key: g.key, x: W / 2 - R, y: 0, w: 2 * R, h: 2 * R, nodes}]};
-}
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
 const M = MODES.type; buildChips(rs);
@@ -510,7 +499,7 @@ if (one) types.forEach((x) => { x.value = sum(x.rs); });
 st.types = types;
 // Support uses rectangular shelves rather than nested circular clusters.
 const avail = scase.querySelector('.bk-sfig').clientWidth || scase.clientWidth || 600;
-const layout = one ? roundLayout(groups, avail) : window.bkSupportLayout(groups, avail), W = layout.width, H = layout.height, s = 1;
+const layout = window.bkSupportLayout(groups, avail, one ? {fill: .12} : null), W = layout.width, H = layout.height, s = 1;
 box.style.width = W + 'px'; box.style.height = H + 'px';
 const tiles = new Map(layout.tiles.map(t => [t.key, t]));
 groups.forEach(g => {
@@ -526,7 +515,7 @@ const rings = new Map([...box.querySelectorAll('.bk-fg')].map((e) => [e.dataset.
 groups.forEach((g) => {
 let ring = rings.get(g.key); if (!ring) { ring = document.createElement('div'); ring.className = 'bk-fg'; ring.dataset.k = g.key; ring.append(document.createElement('i')); ring.addEventListener('click', () => pick(g.key)); box.prepend(ring); }
 rings.delete(g.key);
-ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px'); ring.style.setProperty('--rw', g.w + 'px'); ring.style.setProperty('--rh', g.h + 'px'); ring.classList.toggle('round', one);
+ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px'); ring.style.setProperty('--rw', g.w + 'px'); ring.style.setProperty('--rh', g.h + 'px');
 let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl'; lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); }
 labs.delete(g.key);
 lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent = money(g.value) + ' · ' + g.rs.length;
