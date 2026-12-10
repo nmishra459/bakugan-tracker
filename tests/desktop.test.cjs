@@ -99,7 +99,12 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       });
       const p=await stalled.newPage();
       await p.goto(origin+'/');
-      await p.waitForFunction(()=>window.bkStartupStats && window.dash?.data('all').status==='ok',null,{timeout:10000});
+      // Poll from the test process: waitForFunction uses eval, prohibited by the desktop CSP.
+      const deadline=Date.now()+10000;
+      while(!(await p.evaluate(()=>!!window.bkStartupStats && window.dash?.data('all').status==='ok'))){
+        if(Date.now()>deadline) throw Error('Inventory startup stalled with blocked photo storage');
+        await p.waitForTimeout(100);
+      }
       assert.equal(await p.evaluate(()=>window.bkPackagedDesktop),true);
     } finally { await stalled.close(); }
   });
