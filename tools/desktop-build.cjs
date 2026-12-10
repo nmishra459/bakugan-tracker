@@ -23,4 +23,5 @@ fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('<title>Bakugan Colle
 for(const p of ['dashboard/index.html','data/priced.json','data/wishlist.json','standalone/runtime.js','desktop-scripts/mode.js']){
  if(!fs.existsSync(path.join(out,p)))throw Error('Missing desktop asset: '+p);
 }
+fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</body>','<link rel="stylesheet" href="standalone/desktop-update.css">\n<script src="standalone/desktop-update.js"></script>\n</body>'));
 console.log('Desktop assets staged at '+out);
