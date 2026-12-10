@@ -84,6 +84,7 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 - **Piece cards**: tap any ball, chip or row to open a trading card with value, rank, tier, copies owned, which attribute versions of that mold you have, and an eBay sold-listings price check
 - **Search** (`/` or Ctrl/Cmd+K): one search across Bakugan, Support, the Wishlist and Cards, by name, attribute, finish, season, notes or ID; a result opens its card or photo
 - **Open the ball**: on a piece card, drag the ball to spin it, or click it to open it: it snaps upright and splits along its own panel lines, each piece swinging out with a mirrored twin on the other side. Click again to fold it back
+- **3D view**: the 2D / 3D tabs on a piece card swap the flat ball for a 3D model of the same design, wrapped onto a lit sphere with its panel lines pressed in as grooves. It turns slowly on its upright axis (and holds still with reduced motion on); drag it sideways to turn it yourself. The choice is remembered for the next card. In a browser without WebGL the tabs go away and the flat ball stays
 
 ### Edit
 
@@ -135,6 +136,7 @@ dashboard/
   schema.js         attributes, seasons, headers, accents, Support categories: the one definition everything reads
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   ball-art.js       procedural SVG artwork, palettes, cached images and opening geometry
+  ball-3d.js        the piece card's 3D view: the ball art wrapped onto a lit, turning sphere (WebGL)
   filters.js        shared inventory and Showcase filter state and controls
   core.js           loaders, calcs, Breakdown, Showcase and Inventory
   facts.js          per-piece rank, tier and copies for the cards

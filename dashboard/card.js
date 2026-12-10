@@ -295,6 +295,7 @@ const x = mk('button', 'bk-tc-x', '×'); x.type = 'button'; x.setAttribute('aria
 const top = mk('div', 'bk-tc-top'); top.append(mk('span', 'bk-tc-attr', r.group === 'Attribute-less' ? (r.attribute || 'Attribute-less') : r.group));
 const stage = mk('div', 'bk-tc-stage'); const orb = orbOf(r, 168); orb.classList.add('bk-tc-orb'); stage.append(orb);
 spinnable(orb, r);
+if (window.bk3d) window.bk3d.mount(top, stage, r, 168);
 const navBtn = (cls, label, k, glyph) => { const b = mk('button', 'bk-tc-nav ' + cls); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = glyph; b.addEventListener('click', (e) => { e.stopPropagation(); st.focusNav = cls; st.step(k); }); return b; };
 const prev = navBtn('prev', 'Previous piece', -1, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>');
 const next = navBtn('next', 'Next piece', 1, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>');

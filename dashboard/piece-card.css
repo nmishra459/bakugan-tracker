@@ -77,3 +77,17 @@
  .bk-cv.open .bk-tc-vers{margin-bottom:8px}
  .bk-cv.open .bk-tc-nav{width:44px;height:44px;margin-top:-22px}
 }
+/* 2D / 3D view of the card's ball */
+.bk-tc-view{display:inline-flex;gap:2px;margin-left:auto;padding:2px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.bk-tc-view button{font-family:'BK Russo',system-ui,sans-serif;font-size:11px;letter-spacing:.06em;min-width:32px;height:22px;padding:0 8px;border:0;border-radius:999px;background:none;color:color-mix(in srgb,var(--c) 60%,#fff);opacity:.6;cursor:pointer;transition:background .2s,opacity .2s,color .2s}
+.bk-tc-view button:hover{opacity:1}
+.bk-tc-view button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 26%,transparent);color:#fff;opacity:1}
+.bk-tc-view button:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+.bk.light .bk-tc-view button{color:color-mix(in srgb,var(--c) 70%,#171717)}
+.bk.light .bk-tc-view button[aria-pressed=true]{color:#171717}
+.bk-tc-stage>.bk-3d{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;cursor:grab;touch-action:pan-y;transition:opacity .25s}
+.bk-tc-stage>.bk-3d.held{cursor:grabbing}
+.bk-tc-stage.is3d>.bk-3d{opacity:1;pointer-events:auto}
+.bk-tc-stage>.bk-orbx.bk-tc-orb{transition:transform .12s ease,opacity .25s}
+.bk-tc-stage.is3d>.bk-tc-orb{opacity:0;pointer-events:none}
+.bk-tc-stage.p3d>.bk-orbx.bk-tc-orb{opacity:0;transition:none}

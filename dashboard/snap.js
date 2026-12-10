@@ -5,7 +5,7 @@
 const pad = 28;
 const stamp = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const skip = (n) => !(n.classList && (n.classList.contains('bk-snap') || n.classList.contains('bk-export') || n.classList.contains('bk-tc-links') || n.classList.contains('bk-tc-x')));
+const skip = (n) => !(n.classList && (n.classList.contains('bk-snap') || n.classList.contains('bk-export') || n.classList.contains('bk-tc-links') || n.classList.contains('bk-tc-x') || n.classList.contains('bk-tc-view')));
 const snap = async (node, title, btn) => {
 const lib = window.htmlToImage; if (!lib || !node || (btn && btn.classList.contains('busy'))) return;
 if (btn) btn.classList.add('busy');
