@@ -39,3 +39,7 @@ For personal testing only: download the artifact from the successful run, compar
 The preview uses the display name **Bakugan Tracker** and retains the existing application identifier `com.nmishra.bakugan.collection` to preserve application data. The executable and NSIS installer must both pass signature validation before artifacts are published. The original unsigned workflow remains separate.
 
 Signed preview verification checks the installer before executing it, then silently installs it into a temporary directory on the disposable Windows runner and verifies the installed executable against the same certificate. The unbundled executable in the build directory is reported separately because it may be restored by the bundler. A short startup process check is not a substitute for manually inspecting the WebView on Windows.
+
+## Installer editions
+
+Signed preview builds now offer two separate artifacts. Standard downloads the Microsoft WebView2 bootstrapper only if needed; offline includes the runtime installer. Both contain the same collection and work offline after installation. Each runner has its own ephemeral certificate: use the CER and signature report belonging to the exact edition downloaded. The NSIS installer uses the generated Pyrus icon. The wizard still uses the standard NSIS layout.

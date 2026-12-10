@@ -1,4 +1,5 @@
 # Creates a disposable certificate only on the CI runner. Never exports the private key.
+param([ValidateSet('standard','offline')][string]$Edition = 'offline')
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This script is for the disposable GitHub Actions preview runner.' }
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -16,7 +17,9 @@ try {
     Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
     Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPublisher' | Out-Null
     Write-Host 'Certificate trust installed; starting Tauri build'
-    @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256'}}} |
+    $webviewMode = if ($Edition -eq 'standard') { 'downloadBootstrapper' } else { 'offlineInstaller' }
+    Write-Host "Building $Edition installer ($webviewMode)"
+    @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256';webviewInstallMode=@{type=$webviewMode;silent=$true}}}} |
         ConvertTo-Json -Depth 5 | Set-Content -Path $config -Encoding utf8
     & npm.cmd run desktop:build -- --config $config
     if ($LASTEXITCODE -ne 0) { throw 'Signed build failed.' }
@@ -38,7 +41,8 @@ try {
     $rawSig = Get-AuthenticodeSignature -LiteralPath $apps[0].FullName
     Write-Host "Unbundled build-directory executable: $($rawSig.Status) (diagnostic only)"
     $report = foreach ($installer in $installers) {
-        Assert-SignedFile $installer
+        $verified = Assert-SignedFile $installer
+        $verified -replace [regex]::Escape($installer.Name), "Bakugan-Tracker-$Edition-x64-setup.exe"
         $installDir = Join-Path $env:RUNNER_TEMP ('bakugan-install-' + [guid]::NewGuid().ToString('N'))
         Write-Host "Installing verified package silently into $installDir"
         # NSIS requires /D= to be last, with no surrounding quotes.
@@ -63,7 +67,9 @@ try {
             if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
         }
     }
-    $installers | Copy-Item -Destination $out
+    foreach ($installer in $installers) {
+        Copy-Item -LiteralPath $installer.FullName -Destination (Join-Path $out ("Bakugan-Tracker-$Edition-x64-setup.exe"))
+    }
     @("Commit: $env:GITHUB_SHA","Certificate thumbprint: $($cert.Thumbprint)","Certificate SHA256: $((Get-FileHash -LiteralPath $cer -Algorithm SHA256).Hash)","Expires: $($cert.NotAfter.ToString('o'))",$report) | Set-Content (Join-Path $out 'SIGNATURES.txt')
     Get-Content (Join-Path $out 'SIGNATURES.txt')
 } finally {

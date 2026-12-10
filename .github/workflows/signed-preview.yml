@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   signed-preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [standard, offline]
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -19,10 +23,10 @@ jobs:
       - name: Build and verify self-signed preview
         shell: powershell
         timeout-minutes: 35
-        run: ./tools/sign-windows-preview.ps1
+        run: ./tools/sign-windows-preview.ps1 -Edition ${{ matrix.edition }}
       - uses: actions/upload-artifact@v4
         with:
-          name: bakugan-signed-windows-preview
+          name: bakugan-signed-windows-${{ matrix.edition }}
           path: signed-preview/
           if-no-files-found: error
           retention-days: 30
