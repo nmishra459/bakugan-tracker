@@ -2,9 +2,9 @@
 // Contact impulses use mass, restitution and penetration correction; no price-derived stats.
 (function(root){
 const DT=1/120,R=.68,G=9.81*.68/.017,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const body=(side,profile)=>({panels:Object.fromEntries((profile?.hinges||[]).filter(h=>h.movable).map(h=>[h.id,{q:0,v:0,inertia:h.inertia,travel:h.travel}])),x:side*4.7,z:0,y:R-.025,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,profile:profile||null});
+const body=(side,profile)=>({panels:Object.fromEntries((profile?.hinges||[]).filter(h=>h.movable).map(h=>[h.id,{q:0,v:0,inertia:h.inertia,travel:h.travel}])),x:side*4.7,z:0,y:R-.025,vx:0,vz:0,vy:0,roll:0,quat:[0,0,0,1],yaw:side<0?Math.PI/2:-Math.PI/2,omega:0,tipX:0,tipZ:0,tipVX:0,tipVZ:0,open:0,target:0,mass:1,side,landed:false,anchored:false,anchorX:0,anchorZ:0,contact:false,profile:profile||null});
 const create=(profiles=[])=>({bodies:[body(-1,profiles[0]),body(1,profiles[1])],time:0,hits:0,running:false});
-const launch=(s,a=5.8,b=5.8,offset=0,aimA=0,aimB=0)=>{for(const [i,v,aim] of [[0,a,aimA],[1,b,aimB]]){const q=s.bodies[i],speed=clamp(v,2,10),angle=clamp(aim,-.5,.5);q.vx=-q.side*speed*Math.cos(angle);q.vz=speed*Math.sin(angle);q.z=-q.side*offset;q.yaw=Math.atan2(q.vx,q.vz);}s.running=true;};
+const launch=(s,a=5.8,b=5.8,offset=0,aimA=0,aimB=0)=>{for(const [i,v,aim] of [[0,a,aimA],[1,b,aimB]]){const q=s.bodies[i],speed=clamp(v,2,10),angle=clamp(aim,-.5,.5);q.vx=-q.side*speed*Math.cos(angle);q.vz=speed*Math.sin(angle);q.z=-q.side*offset;q.yaw=Math.atan2(q.vx,q.vz);q.quat=rollBy([0,0,0,1],Math.cos(angle)*-q.side*.68*1.4,Math.sin(angle)*.68*1.4);}s.running=true;};
 const radius=b=>R*(1+.23*b.open);
 const support=(b,nx,nz)=>{
 if(!b.profile||b.open<=0)return [nx*radius(b),nz*radius(b)];
@@ -40,23 +40,26 @@ const relative=hb.v-ha.v;ha.v+=relative*.2*wa/(wa+wb);hb.v-=relative*.2*wb/(wa+w
 }return count;};
 const advancePanels=(b,dt)=>{for(const h of Object.values(b.panels||{})){const target=b.target?1:0,k=clamp(15/h.inertia,95,340),damping=2*Math.sqrt(k)*.66;h.v+=(k*(target-h.q)-damping*h.v)*dt;h.q+=h.v*dt;if(h.q<0){h.q=0;h.v=Math.max(0,h.v)*.25;}if(h.q>1.12){h.q=1.12;h.v=Math.min(0,h.v)*.25;}if(Math.abs(target-h.q)<.001&&Math.abs(h.v)<.015){h.q=target;h.v=0;}}};
 const collide=(a,b)=>{
-const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>3.2)return false;
+const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>3.2){a.contact=b.contact=false;return false;}
 let nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,pa=support(a,nx,nz),pb=support(b,-nx,-nz),pen=(pa[0]-pb[0])*nx+(pa[1]-pb[1])*nz-d,height=(a.y+b.y)/2,ids=[-1,-1];
-if((a.open>.08&&a.profile?.lobes)||(b.open>.08&&b.profile?.lobes)){const hit=panelContact(a,b);if(!hit)return false;({nx,nz,pa,pb,pen,height}=hit);ids=hit.ids;a.lastPanel=ids[0];b.lastPanel=ids[1];}
-if(pen<=0)return false;
-const ia=1/a.mass,ib=1/b.mass,sum=ia+ib,ra=cross(pa[0],pa[1],nx,nz),rb=cross(pb[0],pb[1],nx,nz),Ia=inertia(a),Ib=inertia(b);
+if((a.open>.08&&a.profile?.lobes)||(b.open>.08&&b.profile?.lobes)){const hit=panelContact(a,b);if(!hit){a.contact=b.contact=false;return false;}({nx,nz,pa,pb,pen,height}=hit);ids=hit.ids;a.lastPanel=ids[0];b.lastPanel=ids[1];}
+if(pen<=0){a.contact=b.contact=false;return false;}
+const approach=Math.max(0,-((b.vx-a.vx)*nx+(b.vz-a.vz)*nz));
+if(approach*Math.min(a.mass,b.mass)>7){a.anchored=false;b.anchored=false;}
+const ia=a.anchored?0:1/a.mass,ib=b.anchored?0:1/b.mass,sum=ia+ib,ra=cross(pa[0],pa[1],nx,nz),rb=cross(pb[0],pb[1],nx,nz),Ia=inertia(a),Ib=inertia(b);
+if(sum===0){const first=!a.contact||!b.contact;a.contact=b.contact=true;kickPanel(a,ids[0],-nx*pen*2,-nz*pen*2);kickPanel(b,ids[1],nx*pen*2,nz*pen*2);return first;}
 a.x-=nx*pen*ia/sum;a.z-=nz*pen*ia/sum;b.x+=nx*pen*ib/sum;b.z+=nz*pen*ib/sum;
 const v=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz-b.omega*rb+a.omega*ra;
 if(v>=0)return false;
 const j=-(1+.42)*v/(sum+ra*ra/Ia+rb*rb/Ib);
 a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;
-a.omega+=j*ra/Ia;b.omega-=j*rb/Ib;
+if(!a.anchored)a.omega+=j*ra/Ia;if(!b.anchored)b.omega-=j*rb/Ib;
 // Coulomb-limited tangential impulse, using the same contact lever arms and inertia.
 const tx=-nz,tz=nx,ta=cross(pa[0],pa[1],tx,tz),tb=cross(pb[0],pb[1],tx,tz);
 const slip=(b.vx-a.vx)*tx+(b.vz-a.vz)*tz-b.omega*tb+a.omega*ta;
 const jt=clamp(-slip/(sum+ta*ta/Ia+tb*tb/Ib),-.28*j,.28*j);
 a.vx-=jt*tx*ia;a.vz-=jt*tz*ia;b.vx+=jt*tx*ib;b.vz+=jt*tz*ib;
-a.omega+=jt*ta/Ia;b.omega-=jt*tb/Ib;
+if(!a.anchored)a.omega+=jt*ta/Ia;if(!b.anchored)b.omega-=jt*tb/Ib;
 kickPanel(a,ids[0],-j*nx-jt*tx,-j*nz-jt*tz);kickPanel(b,ids[1],j*nx+jt*tx,j*nz+jt*tz);
 for(const [q,dir] of [[a,-1],[b,1]])if(q.open>.15){const lever=clamp(height-q.y+.25,.05,.8),kick=dir*j*lever/inertia(q)*.65;q.tipVX+=nz*kick;q.tipVZ-=nx*kick;}
 return true;
@@ -68,17 +71,18 @@ const trajectory=(profiles,params)=>{const sim=create(profiles);launch(sim,...pa
 // Table units map a 34 mm toy diameter to 1.36 units. Vertical acceleration
 // therefore uses the same spatial conversion, rather than mixing meters with toy units.
 const resistance=(b,dt,rate)=>{const speed=Math.hypot(b.vx,b.vz);if(speed<1e-9)return;const f=Math.max(0,1-rate*dt/speed);b.vx*=f;b.vz*=f;};
+// The magnet is on the local south pole, not the center of the sphere.
+const baseContact=b=>{const [x,y,z,w]=b.quat;return 1-2*(x*x+z*z)>=.92;};
+const latch=b=>{b.target=1;b.landed=true;b.anchored=true;b.anchorX=b.x;b.anchorZ=b.z;b.vx=b.vz=b.vy=b.omega=0;};
 const step=(s,dt=DT)=>{
 if(!s.running)return;s.time+=dt;
 for(const b of s.bodies){
 const oldX=b.x,oldZ=b.z;
-b.x+=b.vx*dt;b.z+=b.vz*dt;
+if(b.anchored){b.x=b.anchorX;b.z=b.anchorZ;b.vx=b.vz=b.omega=0;}else{b.x+=b.vx*dt;b.z+=b.vz*dt;}
 const card=Math.abs(b.x)<=2.55&&Math.abs(b.z)<1.48;
-if(!b.target&&card){b.target=1;b.landed=true;b.vy=0;}
-// The metal card catches the latch; it does not pull the toy toward its center.
-// Closed plastic rolls freely; opened feet skid and then stop under dry friction.
-resistance(b,dt,b.target?5.0:.34);
-b.roll+=Math.hypot(b.x-oldX,b.z-oldZ)/R;if(!b.target)b.quat=rollBy(b.quat,b.x-oldX,b.z-oldZ);
+if(!b.target){b.quat=rollBy(b.quat,b.x-oldX,b.z-oldZ);if(card&&baseContact(b))latch(b);}
+if(!b.anchored)resistance(b,dt,b.target?5.0:.34);
+b.roll+=Math.hypot(b.x-oldX,b.z-oldZ)/R;
 b.yaw+=b.omega*dt;b.omega*=Math.exp(-(b.target?2.2:.6)*dt);
 b.open=Math.min(1,b.open+(b.target?dt*12:0));advancePanels(b,dt);constrainPanels(b);b.vy-=G*dt;b.y+=b.vy*dt;
 // Damped tipping with restoring torque; stronger impacts can knock a piece onto its side.
@@ -95,7 +99,7 @@ for(const [p,v,lim] of [['x','vx',5.8],['z','vz',2.9]])if(Math.abs(b[p])>lim){b[
 if(collide(...s.bodies))s.hits++;
 if(s.time>8||s.time>2&&s.bodies.every(b=>Math.hypot(b.vx,b.vz)<.09&&Math.abs(b.omega)<.1&&Math.hypot(b.tipVX,b.tipVZ)<.1&&Object.values(b.panels).every(h=>Math.abs(h.v)<.08&&Math.abs(h.q-b.target)<.01)))s.running=false;
 };
-const api={create,launch,step,collide,radius,support,localPoint,spheres,panelContact,kickPanel,advancePanels,constrainPanels,resistance,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
+const api={create,launch,step,collide,radius,support,localPoint,spheres,panelContact,kickPanel,advancePanels,constrainPanels,resistance,baseContact,latch,rollBy,snapshot,trajectory,DT};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.bkBrawlPhysics=api;
 if(typeof document==='undefined')return;
 const d=root.dash, state=root.bkBrawl, make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
 d.draw('brawl',{
