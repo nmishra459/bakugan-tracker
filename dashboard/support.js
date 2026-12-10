@@ -370,6 +370,13 @@ head.querySelector('h2').after(kind);
 const smodes = document.createElement('div'); smodes.className = 'bk-fmode bk-smodes'; smodes.setAttribute('role', 'group'); smodes.setAttribute('aria-label', 'Group Support by');
 smodes.innerHTML = '<button type="button" class="bk-icon-switch" data-sm="type" aria-pressed="true" aria-label="Type" title="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span class="bk-icon-label" aria-hidden="true">Type</span></button><button type="button" class="bk-icon-switch" data-sm="all" aria-pressed="false" aria-label="All" title="All"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r="2"/><circle cx="14.5" cy="10.5" r="1.5"/><circle cx="12" cy="14.5" r="2"/></svg><span class="bk-icon-label" aria-hidden="true">All</span></button>';
 bmodes.after(smodes);
+const mwrap = document.createElement('div'); mwrap.className = 'bk-mwrap'; bmodes.before(mwrap); mwrap.append(bmodes, smodes);
+const fitModes = (quiet) => { if (matchMedia('(max-width:600px)').matches) { mwrap.style.width = ''; return; }
+const on = sec.classList.contains('sup-on') ? smodes : bmodes, from = mwrap.offsetWidth;
+mwrap.style.transition = 'none'; mwrap.style.width = ''; const to = on.offsetWidth;
+if (quiet || !motion || !from) { mwrap.style.width = to + 'px'; return; }
+mwrap.style.width = from + 'px'; void mwrap.offsetWidth; mwrap.style.transition = ''; mwrap.style.width = to + 'px'; };
+requestAnimationFrame(() => fitModes(true));
 // Both views share one spot; switching crossfades between them.
 const dcase = sec.querySelector('.bk-dcase'), stack = sec.querySelector('.bk-dstack');
 const scase = document.createElement('div'); scase.className = 'bk-dcase bk-scase'; scase.setAttribute('aria-hidden', 'true');
@@ -401,7 +408,7 @@ const setKind = (k, quiet) => {
 const from = stack.offsetHeight;
 if (back && !back.hidden) back.click();
 st.kind = k; kind.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
-sec.classList.toggle('sup-on', k === 'support'); dcase.setAttribute('aria-hidden', String(k === 'support')); scase.setAttribute('aria-hidden', String(k !== 'support'));
+sec.classList.toggle('sup-on', k === 'support'); fitModes(quiet); dcase.setAttribute('aria-hidden', String(k === 'support')); scase.setAttribute('aria-hidden', String(k !== 'support'));
 dcase.inert = k === 'support'; scase.inert = k !== 'support';
 if (k === 'support') { st.entering = true; draw(); } else if (window.dash) dash.draw('field');
 // Glide the section's height from the old view to the new one.
@@ -494,6 +501,15 @@ let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
 pos.forEach((p) => { l = Math.min(l, p.cx - p.w / 2); r = Math.max(r, p.cx + p.w / 2); t = Math.min(t, p.cy - p.h / 2); b = Math.max(b, p.cy + p.h / 2); });
 return {cx: (l + r) / 2, cy: (t + b) / 2, w: r - l, h: b - t};
 }
+// All on one shelf, filling exactly the space the type shelves take, so the card keeps its height: the pieces are
+// sized as large as still fits that height, and centred in it.
+function fillTo(gs, avail, Ht) {
+let lo = .01, hi = 3, best = null;
+for (let i = 0; i < 16; i++) { const f = (lo + hi) / 2, L = window.bkSupportLayout(gs, avail, {fill: f, box: avail}); if (L.height <= Ht) { best = L; lo = f; } else hi = f; }
+best = best || window.bkSupportLayout(gs, avail, {fill: .01, box: avail});
+const t = best.tiles[0]; if (t && Ht > t.h) { const dy = (Ht - t.h) / 2; t.nodes.forEach((n) => { n.y += dy; }); t.h = Ht; }
+best.height = Math.max(best.height, Ht); return best;
+}
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
 const M = MODES.type; buildChips(rs);
@@ -508,7 +524,7 @@ if (one) types.forEach((x) => { x.value = sum(x.rs); });
 st.types = types;
 // Support uses rectangular shelves rather than nested circular clusters.
 const avail = scase.querySelector('.bk-sfig').clientWidth || scase.clientWidth || 600;
-const layout = window.bkSupportLayout(groups, avail, one ? {fill: .12} : null), W = layout.width, H = layout.height, s = 1;
+const layout = one ? fillTo(groups, avail, window.bkSupportLayout(types, avail).height) : window.bkSupportLayout(groups, avail), W = layout.width, H = layout.height, s = 1;
 box.style.width = W + 'px'; box.style.height = H + 'px';
 const tiles = new Map(layout.tiles.map(t => [t.key, t]));
 groups.forEach(g => {

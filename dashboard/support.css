@@ -58,9 +58,8 @@
 .bk-dstack.anim{overflow:hidden;transition:height .5s cubic-bezier(.2,.7,.2,1)}
 .bk-dstack>.bk-dcase{transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s}
 #display-case.sup-on .bk-dstack>.bk-dcase:not(.bk-scase),#display-case:not(.sup-on) .bk-scase{position:absolute;left:0;right:0;top:0;opacity:0;transform:scale(.965);visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .4s ease,visibility 0s .4s}
-#display-case .bk-smodes{display:none}
 #display-case .bk-fmode[aria-label="Group by"]{transition:opacity .3s}#display-case.sup-on .bk-fmode[aria-label="Group by"]{opacity:0;visibility:hidden;pointer-events:none}
-#display-case.sup-on .bk-smodes{display:flex}
+#display-case.sup-on .bk-smodes{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s}
 #display-case.sup-on .bk-legend{opacity:0;pointer-events:none}
 #display-case .bk-legend{transition:opacity .3s}
 .bk-ksw{margin-left:6px}
@@ -190,5 +189,11 @@
 @media (prefers-reduced-motion:reduce){.bk-ed-wrap,.bk-ed-ghost{transition:none}}
 
 /* Support grouping (Type / All): takes the Bakugan grouping's place while Support is showing */
-#display-case .bk-smodes{display:none}
-#display-case.sup-on .bk-fmode[aria-label="Group by"]{display:none}
+
+/* The Bakugan and Support grouping switches share one spot: they crossfade, and the bar eases to the new one's width */
+.bk-mwrap{display:inline-grid;align-items:center;transition:width .35s cubic-bezier(.2,.7,.2,1)}
+.bk-mwrap>.bk-fmode{grid-area:1/1;justify-self:start;transition:opacity .3s,visibility 0s}
+#display-case .bk-smodes{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+#display-case.sup-on .bk-fmode[aria-label="Group by"]{transition:opacity .3s,visibility 0s .3s}
+@media (max-width:600px){.bk-mwrap{width:100%}.bk-mwrap>.bk-fmode{justify-self:stretch}}
+@media (prefers-reduced-motion:reduce){.bk-mwrap,.bk-mwrap>.bk-fmode{transition:none!important}}
