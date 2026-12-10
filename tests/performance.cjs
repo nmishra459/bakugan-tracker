@@ -27,7 +27,27 @@ const summary=xs=>{const s=xs.slice().sort((a,b)=>a-b);return {n:s.length,median
   const startup=await page.evaluate(()=>window.bkStartupStats);
   await page.locator('#bk-tier-compact').scrollIntoViewIfNeeded();
   await page.waitForSelector('#tier-list .bk-chip');
-  await page.locator('#bk-tier-compact').click();
+  // Measure both directions over repeated warm toggles. Report actual setup/paint latency,
+  // not just the nominal animation duration. Keep all pieces and their original nodes.
+  const toggles=[];
+  for(let i=0;i<5;i++){
+   const sample=await page.evaluate(async()=>{
+    const button=document.getElementById('bk-tier-compact'), list=document.getElementById('tier-list');
+    const direction=list.classList.contains('compact')?'full':'compact';
+    window.bkTierMotionStats=null;
+    const start=performance.now();
+    button.click();
+    const handlerMs=performance.now()-start;
+    await new Promise(requestAnimationFrame);
+    const firstFrameMs=performance.now()-start;
+    const deadline=start+3000;
+    while(!window.bkTierMotionStats&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+    if(!window.bkTierMotionStats)throw Error('Tier toggle did not finish');
+    return {direction,handlerMs,firstFrameMs,...window.bkTierMotionStats};
+   });
+   assert.equal(sample.reason,'completed');assert.equal(sample.duration,500);assert.ok(sample.tracks>0);
+   toggles.push(sample);
+  }
   await page.waitForFunction(()=>document.querySelector('#tier-list.compact')&&!document.querySelector('#tier-list .bk-flip-run'));
   await page.locator('#tier-list .bk-tl').scrollIntoViewIfNeeded();
   const fullCount=await page.locator('#tier-list .bk-chip').count();
@@ -68,7 +88,7 @@ const summary=xs=>{const s=xs.slice().sort((a,b)=>a-b);return {n:s.length,median
    return {indexed:index.length,times};
   });
   assert.deepEqual(errors,[]);
-  const report={commit:process.env.GITHUB_SHA||null,viewport:'1280x900',fullCount,startup,initialArt,finalArt:await page.evaluate(()=>bkBallArtStats()),filterRedrawMs:summary(samples.map(s=>s.redrawMs)),filterSetupMs:summary(samples.map(s=>s.motion.setupMs)),frameGapMs:summary(samples.flatMap(s=>s.frames)),searchMs:summary(search.times),searchIndexSize:search.indexed,samples};
+  const report={toggles,toggleFullSetupMs:summary(toggles.filter(s=>s.direction==='full').map(s=>s.setupMs)),toggleCompactSetupMs:summary(toggles.filter(s=>s.direction==='compact').map(s=>s.setupMs)),commit:process.env.GITHUB_SHA||null,viewport:'1280x900',fullCount,startup,initialArt,finalArt:await page.evaluate(()=>bkBallArtStats()),filterRedrawMs:summary(samples.map(s=>s.redrawMs)),filterSetupMs:summary(samples.map(s=>s.motion.setupMs)),frameGapMs:summary(samples.flatMap(s=>s.frames)),searchMs:summary(search.times),searchIndexSize:search.indexed,samples};
   fs.mkdirSync(path.join(root,'performance-results'),{recursive:true});
   fs.writeFileSync(path.join(root,'performance-results/report.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({...report,samples:undefined},null,2));

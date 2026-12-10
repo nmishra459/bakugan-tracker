@@ -19,6 +19,7 @@ const finish = (reason = 'cancelled') => {
   if (!flip) return;
   const f = flip; flip = null;
   clearTimeout(f.timer); cancelAnimationFrame(f.frame);
+  f.list.removeEventListener('animationend', f.end); f.ghosts.removeEventListener('animationend', f.end);
   f.list.classList.remove('bk-flip', 'bk-flip-run');
   for (const d of f.moved) { d.parentElement.classList.remove('bk-flip-track'); d.style.removeProperty('--flip-from'); d.style.removeProperty('--flip-alpha'); }
   f.ghosts.remove();
@@ -112,9 +113,18 @@ const setCompact = (next, animate = false) => {
   let last = null;
   const tick = (now) => { if (flip !== st) return; if (last !== null) st.gaps.push(now - last); last = now; st.frame = requestAnimationFrame(tick); };
   st.frame = requestAnimationFrame(tick);
-  // Transitions start with the first frame drawn after the switch, which can come late on a big list, so the
-  // clean-up is timed from that frame rather than from the click.
-  requestAnimationFrame(() => { if (flip === st) st.timer = setTimeout(() => finish('completed'), DURATION + 60); });
+  // The last travelling dot/ghost completing is the authoritative end of the transition.
+  // Use a watchdog only if the browser suppresses animation events (hidden tab, interrupted paint).
+  const pending = new Set([...moved, ...ghosts.children]);
+  st.end = e => {
+    if (flip !== st || !['bkDotFlip','bkGhostFly'].includes(e.animationName)) return;
+    pending.delete(e.target);
+    if (!pending.size) finish('completed');
+  };
+  list.addEventListener('animationend', st.end);
+  ghosts.addEventListener('animationend', st.end);
+  if (!pending.size) finish('completed');
+  else st.timer = setTimeout(() => { if (flip === st) finish('completed'); }, DURATION + 500);
 };
 // Filter redraws reuse chip nodes; match stable piece IDs so replaced or returning nodes also animate.
 // Capture an in-flight position before cancelling so rapid changes start from the displayed geometry.

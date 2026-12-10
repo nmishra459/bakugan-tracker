@@ -171,7 +171,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const running = await page.locator('#tier-list .bk-flip-run').count();
       assert.ok(moving <= total, 'Each piece has at most one moving dot');
       if (motion === 'reduce') assert.equal(running,0);
-      await page.waitForTimeout(600);
+      await page.waitForFunction(()=>!document.querySelector('#tier-list .bk-flip-run,.bk-flip-ghosts'),null,{timeout:2000});
       assert.equal(await movingDots(),0);
       assert.equal(await page.locator('#tier-list .bk-flip,.bk-flip-ghosts').count(),0);
       if(motion==='no-preference'){
@@ -197,7 +197,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal(await page.evaluate(()=>window.__opened),compact[0]);
       await page.keyboard.press('Escape');
       await page.evaluate(()=>document.getElementById('bk-tier-compact').click());
-      await page.waitForTimeout(600);
+      await page.waitForFunction(()=>!document.querySelector('#tier-list .bk-flip-run,.bk-flip-ghosts'),null,{timeout:2000});
       assert.deepEqual(await visibleIds(),full);
       assert.equal(await page.locator('#tier-list .bk-flip-track').count(),0);
       if(motion==='no-preference'){
