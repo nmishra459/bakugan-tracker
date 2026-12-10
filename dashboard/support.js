@@ -485,6 +485,15 @@ if (!st.raf) st.raf = requestAnimationFrame(glide);
 if (back) back.addEventListener('click', () => { if (st.zoom) zoomTo(null); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.zoom && st.kind === 'support') zoomTo(null); });
 fig.addEventListener('click', (e) => { if (st.zoom && (e.target === fig || e.target === box)) zoomTo(null); });
+// Where a shelf border comes from, or goes to, when the grouping changes: the shelf with the same name if there is
+// one, else the one All shelf, else the area all the shelves covered together.
+function from(pos, key) {
+if (pos.has(key)) return pos.get(key);
+if (pos.has('all')) return pos.get('all');
+let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+pos.forEach((p) => { l = Math.min(l, p.cx - p.w / 2); r = Math.max(r, p.cx + p.w / 2); t = Math.min(t, p.cy - p.h / 2); b = Math.max(b, p.cy + p.h / 2); });
+return {cx: (l + r) / 2, cy: (t + b) / 2, w: r - l, h: b - t};
+}
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
 const M = MODES.type; buildChips(rs);
@@ -508,20 +517,28 @@ g.cx = t.x + t.w / 2; g.cy = t.y + t.h / 2; g.rr = Math.max(t.w,t.h)/2;
 g.w = t.w; g.h = t.h; g.top = t.y;
 g.nodes = t.nodes.map(n => ({...n,x:n.x-t.w/2,y:n.y-t.h/2}));
 });
+const gprev = st.gpos || null;
 st.W = W; st.H = H; st.gpos = new Map(groups.map(g => [g.key,{cx:g.cx,cy:g.cy,rr:g.rr,w:g.w,h:g.h}])); st.npos = [];
 const seen = new Set();
 // Cluster rings and labels, the Bakugan side's own parts.
-const rings = new Map([...box.querySelectorAll('.bk-fg')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-fl')].map((e) => [e.dataset.k, e]));
+const rings = new Map([...box.querySelectorAll('.bk-fg:not(.leave)')].map((e) => [e.dataset.k, e])), labs = new Map([...box.querySelectorAll('.bk-fl:not(.leave)')].map((e) => [e.dataset.k, e]));
 groups.forEach((g) => {
-let ring = rings.get(g.key); if (!ring) { ring = document.createElement('div'); ring.className = 'bk-fg'; ring.dataset.k = g.key; ring.append(document.createElement('i')); ring.addEventListener('click', () => pick(g.key)); box.prepend(ring); }
+let ring = rings.get(g.key), born = false; if (!ring) { ring = document.createElement('div'); ring.className = 'bk-fg'; ring.dataset.k = g.key; ring.append(document.createElement('i')); ring.addEventListener('click', () => pick(g.key)); box.prepend(ring); born = true; }
+// Switching between Type and All: a new border grows out of the shelf it replaces (or the old shelves merge into
+// the new one), instead of snapping into place.
+if (born && gprev && gprev.size && motion) { const fr = from(gprev, g.key); ring.style.transition = 'none'; ring.classList.add('enter');
+ring.style.setProperty('--x', fr.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', fr.cy.toFixed(1) + 'px'); ring.style.setProperty('--rw', fr.w + 'px'); ring.style.setProperty('--rh', fr.h + 'px');
+void ring.offsetWidth; ring.style.transition = ''; requestAnimationFrame(() => ring.classList.remove('enter')); }
 rings.delete(g.key);
 ring.style.setProperty('--c', g.color); ring.style.setProperty('--x', g.cx.toFixed(1) + 'px'); ring.style.setProperty('--y', g.cy.toFixed(1) + 'px'); ring.style.setProperty('--d', (2 * g.rr).toFixed(1) + 'px'); ring.style.setProperty('--rw', g.w + 'px'); ring.style.setProperty('--rh', g.h + 'px');
-let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl'; lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); }
+let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl' + (gprev && gprev.size && motion ? ' enter' : ''); lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); if (lab.classList.contains('enter')) setTimeout(() => lab.classList.remove('enter'), 260); }
 labs.delete(g.key);
 lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent = money(g.value) + ' · ' + g.rs.length;
 lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.top + 17).toFixed(1) + 'px');
 });
-rings.forEach((e) => e.remove()); labs.forEach((e) => e.remove());
+// Borders and labels that are no longer needed fade out, the borders moving into the shelf that takes their place.
+rings.forEach((e) => { if (!motion) { e.remove(); return; } const to = from(st.gpos, e.dataset.k); e.style.setProperty('--x', to.cx.toFixed(1) + 'px'); e.style.setProperty('--y', to.cy.toFixed(1) + 'px'); e.style.setProperty('--rw', to.w + 'px'); e.style.setProperty('--rh', to.h + 'px'); e.classList.add('leave'); e.style.pointerEvents = 'none'; e.dataset.k = ''; setTimeout(() => e.remove(), 850); });
+labs.forEach((e) => { if (!motion) { e.remove(); return; } e.classList.add('leave'); e.dataset.k = ''; setTimeout(() => e.remove(), 450); });
 let i = 0;
 groups.forEach((g) => g.nodes.forEach((q) => {
 const r = q.row, key = g.key; seen.add(r.id);
