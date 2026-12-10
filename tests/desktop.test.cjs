@@ -26,6 +26,9 @@ test('the staged desktop build lists every runtime asset and nothing else', () =
   for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   assert.match(html, /standalone\/desktop\.js/);
+  assert.match(html, /desktop-scripts\/mode\.js/);
+  const dashboard=fs.readFileSync(path.join(DIST,'dashboard/index.html'),'utf8');
+  for(const [,name] of dashboard.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(fs.existsSync(path.join(DIST,'desktop-scripts',name)),name);
   // Every local script and stylesheet the page names is in the build.
   for (const [, ref] of html.matchAll(/(?:src|href)="([^"#?:]+)"/g)) assert.ok(fs.existsSync(path.join(DIST, ref)), 'missing ' + ref);
   const photos = JSON.parse(fs.readFileSync(path.join(DIST, 'data/wishlist.json'), 'utf8')).values.slice(1).map((r) => r[5]).filter(Boolean);
@@ -86,6 +89,19 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     await page.click('.bk-tab[data-tab=wishlist]');
     await until(() => [...document.querySelectorAll('#wish-gallery img')].some((i) => i.complete && i.naturalWidth > 0));
     await page.click('.bk-tab[data-tab=collection]');
+  });
+
+  await t.test('stalled photo storage cannot block inventory startup', async () => {
+    const stalled = await browser.newContext();
+    try {
+      await stalled.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', {value:{open:()=>({})}});
+      });
+      const p=await stalled.newPage();
+      await p.goto(origin+'/');
+      await p.waitForFunction(()=>window.bkStartupStats && window.dash?.data('all').status==='ok',null,{timeout:10000});
+      assert.equal(await p.evaluate(()=>window.bkPackagedDesktop),true);
+    } finally { await stalled.close(); }
   });
 
   await t.test('saves a desktop snapshot from the Edit tab', async () => {
