@@ -21,7 +21,7 @@ const serve = () => new Promise((res) => {
 
 // How much of the canvas is drawn, and a coarse fingerprint of what it shows.
 const look = (page) => page.evaluate(() => {
-  const c = document.querySelector('.bk-cv.open .bk-3d'), n = 48, t = document.createElement('canvas'); t.width = t.height = n;
+  const c = document.querySelector('.bk-cv.open .bk-3d canvas'), n = 48, t = document.createElement('canvas'); t.width = t.height = n;
   const g = t.getContext('2d'); g.drawImage(c, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data;
   let lit = 0; const sig = [];
   for (let i = 0; i < n * n; i++) { if (d[i * 4 + 3] > 200) lit++; if (i % 7 === 0) sig.push(d[i * 4] >> 4, d[i * 4 + 1] >> 4, d[i * 4 + 2] >> 4); }
@@ -57,23 +57,36 @@ test('piece card 3D view', {skip: !chromium && !process.env.CI && 'Playwright is
 
   await page.waitForSelector('.bk-cv.open .bk-tc-stage.is3d', {timeout: 15000});
   assert.deepEqual(await pressed(), ['false', 'true']);
-  // The canvas is drawn at the screen's pixel density and the flat ball is hidden under it.
-  const box = await page.evaluate(() => { const c = document.querySelector('.bk-cv.open .bk-3d'), o = document.querySelector('.bk-cv.open .bk-tc-orb');
+  // The canvas is drawn at the screen's pixel density and the flat ball is hidden under it (its entrance too).
+  const box = await page.evaluate(() => { const c = document.querySelector('.bk-cv.open .bk-3d canvas'), o = document.querySelector('.bk-cv.open .bk-tc-orb');
     return {w: c.width, css: c.getBoundingClientRect().width, orb: getComputedStyle(o).pointerEvents}; });
   assert.equal(box.w, Math.round(box.css * await page.evaluate(() => Math.min(window.devicePixelRatio || 1, 3))));
   assert.equal(box.orb, 'none');
-  // A round ball fills about π/4 of its square, and it keeps turning.
-  await page.waitForTimeout(300);
+  // The ball sits in the middle of a larger canvas (room for its pieces to swing out), and it keeps turning.
+  await page.waitForTimeout(1000);
+  assert.equal(await page.$eval('.bk-cv.open .bk-tc-orb', (o) => getComputedStyle(o).opacity), '0');
   const a = await look(page);
-  assert.ok(a.lit > 0.6 && a.lit < 0.85, 'ball coverage ' + a.lit);
+  assert.ok(a.lit > 0.25 && a.lit < 0.45, 'ball coverage ' + a.lit);
   await page.waitForTimeout(1500);
   const b = await look(page);
   assert.notEqual(a.sig, b.sig);
+  // Tapping it opens it: the pieces swing out past the closed ball's outline. Tapping again closes it.
+  await page.click('.bk-cv.open .bk-3d');
+  await page.waitForSelector('.bk-cv.open .bk-3d.open');
+  await page.waitForTimeout(800);
+  const opened = await look(page);
+  assert.ok(opened.lit > a.lit + 0.02, 'opened coverage ' + opened.lit);
+  await page.focus('.bk-cv.open .bk-3d');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.bk-cv.open .bk-3d:not(.open)');
+  await page.waitForTimeout(600);
+  const shut = await look(page);
+  assert.ok(Math.abs(shut.lit - a.lit) < 0.03, 'closed coverage ' + shut.lit);
 
   // The next card opens straight into 3D, reusing the same canvas.
   await page.click('.bk-cv.open .bk-tc-nav.next');
   await page.waitForSelector('.bk-cv.open .bk-tc-stage.is3d');
-  assert.equal(await page.$$eval('canvas.bk-3d', (c) => c.length), 1);
+  assert.equal(await page.$$eval('.bk-3d canvas', (c) => c.length), 1);
 
   // 2D brings the flat ball back and is remembered after a reload.
   await page.click('.bk-cv.open .bk-tc-view button:nth-child(1)');

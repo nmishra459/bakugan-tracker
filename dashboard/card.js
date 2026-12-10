@@ -12,11 +12,11 @@ const mark = (e, src, field, id) => { e.dataset.source = src; e.dataset.field = 
 // Find the pieces a ball's design is made of: draw its seam map, flood-fill the areas the seams enclose, fold
 // specks into their neighbours, and cut the real art into one image per piece. The middle stays; the rest swing out.
 const seamCache = new Map();
-const seamPieces = (r, parts) => {
+const seamPieces = (r, parts, N = 204, urls = true) => {
 const art = (() => { const m = /url\("(.*)"\)/.exec(window.bk && window.bk.ballBg ? window.bk.ballBg(r) : ''); return m ? m[1] : null; })();
 if (!art || !parts.lines) return Promise.resolve(null);
-const key = art + '|' + parts.lines; if (seamCache.has(key)) { const hit = seamCache.get(key); seamCache.delete(key); seamCache.set(key, hit); return hit; }
-const N = 204, load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const key = art + '|' + parts.lines + '|' + N + (urls ? '' : 'L'); if (seamCache.has(key)) { const hit = seamCache.get(key); seamCache.delete(key); seamCache.set(key, hit); return hit; }
+const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const job = Promise.all([load(art), load('data:image/svg+xml,' + encodeURIComponent(parts.lines))]).then(([ai, li]) => {
 const cv = (w) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
 const lc = cv(N), lg = lc.getContext('2d'); lg.drawImage(li, 0, 0, N, N);
@@ -73,13 +73,17 @@ const anchor = anchors.get(src.g) || {x: src.hx, y: src.hy};
 const rot = cross.has(src.g) ? 0 : -(18 + 17 * Math.abs(uy));
 return {tx: flip * ux * push * .65, ty: uy * push * .65, r: flip * rot, dl: 0.09, hx: flip === 1 ? anchor.x : N - 1 - anchor.x, hy: anchor.y};
 };
-return list.map((G) => {
-const c = cv(N), g = c.getContext('2d'), out = g.createImageData(N, N);
+const pieces = list.map((G) => {
+let url = null;
+if (urls) { const c = cv(N), g = c.getContext('2d'), out = g.createImageData(N, N);
 G.px.forEach((i) => { const k = i * 4; out.data[k] = ad.data[k]; out.data[k + 1] = ad.data[k + 1]; out.data[k + 2] = ad.data[k + 2]; out.data[k + 3] = ad.data[k + 3]; });
-g.putImageData(out, 0, 0);
-const m = motion(G), src = G.g >= 100000 ? groups.get(G.g - 100000) : G;
-return {url: c.toDataURL(), stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((m.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
+g.putImageData(out, 0, 0); url = c.toDataURL(); }
+const m = motion(G);
+return {url, g: G.g, cx: (G.cx + .5) * s - 1, cy: (G.cy + .5) * s - 1, stay: G.stay, ox: ((m.hx + .5) * s - 1).toFixed(2), oy: ((m.hy + .5) * s - 1).toFixed(2), tx: m.tx.toFixed(2), ty: m.ty.toFixed(2), r: m.r.toFixed(1), dl: m.dl.toFixed(3)};
 });
+// The 3D view also needs the map of which piece each pixel belongs to.
+if (!urls) pieces.labels = {N, fin};
+return pieces;
 });
 seamCache.set(key, job);
 while (seamCache.size > 24) seamCache.delete(seamCache.keys().next().value);
@@ -181,6 +185,7 @@ orb.tabIndex = 0; orb.setAttribute('role', 'button'); orb.setAttribute('aria-lab
 orb.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
 };
 
+window.bkSeamPieces = seamPieces;
 const orbOf = (r, size) => {
 const b = cssBall(r); const o = mk('div', 'bk-orbx'); o.style.width = o.style.height = size + 'px';
 const ball = mk('div', ('bk-ballc ' + b.cls).trim()); ball.style.setProperty('--c', b.c); ball.style.background = ballBg(r); o.append(ball); return o;

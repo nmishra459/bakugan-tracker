@@ -85,9 +85,14 @@
 .bk-tc-view button:focus-visible{outline:2px solid var(--c);outline-offset:1px}
 .bk.light .bk-tc-view button{color:color-mix(in srgb,var(--c) 70%,#171717)}
 .bk.light .bk-tc-view button[aria-pressed=true]{color:#171717}
-.bk-tc-stage>.bk-3d{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;cursor:grab;touch-action:pan-y;transition:opacity .25s}
+.bk-tc-stage>.bk-3d{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;pointer-events:none;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:opacity .25s}
+.bk-3d canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.bk-tc-stage>.bk-3d:focus-visible{outline:2px solid var(--c);outline-offset:4px}
 .bk-tc-stage>.bk-3d.held{cursor:grabbing}
 .bk-tc-stage.is3d>.bk-3d{opacity:1;pointer-events:auto}
 .bk-tc-stage>.bk-orbx.bk-tc-orb{transition:transform .12s ease,opacity .25s}
-.bk-tc-stage.is3d>.bk-tc-orb{opacity:0;pointer-events:none}
-.bk-tc-stage.p3d>.bk-orbx.bk-tc-orb{opacity:0;transition:none}
+.bk-tc-stage.is3d>.bk-orbx.bk-tc-orb{opacity:0;pointer-events:none;animation:none}
+.bk-tc-stage.p3d>.bk-orbx.bk-tc-orb{opacity:0;transition:none;animation:none}
+.bk-tc-stage>.bk-tc-nav{z-index:2}
+@keyframes bk3din{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}70%{transform:translate(-50%,-50%) scale(1.12);opacity:1}100%{transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:no-preference){.bk-tc-stage.is3d>.bk-3d.intro{animation:bk3din .8s cubic-bezier(.2,.9,.3,1.2)}}
