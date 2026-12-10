@@ -230,6 +230,7 @@ const brawl = window.bkBrawl = window.bkBrawl || {a: null, b: null, phase: 'read
 const sendToBrawl = (id) => {
 if (brawl.a === id || brawl.b === id) return;
 brawl[brawl.next] = id; brawl.next = brawl.next === 'a' ? 'b' : 'a'; brawl.phase = 'ready';
+const arena=document.querySelector('#brawl details');if(arena)arena.open=true;
 dash.draw('brawl');
 document.querySelectorAll('#brawl').forEach((s) => s.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'}));
 };
