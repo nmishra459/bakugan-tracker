@@ -189,3 +189,7 @@
 .bk-ed-ghost.bye{opacity:0}
 @media (prefers-reduced-motion:reduce){.bk-ed-wrap,.bk-ed-ghost{transition:none}}
 
+/* Support grouping (Type / All): takes the Bakugan grouping's place while Support is showing */
+#display-case .bk-smodes{display:none}
+#display-case.sup-on .bk-fmode[aria-label="Group by"]{display:none}
+.bk-sbox>.bk-fg.round>i{border-radius:50%}
