@@ -57,6 +57,10 @@ def validate(name, rows):
             seen.add(ident)
             if row[3] not in SCHEMA['wishlistKinds'] or row[6] not in SCHEMA['wishlistStatuses']:
                 error('invalid kind or status')
+            if row[2] not in SCHEMA['wishlistGroups']:
+                error('unknown group')
+            elif SCHEMA['wishlistGroups'][row[2]] != row[3]:
+                error('kind does not match group')
             if row[5] and not re.fullmatch(r'/_blob/[0-9a-f]{32}', row[5]):
                 error('unsupported photo reference')
             continue

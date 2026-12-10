@@ -18,6 +18,7 @@ const SCHEMA = /*SCHEMA*/{
     "support": ["#", "Name", "Type", "Season", "Attribute", "Accent", "Est. Value (USD)", "Notes"],
     "wishlist": ["ID", "Section", "Group", "Kind", "Tag", "Photo", "Status", "Name"]
   },
+  "wishlistGroups": {"Figures": "Figure", "Gate Cards": "Card", "Ability Cards": "Card"},
   "wishlistKinds": ["Figure", "Card"],
   "wishlistStatuses": ["Wanted", "Got"]
 }/*END*/;

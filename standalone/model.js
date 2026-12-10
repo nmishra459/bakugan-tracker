@@ -25,6 +25,8 @@ for (const raw of rows.slice(1)) {
   if (!id || !section || seen.has(id)) throw Error('wishlist: missing or duplicate ID/section');
   seen.add(id);
   if (!schema.wishlistKinds.includes(kind) || !schema.wishlistStatuses.includes(status)) throw Error('wishlist: invalid kind or status');
+  if (!Object.hasOwn(schema.wishlistGroups, group)) throw Error('wishlist: unknown group');
+  if (schema.wishlistGroups[group] !== kind) throw Error('wishlist: kind does not match group');
   if (photo && !/^\/_blob\/[0-9a-f]{32}$/.test(photo)) throw Error('wishlist: unsupported photo reference');
 }
 return clone(snapshot);
