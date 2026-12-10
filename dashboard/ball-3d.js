@@ -278,6 +278,8 @@ if (k === 'matte' || k === 'granite' || k === 'camo') return {spec: .07, shin: 1
 if (k === 'pearl' || k === 'frost') return {spec: .48, shin: 28, metal: .2};
 return {spec: .48, shin: 48, metal: 0};
 };
+// The core glows in the piece's attribute colour, except Gundalian Invaders Darkus pieces, which glow green.
+const glowOf = (r) => (r.group === 'Darkus' && r.season === 'Gundalian Invaders' ? '#2fd07a' : (window.bk.C || {})[r.group] || '#b4bcc9');
 const rgb = (hex) => { const n = parseInt(String(hex || '#333').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
 let loaded = '', pending = null, cur = null, raf = 0, ang = 0, vel = 0, lastT = 0, held = false, size = 0, intro = 0;
@@ -302,6 +304,15 @@ loaded = key; return rig;
 pending = {key, job}; job.finally(() => { if (pending && pending.job === job) pending = null; });
 return job;
 };
+// The core's light added on top: with GREATER only where a piece is in front of it, with LEQUAL where it shows.
+const glowThrough = (test) => {
+if (openV <= 0.01) return;
+gl.depthMask(false); gl.depthFunc(test); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.blendFunc(gl.ONE, gl.ONE);
+gl.uniform1f(loc.uCore, 1); gl.uniform1f(loc.uLab, 0); gl.uniform1f(loc.uThru, 1);
+gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, nCore);
+gl.uniform1f(loc.uThru, 0); gl.uniform1f(loc.uCore, 0); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+gl.bindBuffer(gl.ARRAY_BUFFER, bShell); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0);
+};
 const draw = () => {
 if (!gl || !cur || !rig) return;
 const dpr = Math.min(window.devicePixelRatio || 1, 3), w = Math.round(size * ROOM * dpr);
@@ -325,16 +336,13 @@ gl.depthMask(false); gl.enable(gl.CULL_FACE);
 gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, nShell);
 gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, nShell);
 gl.depthMask(true); gl.disable(gl.CULL_FACE);
+// The see-through shell dims the core behind it, so its light is added back over the shell.
+glowThrough(gl.LEQUAL);
 } else {
 gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, nShell);
 // The core's glow through whatever piece is in front of it: the core again, drawn only where something is
 // nearer, and added as light.
-if (openV > 0.01) {
-gl.depthMask(false); gl.depthFunc(gl.GREATER); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.blendFunc(gl.ONE, gl.ONE);
-gl.uniform1f(loc.uCore, 1); gl.uniform1f(loc.uLab, 0); gl.uniform1f(loc.uThru, 1);
-gl.bindBuffer(gl.ARRAY_BUFFER, bCore); gl.vertexAttribPointer(loc.aP, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, nCore);
-gl.uniform1f(loc.uThru, 0); gl.uniform1f(loc.uCore, 0); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-}
+glowThrough(gl.GREATER);
 }
 };
 const ease = (k) => (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
@@ -422,7 +430,7 @@ if (!init()) { tabs.remove(); stage.classList.remove('is3d', 'p3d'); return; }
 if (first) stage.classList.add('p3d');
 if (!grip.dataset.on) { handle(); grip.dataset.on = '1'; }
 size = px; grip.style.width = grip.style.height = px + 'px'; cv.style.width = cv.style.height = Math.round(px * ROOM) + 'px';
-cur = {stage, r, fin: finishOf(r), clear: window.bkBallArt ? window.bkBallArt.clear(r) : false, glow: rgb((window.bk.C || {})[r.group] || '#b4bcc9')};
+cur = {stage, r, fin: finishOf(r), clear: window.bkBallArt ? window.bkBallArt.clear(r) : false, glow: rgb(glowOf(r))};
 if (grip.parentNode !== stage) { stage.append(grip); ang = 0; vel = motion ? SPIN : 0; phase = 'closed'; openV = 0; grip.classList.remove('open'); }
 grip.setAttribute('aria-label', (grip.classList.contains('open') ? 'Close' : 'Open') + ' the 3D ball');
 const mine = cur;
