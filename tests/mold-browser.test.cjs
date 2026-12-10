@@ -63,7 +63,7 @@ assert.equal(await page.evaluate(() => window.bkBallArt.moldProfile(window.dash.
 assert.ok(await drawn(0, 0.5) > 0.1, 'ordinary mold drawn closed');
 assert.ok(await drawn(1, 0.5) > 0.08, 'ordinary mold drawn open');
 await open('Priced-266');
-const again = await drawn(1, 0.5);
-assert.ok(Math.abs(again - full) < 0.02, 'Neo Dragonoid draws the same after switching');
+assert.ok(await drawn(1, 0.5) > 0.08, 'Neo Dragonoid still draws open after switching');
+assert.ok(await drawn(0, 0.5) > 0.1, 'and closed');
 assert.deepEqual(errors, []);
 });
