@@ -9,7 +9,7 @@ const icon = (paths) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths +
 const SHUFFLE = icon('<path d="M3 7h4l10 10h4M3 17h4l10-10h4M18 4l3 3-3 3M18 14l3 3-3 3"/>');
 const GEAR = icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
 const nameOf = (r) => r.bakugan || 'Bakugan';
-const labelOf = (r) => [r.group, r.bakugan, r.finish].filter(Boolean).join(' · ');
+const labelOf = (r) => [r.bakugan, r.group, r.finish].filter(Boolean).join(' · ');
 const poolOf = () => {
 const d = window.dash.data('all');
 return d.status === 'ok' ? d.data.filter((r) => r.bakugan && r.group).sort((a, b) => labelOf(a).localeCompare(labelOf(b))) : [];
