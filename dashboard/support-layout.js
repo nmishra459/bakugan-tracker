@@ -1,6 +1,8 @@
 // Rectangular category regions with collision-aware, price-proportional circle packing.
 (function(root){
-function layout(groups,width){
+// opts.fill: how much of the canvas the pieces may cover (a single shelf, as in All, can take more), default .04.
+function layout(groups,width,opts){
+const fill=(opts&&opts.fill)||.04, grow=Math.sqrt(fill/.04);
 const W=Math.max(260,Math.floor(width)), gap=12, pad=12, header=34, space=7;
 const weight=r=>Math.sqrt(Math.pow(Math.max(r.value||0,3),.85));
 const ordered=groups.filter(g=>g.rs.length).slice().sort((a,b)=>b.rs.length-a.rs.length||a.key.localeCompare(b.key));
@@ -8,7 +10,7 @@ if(!ordered.length)return {width:W,height:0,tiles:[]};
 // Limit the aggregate icon footprint to a fraction of the available canvas.
 // A shared scale preserves relative prices and prevents repricing from bloating the layout.
 const footprint=ordered.reduce((sum,g)=>sum+g.rs.reduce((a,r)=>a+weight(r)**2,0),0);
-const scale=Math.min(8,Math.max(4.2,W/100),Math.sqrt(W*W*.04/footprint), (Math.min(W,260)-2*pad)/(2*Math.max(...ordered.flatMap(g=>g.rs.map(weight)))));
+const scale=Math.min(8*grow,Math.max(4.2,W/100)*grow,Math.sqrt(W*W*fill/footprint), (Math.min(W,260)-2*pad)/(2*Math.max(...ordered.flatMap(g=>g.rs.map(weight)))));
 function tile(g,w){
 const items=g.rs.slice().sort((a,b)=>weight(b)-weight(a)||String(a.id).localeCompare(String(b.id))).map(row=>({row,r:weight(row)*scale}));
 const placed=[];

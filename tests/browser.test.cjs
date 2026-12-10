@@ -399,7 +399,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     await page.waitForFunction(()=>window.bkBallArt&&window.bk&&window.dash.data('wishlist').status==='ok');
     const icons=page.locator('button.bk-icon-switch');
-    assert.equal(await icons.count(),8);
+    assert.equal(await icons.count(),11);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
       assert.equal(await button.locator('.bk-icon-label').textContent(),label);
@@ -421,6 +421,30 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await viewer.waitFor({state:'hidden'});
     }
     assert.deepEqual(errors,[]);await ctx.close();
+  });
+
+  await t.test('Breakdown All packs every piece into one cluster, for Bakugan and Support',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.locator('#display-case').scrollIntoViewIfNeeded();
+      await page.click('#display-case .bk-fmode button[data-mode=all]');
+      await page.waitForFunction(()=>document.querySelectorAll('#display-case .bk-dcase:not(.bk-scase) .bk-fg').length===1);
+      // The attribute panel stays, and hovering an attribute spotlights only its balls.
+      assert.equal(await page.$eval('#display-case .bk-dv[data-v=attr]',e=>e.classList.contains('on')),true);
+      await page.locator('#display-case .bk-dv.on .bk-row').first().hover();
+      const lit=await page.$$eval('#display-case .bk-dcase:not(.bk-scase) .bk-fb',bs=>bs.filter(b=>!b.classList.contains('dim')).length);
+      const all=await page.$$eval('#display-case .bk-dcase:not(.bk-scase) .bk-fb',bs=>bs.length);
+      assert.ok(lit>0&&lit<all);
+      await page.mouse.move(2,2);
+      await page.click('#display-case .bk-ksw button[data-k=support]');
+      await page.click('#display-case .bk-smodes button[data-sm=all]');
+      await page.waitForFunction(()=>document.querySelectorAll('#display-case .bk-sbox>.bk-fg').length===1);
+      // The side panel still breaks Support down by type.
+      assert.ok(await page.$$eval('#display-case .bk-scase .bk-row',r=>r.length)>1);
+      await page.click('#display-case .bk-smodes button[data-sm=type]');
+      await page.waitForFunction(()=>document.querySelectorAll('#display-case .bk-sbox>.bk-fg').length>1);
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
   });
 
   await t.test('backup operations cannot overlap across tabs',async()=>{

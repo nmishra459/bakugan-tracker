@@ -94,7 +94,7 @@ st.back = sec.querySelector('.bk-fback');
 st.btns.forEach((b) => b.addEventListener('click', () => {
 if (st.mode === b.dataset.mode) return;
 st.mode = b.dataset.mode; st.regroup = true;
-sec.querySelectorAll('.bk-dv').forEach((v) => { const on = v.dataset.v === st.mode; v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); });
+sec.querySelectorAll('.bk-dv').forEach((v) => { const on = v.dataset.v === (st.mode === 'all' ? 'attr' : st.mode); v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); });
 st.btns.forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
 if (st.zoom && st.zoomTo) st.zoomTo(null);
 dash.draw('field');
@@ -104,7 +104,7 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.zoom &&
 // The attribute panel beside the case: hovering an attribute spotlights its cluster, clicking zooms into it.
 window.addEventListener('bk:soft', () => { if (st.paint) st.paint(); }, {signal: st.ac.signal});
 window.addEventListener('bk:attrhl', (e) => { if (!st.paint) return; st.hover = e.detail || null; st.paint(); }, {signal: st.ac.signal});
-window.addEventListener('bk:attrzoom', (e) => { if (!st.zoomTo) return; st.zoomTo(st.zoom === e.detail ? null : e.detail); }, {signal: st.ac.signal});
+window.addEventListener('bk:attrzoom', (e) => { if (!st.zoomTo || st.mode === 'all') return; st.zoomTo(st.zoom === e.detail ? null : e.detail); }, {signal: st.ac.signal});
 return st;
 },
 update: (el, st) => {
@@ -144,7 +144,8 @@ const bigSet = new Set(big);
 defsG = big.map((m) => { const top = pieces.filter((r) => window.bkMold(r.bakugan) === m).sort((a, b) => (b.value || 0) - (a.value || 0))[0];
 return {key: 'm:' + m, label: m, color: C[top.group] || C.Other, test: (r) => window.bkMold(r.bakugan) === m}; });
 defsG.push({key: 'm:~other', label: 'Other molds', color: '#8b96ab', test: (r) => !bigSet.has(window.bkMold(r.bakugan))});
-} else defsG = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'].map((g) => ({key: g, label: g, color: C[g] || C.Other, test: (r) => r.group === g}));
+} else if (st.mode === 'all') defsG = [{key: 'all', label: 'All Bakugan', color: '#8b96ab', test: () => true}];
+else defsG = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribute-less'].map((g) => ({key: g, label: g, color: C[g] || C.Other, test: (r) => r.group === g}));
 groups = defsG.map((g) => ({...g, items: pieces.filter(g.test)})).filter((g) => g.items.length);
 
 // ---- layout: pack each cluster round, then pack the clusters round too (room under each for its label) ----
@@ -296,8 +297,10 @@ st.balls.forEach((b, id) => { if (!seen.has(id)) { b.remove(); st.balls.delete(i
 // ---- dimming ----
 st.paint = () => {
 const soft = window.bkSoftTest ? window.bkSoftTest(st.mode) : null;
-const focus = st.zoom || st.hover;
-st.balls.forEach((b) => { const n = b.__n; b.classList.toggle('dim', !!(focus && n.g.key !== focus)); b.classList.toggle('soft', !!(soft && !soft(n.r))); });
+// In the one-cluster view, the attribute panel spotlights that attribute's balls within it.
+const one = st.mode === 'all', focus = one ? st.hover : st.zoom || st.hover;
+st.balls.forEach((b) => { const n = b.__n; b.classList.toggle('dim', !!(focus && (one ? n.r.group : n.g.key) !== focus)); b.classList.toggle('soft', !!(soft && !soft(n.r))); });
+if (one) { st.gEls.forEach((e) => e.classList.remove('dim')); st.lEls.forEach((e) => e.classList.remove('dim')); return; }
 st.gEls.forEach((e, k) => e.classList.toggle('dim', !!(focus && k.split('|')[0] !== focus)));
 st.lEls.forEach((e, k) => e.classList.toggle('dim', !!(focus && k.split('|')[0] !== focus)));
 };
@@ -805,7 +808,7 @@ richSide('sidePrice', () => ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, 
 test: (r) => tierOfP(r.value) === t, icon: (g) => { const i = document.createElement('i'); i.className = 'bk-tico'; i.style.setProperty('--c', g.color); i.textContent = t; return i; }})), 'value', true);
 // Soft highlight for the case: what the active panel's chips pick, without regrouping anything.
 window.bkSoftTest = (mode) => {
-if (mode === 'attr') { const sn = seasonSel.s; return !sn.size ? null : (r) => sn.has(seasonOfP(r)); }
+if (mode === 'attr' || mode === 'all') { const sn = seasonSel.s; return !sn.size ? null : (r) => sn.has(seasonOfP(r)); }
 const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : ''];
 if (!p || (!p.a.size && !p.s.size && !p.z.size)) return null;
 return (r) => (!p.a.size || p.a.has(r.group)) && (!p.s.size || p.s.has(seasonOfP(r))) && (!p.z.size || p.z.has(window.bkSub(r)));
