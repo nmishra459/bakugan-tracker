@@ -12,7 +12,6 @@ The installer is not code-signed, so Windows SmartScreen will warn before runnin
 
 - Everything the public site does, offline: Collection, Wishlist and Edit tabs, search, compact tiers, PNG and CSV downloads.
 - Backup and restore through the Backup button: JSON, or ZIP with photos. A restore stays in the app until you return to published data, and survives closing and reopening it.
-- **Edit → Desktop backups → Save snapshot** writes a timestamped JSON backup to the app's own folder, `%LOCALAPPDATA%\com.nmishra.bakugan.collection\backups`. It never writes anywhere else.
 
 ## Limits
 
@@ -23,7 +22,7 @@ The installer is not code-signed, so Windows SmartScreen will warn before runnin
 
 ## How it is checked
 
-- `tests/desktop.test.cjs` stages the app's files and runs them in Chromium under the app's own content security policy with all outside network access refused. It checks the staged files, loading with no policy violations or errors, the desktop snapshot command (stubbed), JSON and ZIP backup and restore through the dialog, photos and data surviving a reload, and returning to published data.
+- `tests/desktop.test.cjs` stages the app's files and runs them in Chromium under the app's own content security policy with all outside network access refused. It checks the staged files, loading with no policy violations or errors, JSON and ZIP backup and restore through the dialog, photos and data surviving a reload, and returning to published data.
 - The Windows workflow compiles the app and builds the installer.
 - Not automated: running the installer and clicking through the installed app on Windows. Do that by hand after changes to `src-tauri/`, `standalone/` or the backup flow.
 

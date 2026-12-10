@@ -129,7 +129,7 @@ dashboard/
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
-                    IndexedDB), desktop.js (the desktop app's snapshot button) and page chrome
+                    IndexedDB) and page chrome
 src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
 tools/              update_data.py: rebuild data/ from CSV exports
