@@ -90,6 +90,8 @@ while (seamCache.size > 24) seamCache.delete(seamCache.keys().next().value);
 job.catch(() => { if (seamCache.get(key) === job) seamCache.delete(key); });
 return job;
 };
+// The colour the inside glows when a ball opens: the attribute's, or green for Gundalian Invaders Darkus.
+const glowOf = (r) => (r.group === 'Darkus' && r.season === 'Gundalian Invaders' ? '#2fd07a' : C[r.group] || '#b4bcc9');
 const spinnable = (orb, r) => {
 const ball = orb.querySelector('.bk-ballc'); if (!ball) return;
 orb.classList.add('bk-spin'); orb.title = 'Drag to spin, click to open';
@@ -127,14 +129,18 @@ if (!rig) {
 rig = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 rig.setAttribute('viewBox', '-1 -1 102 102'); rig.setAttribute('class', 'bk-rig'); rig.setAttribute('aria-hidden', 'true');
 const quarters = `<g class="bo bo-bl">${parts.bl}</g><g class="bo bo-br">${parts.br}</g><g class="bo bo-tl">${parts.tl}</g><g class="bo bo-tr">${parts.tr}</g><g class="bo bo-c">${parts.center}</g>`;
-rig.innerHTML = `<defs>${parts.defs}</defs><g class="bo-all"><ellipse class="bo-in" cx="50" cy="52" rx="17" ry="26" fill="${parts.inside}" stroke="${parts.ink}" stroke-width="2"/>${quarters}</g>`;
+// The inside glows in the piece's attribute colour as it opens (green for Gundalian Invaders Darkus, as in 3D),
+// and that light shows through the centre plates in front of it.
+const gc = glowOf(r);
+rig.style.setProperty('--edge', parts.inside);
+rig.innerHTML = `<defs>${parts.defs}<radialGradient id="bkoglow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".22" stop-color="${gc}" stop-opacity=".95"/><stop offset=".6" stop-color="${gc}" stop-opacity=".35"/><stop offset="1" stop-color="${gc}" stop-opacity="0"/></radialGradient></defs><g class="bo-all"><ellipse class="bo-in" cx="50" cy="52" rx="17" ry="26" fill="${parts.inside}" stroke="${parts.ink}" stroke-width="2"/><ellipse class="bo-glow" cx="50" cy="52" rx="15" ry="22" fill="url(#bkoglow)"/>${quarters}<circle class="bo-shine" cx="50" cy="51" r="17" fill="url(#bkoglow)"/></g>`;
 orb.append(rig);
 // Where the design's own seams cut it into pieces, open along those instead of the plain quarters.
 }
 // Choose the prepared rig only at the start of a fully closed cycle.
 if (panels && !renderedPanels && !orb.classList.contains('opening')) {
 const ps = panels, all = rig.querySelector('.bo-all');
-all.innerHTML = `<circle cx="50" cy="50" r="46.5" fill="${parts.inside}" stroke="${parts.ink}" stroke-width="2"/>` + ps.map((q) => `<image class="bo bo-p${q.stay ? ' stay' : ''}" href="${q.url}" x="-1" y="-1" width="102" height="102" style="--ox:${q.ox}px;--oy:${q.oy}px;--tx:${q.tx}px;--ty:${q.ty}px;--r:${q.r}deg;--dl:${q.dl}s"/>`).join('');
+all.innerHTML = `<circle cx="50" cy="50" r="46.5" fill="${parts.inside}" stroke="${parts.ink}" stroke-width="2"/><circle class="bo-glow" cx="50" cy="50" r="40" fill="url(#bkoglow)"/>` + ps.map((q) => `<image class="bo bo-p${q.stay ? ' stay' : ''}" href="${q.url}" x="-1" y="-1" width="102" height="102" style="--ox:${q.ox}px;--oy:${q.oy}px;--tx:${q.tx}px;--ty:${q.ty}px;--r:${q.r}deg;--dl:${q.dl}s"/>`).join('') + '<circle class="bo-shine" cx="50" cy="50" r="22" fill="url(#bkoglow)"/>';
 renderedPanels = true;
 }
 // turn upright the short way round first

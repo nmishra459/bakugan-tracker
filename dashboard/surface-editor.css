@@ -242,3 +242,18 @@ select.bk-ed-in{-webkit-appearance:none;appearance:none;cursor:pointer;color-sch
 .bk-rsub button:hover{border-color:var(--line)}
 .bk-rsub button[aria-pressed=true]{border-color:var(--fg);color:var(--fg)}
 
+
+/* Opening: the glowing inside, its light through the centre plates, thick pieces lifting toward you */
+.bk-rig .bo-glow{opacity:0;transform-origin:50px 51px;transform:scale(.6);transition:opacity .18s ease,transform .18s cubic-bezier(.4,0,.2,1)}
+.bk-orbx.open .bk-rig .bo-glow{opacity:1;transform:none;transition:opacity .2s ease .09s,transform .2s cubic-bezier(.2,1.4,.45,1) .09s}
+.bk-rig .bo-shine{opacity:0;mix-blend-mode:screen;pointer-events:none;transition:opacity .18s ease}
+.bk-orbx.open .bk-rig .bo-shine{opacity:.5;transition:opacity .25s ease .12s}
+.bk-orbx.open .bk-rig .bo{filter:drop-shadow(0 1.6px 0 var(--edge)) drop-shadow(0 1.5px 1.5px rgba(0,0,0,.4))}
+.bk-orbx.open .bk-rig .bo-tl{transform:translate(-15px,-2px) rotate(-52deg) scale(1.04)}
+.bk-orbx.open .bk-rig .bo-tr{transform:translate(15px,-2px) rotate(52deg) scale(1.04)}
+.bk-orbx.open .bk-rig .bo-bl{transform:translate(-9px,15px) rotate(-10deg) scale(1.04)}
+.bk-orbx.open .bk-rig .bo-br{transform:translate(9px,15px) rotate(10deg) scale(1.04)}
+.bk-orbx.open .bk-rig .bo-c{filter:none;transform:none}
+.bk-orbx.open .bk-rig .bo-p{transform:translate(var(--tx),var(--ty)) rotate(var(--r)) scale(1.05);filter:drop-shadow(0 1.6px 0 var(--edge)) drop-shadow(0 1.5px 1.5px rgba(0,0,0,.4))}
+.bk-orbx.open .bk-rig .bo-p.stay{transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){.bk-rig .bo-glow,.bk-rig .bo-shine{transition:none!important}}
