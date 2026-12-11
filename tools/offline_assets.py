@@ -13,10 +13,13 @@ paths.update((root / "icons").glob("*.png"))
 ordered = sorted(paths)
 digest = hashlib.sha256()
 for p in [*ordered, root / "sw.js"]:
-    # Include all runtime asset bytes, not timestamps or Git metadata.
+    # Hash each file's Git-compatible blob ID, computed from its actual bytes.
+    # This also allows regeneration from the exact Git tree without a checkout.
     digest.update(p.relative_to(root).as_posix().encode())
     digest.update(b"\0")
-    digest.update(p.read_bytes())
+    data = p.read_bytes()
+    blob_id = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+    digest.update(blob_id.encode())
     digest.update(b"\0")
 result = "const BK_OFFLINE = " + json.dumps({"version": digest.hexdigest()[:24], "assets": [p.relative_to(root).as_posix() for p in ordered]}, indent=2) + ";\n"
 target = root / "offline-assets.js"
