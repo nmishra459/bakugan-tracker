@@ -50,14 +50,14 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try {
       await page.locator('#attribute-champions').scrollIntoViewIfNeeded();
-      await page.locator('#attribute-champions .bk-champ header .bk-ballc').first().waitFor();
-      const emblems=await page.locator('#attribute-champions .bk-champ header').evaluateAll(headers=>headers.map(h=>{
+      await page.locator('#attribute-champions [data-draw="champs"] .bk-champ header .bk-ballc').first().waitFor();
+      const emblems=await page.locator('#attribute-champions [data-draw="champs"] .bk-champ header').evaluateAll(headers=>headers.map(h=>{
         const a=h.querySelector('h3').textContent, ball=h.querySelector('.bk-ballc');
         const expected=document.createElement('div');
         expected.style.background=window.bkBallArt.ballBg(window.bkBallArt.attrBall(a));
         return {attribute:a,opaque:!ball.classList.contains('clear'),canonical:ball.style.background===expected.style.background};
       }));
-      assert.ok(emblems.some(e=>e.attribute==='Pyrus'));
+      assert.deepEqual(emblems.map(e=>e.attribute).sort(),['Aquos','Darkus','Haos','Pyrus','Subterra','Ventus']);
       assert.ok(emblems.every(e=>e.opaque&&e.canonical),JSON.stringify(emblems));
       assert.deepEqual(errors,[]);
     } finally {await ctx.close();}
