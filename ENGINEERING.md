@@ -116,7 +116,9 @@ dashboard/
   inventory-table.js inventory table sorting and rendering
   showcase.js        ranking and showcase cards
   facts.js          per-piece rank, tier and copies for the cards
-  card.js           the trading card (and Brawl state)
+  card-motion.js    Procedural seam segmentation, opening and spin interactions
+  card.js           Trading card rendering and shared Brawl state
+  card-extras.js    Daily spotlight and Brawl arena
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
   champs.js         Showcase: switching between per-attribute and the overall shelf
@@ -125,7 +127,8 @@ dashboard/
   support-showcase.js Support ranking cards and shelf
   support-breakdown.js Support clusters, donut and interaction
   reveal.js         sections fade in as they scroll into view
-  config.js         the Edit tab
+  config-fields.js  Inventory editor inputs, dropdowns and swatches
+  config.js         Inventory editor table and persistence
   wishdata.js       Wishlist loaders and photo sizes
   wish.js           Wishlist shared state, category helpers and edit readiness
   wish-legacy.js    Legacy Google Sheets Wishlist persistence adapter

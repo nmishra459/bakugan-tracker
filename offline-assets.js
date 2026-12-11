@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "f67571fcba0f432c3f21bcd7",
+  "version": "d2ebedaa1be614cd630214b5",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -8,9 +8,12 @@ const BK_OFFLINE = {
     "dashboard/breakdown-field.js",
     "dashboard/breakdown-summary.js",
     "dashboard/breakdown.css",
+    "dashboard/card-extras.js",
+    "dashboard/card-motion.js",
     "dashboard/card.js",
     "dashboard/champs.js",
     "dashboard/compact-wishlist.css",
+    "dashboard/config-fields.js",
     "dashboard/config.js",
     "dashboard/core.js",
     "dashboard/extra.css",
