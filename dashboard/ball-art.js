@@ -194,7 +194,7 @@ const bevel = (d) => { if (ids.raw || !ids.bevel) return '';
 const id = ids.bevel + (ids.n = (ids.n || 0) + 1); ids.defs = (ids.defs || '') + `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
 return `<g clip-path="url(#${id})" fill="none" stroke-width="1.5" stroke-linejoin="round"><path d="${d}" stroke="#fff" stroke-opacity=".34" transform="translate(0 1.2)"/></g>`; };
 // See-through pieces show the far side's panel lines faintly through the shell.
-const back = glass ? `<g opacity=".2" transform="translate(50 50) scale(.86) translate(-50 -50)" fill="none" stroke="${ink}" stroke-width="1.6">${[...v.c, ...v.s].map(([, d]) => `<path d="${d}"/>`).join('')}<g transform="matrix(-1 0 0 1 100 0)">${v.s.map(([, d]) => `<path d="${d}"/>`).join('')}</g></g>` : '';
+const back = glass && !ids.raw ? `<g opacity=".2" transform="translate(50 50) scale(.86) translate(-50 -50)" fill="none" stroke="${ink}" stroke-width="1.6">${[...v.c, ...v.s].map(([, d]) => `<path d="${d}"/>`).join('')}<g transform="matrix(-1 0 0 1 100 0)">${v.s.map(([, d]) => `<path d="${d}"/>`).join('')}</g></g>` : '';
 const shell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${pl.b}"/>`;
 const glassShell = pl.shell || `<circle cx="50" cy="50" r="48" fill="${sh ? d3.color(pl.b).brighter(sh.l < .16 ? 1.4 : .45).formatHex() : pl.b}"/>`;
 // Treatment surface effects: camo blotches and a steel half sit under the plates; specks, glitter and brushing on top.
@@ -204,9 +204,9 @@ let over = '';
 if (pl.fx === 'dots') for (let n = 0; n < 40; n++) over += `<circle cx="${(4 + (n * 37) % 92).toFixed(0)}" cy="${(4 + (n * 53) % 92).toFixed(0)}" r="${(1.1 + (n % 3) * .7).toFixed(1)}" fill="#111" opacity=".85"/>`;
 if (pl.fx === 'glitter') for (let n = 0; n < 34; n++) over += `<circle cx="${(4 + (n * 41) % 92).toFixed(0)}" cy="${(4 + (n * 29) % 92).toFixed(0)}" r="1" fill="#fff"/>`;
 if (pl.fx === 'brush') for (let y = 6; y < 96; y += 4) over += `<path d="M0,${y} L100,${y}" stroke="#fff" stroke-opacity=".16" stroke-width=".7"/>`;
-let b = (glass ? `<g opacity=".66">${glassShell}</g><circle cx="50" cy="50" r="48" fill="#fff" opacity=".1"/>${back}` : shell)
+let b = (glass ? `<g opacity=".66">${glassShell}</g>${ids.raw ? '' : '<circle cx="50" cy="50" r="48" fill="#fff" opacity=".1"/>'}${back}` : shell)
 + under + `${paint(v.c)}${paint(v.s)}<g transform="matrix(-1 0 0 1 100 0)">${paint(v.s)}</g>` + over;
-if (pearl(r)) b += `<circle cx="50" cy="50" r="48" fill="#fff" opacity=".25"/>`;
+if (!ids.raw && pearl(r)) b += `<circle cx="50" cy="50" r="48" fill="#fff" opacity=".25"/>`;
 return b;
 };
 const sp = splitOf(r), hc = halfClear(r);
@@ -217,7 +217,7 @@ const top = body(palette(sp ? {...r, group: sp[0]} : r, ids.rb), whole || hc ===
 s += `<g clip-path="url(#${pre}top)">${top}</g><g clip-path="url(#${pre}bot)">${bot}</g>`;
 s += `<path d="M2,50 L98,50" stroke="${INK}" stroke-width="2.6"/>`;
 } else s += body(palette(r, ids.rb), clear(r));
-s += `<circle cx="50" cy="50" r="48" fill="url(#${ids.shade}${shadeOf(r)})"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/>`;
+s += ids.raw ? `</g>` : `<circle cx="50" cy="50" r="48" fill="url(#${ids.shade}${shadeOf(r)})"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="3"/>`;
 return s;
 };
 // The same armour, taken apart for the piece card's opening: the shell's two halves, the centre plates and the
@@ -262,6 +262,15 @@ const armorDefs = (p) => `<clipPath id="${p}clip"><circle cx="50" cy="50" r="47"
 + `<radialGradient id="${p}shadeD" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>`
 + `<radialGradient id="${p}shadeS" cx="36%" cy="30%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".46"/><stop offset=".6" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>`;
 const shadeOf = (r) => { const k = kind(r); return /^(metalgold|gold|bronze|bronzeattack|steel|bluecast|chrome)$/.test(k) ? 'M' : /^(matte|granite|camo)$/.test(k) ? 'D' : /^(pearl|frost)$/.test(k) ? 'S' : ''; };
+// The 3D renderer requests material artwork directly, never the presentation SVG.
+// Extend the circular clip beyond the texture's equator and use flat metal pigments;
+// the WebGL shader supplies all view-dependent light and the actual rear shell.
+const textureSvg = (r) => {
+const ids = {clip:'uclip',shade:'ushade',rb:'urb',raw:true};
+const body = armorBody(r,ids).replace(/url\(#urb(GA|G|S)\)/g, (_,k) => ({GA:'#f6d56b',G:'#d5a737',S:'#a9b4c4'})[k]);
+const defs = '<clipPath id="uclip"><circle cx="50" cy="50" r="51"/></clipPath><clipPath id="utop"><rect x="0" y="0" width="100" height="50"/></clipPath><clipPath id="ubot"><rect x="0" y="50" width="100" height="50"/></clipPath>';
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102"><defs>'+defs+'</defs><g>'+body.replace(/cx="50" cy="50" r="48"/g,'cx="50" cy="50" r="51"')+'</g></svg>';
+};
 const uriCache = new Map();
 // Shared geometry and definitions are identical for every URI; construct them lazily once.
 let uriDefs;
@@ -305,5 +314,5 @@ window.bkAttrIcon = attrIcon;
 const attrUri = (g) => { const m = ballBg(attrBall(g)).match(/url\("(.*)"\)$/); return m ? m[1] : ''; };
 const cssBall = (r) => { const k = kind(r); const cls = k.startsWith('a-') || !['gold', 'metalgold', 'bronze', 'steel', 'bluecast', 'rainbow'].includes(k) ? (k.startsWith('a-') ? '' : 'tr') : k; return {cls: (cls + (clear(r) ? ' clear' : '')).trim(), c: k === 'bluecast' ? '#3b8cff' : k === 'metalgold' ? '#e8b93a' : C[r.group] || C.Other}; };
 window.bkBallArtStats = () => ({...artStats, unique:uriCache.size});
-window.bkBallArt = Object.freeze({C, BASE7, kind, clear, ballBg, defs, ball, attrBall, attrIcon, attrUri, cssBall});
+window.bkBallArt = Object.freeze({C, BASE7, kind, clear, ballBg, textureSvg, defs, ball, attrBall, attrIcon, attrUri, cssBall});
 }
