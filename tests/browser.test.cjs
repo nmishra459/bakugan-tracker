@@ -501,8 +501,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
     try{
       const list=page.locator('#tier-list .bk-tl');
-      await list.locator('.bk-chip').first().waitFor();
-      await list.scrollIntoViewIfNeeded();
+      await page.locator('#tier-list').scrollIntoViewIfNeeded();
+      await list.locator('.bk-chip:visible').first().waitFor();
       await page.evaluate(()=>{window.bkCompactFilterMotionStats=null;document.querySelector('#all-pieces .bk-af[data-attr="Pyrus"]').click();});
       await page.waitForFunction(()=>window.bkCompactFilterMotionStats?.mode==='normal');
       const stats=await page.evaluate(()=>window.bkCompactFilterMotionStats);
