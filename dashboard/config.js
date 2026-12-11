@@ -26,6 +26,16 @@ const colsOf = (t) => (t.support ? SCOLS : COLS.filter((c) => !c.onlySeason || t
 const nameOf = (r) => r.bakugan || r.name || '';
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const E = {tab: 'priced', q: '', msg: null};
+const local = window.bkCollectionPersistence;
+let localBusy = false;
+const localRow = (t,id) => bkBackup.export().datasets[t.id].values.find((r,i)=>i>0&&String(r[0])===String(id));
+const localWrite = async (op, expected) => {
+ if(localBusy)throw Error('Another change is saving. Retry.');
+ if(!local?.ready())throw Error('Local collection storage is unavailable.');
+ localBusy=true;
+ try {await local.edit([op],expected);say('Saved locally.');}
+ finally {localBusy=false;dash.draw('editor');}
+};
 let mcpP = null;
 const call = async (tool, input) => {
 const m = await (mcpP = mcpP || runtime.use('mcp'));
@@ -69,8 +79,18 @@ const i = rows.findIndex((r, j) => j > 0 && r && String(r[0]).trim().toLowerCase
 if (i > 0) await call('update_values', {spreadsheetId: SHEET, range: 'Seasons!B' + (i + 1), values: [[season]]});
 else if (season) await call('append_values', {spreadsheetId: SHEET, range: 'Seasons!A1', values: [[name.trim(), season]]});
 };
-const save = (t, row, k, val, el) => {
+const save = (t, row, k, val, el, id) => {
 const col = colsOf(t).find((c) => c.k === k);
+if(local){
+ const original=el.dataset.orig, expected=Number(el.dataset.revision);
+ const current=localRow(t,id);
+ if(!current){say('Record no longer exists.',true);return;}
+ const next=current.slice();next[col.c.charCodeAt(0)-65]=cellOut(k,val);
+ el.classList.add('busy');
+ return localWrite({type:'update',dataset:t.id,id:String(id),row:next},expected).then(()=>{
+  el.dataset.orig=val;el.dataset.revision=String(local.revision());el.classList.add('ok');
+ }).catch(e=>{el.classList.add('bad');say(e.message,true);if(el.tagName==='INPUT')el.value=original;else{delete cache[t.id];dash.draw('editor');}}).finally(()=>el.classList.remove('busy'));
+}
 el.classList.remove('ok', 'bad'); el.classList.add('busy'); el.dataset.orig = val;
 return enqueue(async () => {
 try {
@@ -86,6 +106,13 @@ const addRow = (t, vals, btn, tr) => {
 const nm = String(t.support ? vals.name : vals.bakugan).trim();
 if (!nm) { say('Give the piece a name first.', true); return; }
 btn.disabled = true; btn.textContent = 'Saving…';
+if(local){
+ const rows=bkBackup.export().datasets[t.id].values;
+ const id=String(Math.max(0,...rows.slice(1).map(r=>Number(r[0])||0))+1);
+ const row=window.bkSchema.headers[t.id].map(()=> '');row[0]=id;
+ colsOf(t).forEach(c=>row[c.c.charCodeAt(0)-65]=cellOut(c.k,vals[c.k]??''));
+ return localWrite({type:'insert',dataset:t.id,id,row},local.revision()).then(()=>{tr.remove();setAdding(false);}).catch(e=>{btn.disabled=false;btn.textContent='Save';say(e.message,true);});
+}
 return enqueue(async () => {
 try {
 const d = dash.data(t.id), next = d3.max(d.status === 'ok' ? d.data : [], (r) => r.num || 0) + 1 || 1;
@@ -102,6 +129,7 @@ say('Added ' + nm + ' to ' + t.label + '.'); resync([t.id], 600);
 
 const delRow = (t, r, btn, tr) => {
 btn.disabled = true; tr.classList.add('gone');
+if(local)return localWrite({type:'delete',dataset:t.id,id:String(r.num)},Number(tr.dataset.revision)).catch(e=>{btn.disabled=false;tr.classList.remove('gone');say(e.message,true);});
 return enqueue(async () => {
 try {
 await call('update_spreadsheet', {spreadsheetId: SHEET, requests: [{deleteDimension: {range: {sheetId: t.sheetId, dimension: 'ROWS', startIndex: r.row - 1, endIndex: r.row}}}]});
@@ -165,18 +193,18 @@ if (col.opts) {
 // A dark, quiet picker (the browser's own dropdown can't be styled): a button that opens a small menu of options with their colour.
 el = mk('button', 'bk-ed-in bk-ed-pick' + (col.k === 'season' ? ' sea' : '')); el.type = 'button'; el.setAttribute('aria-haspopup', 'listbox'); el.setAttribute('aria-expanded', 'false');
 const paint = (v) => { el.replaceChildren(); if (v) { el.append(swatch(col.k, v), mk('span', null, shown(col.k, v))); el.title = v; } else { el.append(mk('span', 'none', '—')); el.title = ''; } el.dataset.val = v; };
-paint(col.opts.includes(val) ? val : '');
+paint(val || '');
 el.addEventListener('click', () => openMenu(el, col, el.dataset.val, (v) => { if (v === el.dataset.val) return; paint(v); onCommit(v, el); }));
 }
 else {
 el = mk('input', 'bk-ed-in'); el.type = 'text'; el.value = val; el.spellcheck = false; el.autocomplete = 'off';
 if (col.k === 'value') { el.inputMode = 'decimal'; el.classList.add('num'); }
-el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); if (e.key === 'Escape') { el.value = el.dataset.orig; el.blur(); } });
+el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !el.closest('.bk-ed-new')) el.blur(); if (e.key === 'Escape' && !el.closest('.bk-ed-new')) { el.value = el.dataset.orig; el.blur(); } });
 el.addEventListener('change', () => { if (el.value !== el.dataset.orig) onCommit(el.value, el); });
 }
 el.dataset.orig = val; el.setAttribute('aria-label', col.label);
 // The public copy can only look: nothing here can be changed.
-if (document.querySelector('.bk-static')) { if (el.tagName === 'INPUT') el.readOnly = true; else { el.tabIndex = -1; el.setAttribute('aria-disabled', 'true'); } el.classList.add('ro'); }
+if (document.querySelector('.bk-static') && !local) { if (el.tagName === 'INPUT') el.readOnly = true; else { el.tabIndex = -1; el.setAttribute('aria-disabled', 'true'); } el.classList.add('ro'); }
 return el;
 };
 
@@ -211,14 +239,14 @@ const buildBody = (t, d) => {
 const cols = colsOf(t);
 const tb = mk('tbody'), rows = [];
 d.data.forEach((r) => {
-const tr = mk('tr'); tr.append(mk('td', 'n', r.num == null ? '' : String(r.num)));
+const tr = mk('tr'); if(local)tr.dataset.revision=String(local.revision()); tr.append(mk('td', 'n', r.num == null ? '' : String(r.num)));
 // A B2 row noting another size or line (a 36 mm BakuBlaster, say) is marked for a look rather than moved.
 const odd = t.id === 'priced' && /\b\d{2}\s?mm\b|bakublaster|bakutech/i.test([r.finish, r.notes].join(' '));
 if (odd) { tr.classList.add('bk-ed-odd'); tr.title = 'Not a standard B2 size: check where this belongs'; }
 cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
 const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
 if (c.bool) td.className = 'tick';
-td.append(field(c, v, (nv, f) => save(t, r.row, c.k, nv, f))); tr.append(td); });
+const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(local){f.dataset.revision=String(local.revision());f.addEventListener('focus',()=>{if(Number(f.dataset.revision)!==local.revision()&&f.value===f.dataset.orig)dash.draw('editor');});}td.append(f);tr.append(td); });
 const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + nameOf(r));
 // Delete asks once: the × turns into "Delete" for a few seconds.
 let tm = 0;
@@ -243,7 +271,7 @@ dash.draw('editor', {
 mount: (el) => {
 warm();
 // Rows aren't rebuilt while a cell is being edited; they catch up when it's left.
-el.addEventListener('focusout', () => setTimeout(() => { if (!el.contains(document.activeElement) && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
+el.addEventListener('focusout', () => setTimeout(() => { if (!editing() && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
 // While this tab is open, pick up edits made in the Sheet every minute (just the tab on show).
 const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !pg.classList.contains('bk-off') && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
 // The bar and table frame are built once and kept, so search keeps its focus and nothing flickers.
@@ -260,6 +288,14 @@ const syncTxt = mk('span', null, 'Sync'); sync.append(syncTxt);
 sync.addEventListener('click', () => resync(null, 0));
 const open = mk('a', 'bk-ed-open', 'Sheet ↗'); open.href = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/edit'; open.target = '_blank'; open.rel = 'noopener';
 bar.append(seg, qi, add, sync, open);
+if(local){
+ const undo=mk('button','bk-ed-sync','Undo'),redo=mk('button','bk-ed-sync','Redo');
+ undo.type=redo.type='button';
+ const paint=()=>{undo.disabled=!local.canUndo();redo.disabled=!local.canRedo();};
+ const travel=async dir=>{if(localBusy)return;localBusy=true;paint();try{await local[dir]();say(dir==='undo'?'Change undone.':'Change redone.');}catch(e){say(e.message,true);}finally{localBusy=false;paint();dash.draw('editor');}};
+ undo.onclick=()=>travel('undo');redo.onclick=()=>travel('redo');
+ bar.append(undo,redo);paint();window.addEventListener('bk:collection-refresh',paint);
+}
 const msg = mk('p', 'bk-ed-msg'); msg.setAttribute('role', 'status'); msg.hidden = true;
 const wrap = mk('div', 'bk-ed-wrap'), tbl = mk('table', 'bk-ed-t');
 wrap.append(tbl);
@@ -275,6 +311,7 @@ const tr = mk('tr', 'bk-ed-new'), vals = t.support ? {name: '', type: 'Trap', at
 tr.append(mk('td', 'n', 'New'));
 cols.forEach((c) => { const td = mk('td', c.k === 'season' ? 'sea' : c.bool ? 'tick' : null), f = field(c, c.opts ? vals[c.k] || '' : c.bool ? false : '', (v) => { vals[c.k] = v; }); if (!c.opts) f.addEventListener('input', () => { vals[c.k] = f.value; }); td.append(f); tr.append(td); });
 const td = mk('td', 'x'), ok = mk('button', 'bk-ed-save', 'Save'), no = mk('button', 'bk-ed-cancel', '×'); ok.type = no.type = 'button'; no.setAttribute('aria-label', 'Cancel');
+tr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();if(!ok.disabled)addRow(t,vals,ok,tr);}if(e.key==='Escape'){e.preventDefault();setAdding(false);}});
 ok.addEventListener('click', () => addRow(t, vals, ok, tr)); no.addEventListener('click', () => setAdding(false));
 td.append(ok, no); tr.append(td);
 const tb = tbl.querySelector('tbody'); if (tb) tb.prepend(tr); newTr = tr;
@@ -294,7 +331,7 @@ if (E.msg) { ui.msg.textContent = E.msg.text; ui.msg.classList.toggle('bad', E.m
 // Don't swap rows out from under a cell someone is typing in.
 if (editing() && ui.tab === t.id) { el.dataset.stale = '1'; return; }
 if (d.status === 'ok') {
-const key = keyOf(d);
+const key = keyOf(d)+(local?'|'+local.revision():'');
 if (!cache[t.id] || cache[t.id].key !== key) cache[t.id] = {key, ...buildBody(t, d)};
 const c = cache[t.id];
 if (ui.tab !== t.id || ui.tbl.querySelector('tbody') !== c.tbody) {

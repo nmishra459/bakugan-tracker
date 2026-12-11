@@ -44,7 +44,7 @@ function edit(backup, operations){
  const b=model.validateBackup(backup);
  if(b.version!==2||!Array.isArray(operations)||!operations.length)throw Error('Invalid collection edit');
  for(const op of operations){
-  if(!op||!model.allNames.includes(op.dataset)||!['insert','update','delete'].includes(op.type))throw Error('Invalid collection operation');
+  if(!op||!model.allNames.includes(op.dataset)||!['insert','update','delete','move'].includes(op.type))throw Error('Invalid collection operation');
   const rows=b.datasets[op.dataset].values;
   const id=String(op.id??'').trim();
   if(!id)throw Error('Missing record ID');
@@ -53,6 +53,13 @@ function edit(backup, operations){
   if(op.type==='insert'&&at!==-1)throw Error('Record already exists');
   if(op.type!=='insert'&&at===-1)throw Error('Record not found');
   if(op.type==='delete'){rows.splice(at,1);continue;}
+  if(op.type==='move'){
+   if(op.dataset!=='wishlist')throw Error('Only wishlist rows can be reordered');
+   const row=rows.splice(at,1)[0];
+   const before=op.before==null?-1:rows.findIndex((r,i)=>i>0&&key(r[0])===key(op.before));
+   if(op.before!=null&&before<1)throw Error('Move target not found');
+   rows.splice(before<0?rows.length:before,0,row);continue;
+  }
   if(!Array.isArray(op.row)||op.row.some(x=>typeof x!=='string')||key(op.row[0])!==key(id))throw Error('Invalid record or changed ID');
   if(op.type==='insert')rows.push(op.row.slice());else rows[at]=op.row.slice();
  }

@@ -30,8 +30,8 @@ const refresh=async()=>{try{state=await request('status');failure='';}catch(e){i
 function setup(){
  const root=document.querySelector('.bk'),config=document.getElementById('config');
  if(!root||!config||dialog)return;
- const row=document.createElement('section');row.className='bk-offline-settings';
- row.innerHTML='<div><h3>Offline &amp; installation</h3><p>Manage downloaded photos and install the app.</p></div><button type="button" class="bk-findbtn" data-offline-open>Offline settings</button>';
+ const row=document.createElement('section');row.className='bk-settings-compact';
+ row.innerHTML='<button type="button" class="bk-findbtn" data-offline-open>Offline settings</button>';
  config.append(row);
  notice=document.createElement('span');notice.className='bk-offline-notice';notice.hidden=true;root.querySelector('.bk-topr')?.append(notice);
  dialog=document.createElement('dialog');dialog.className='bk-backup-dialog bk-offline-dialog';dialog.setAttribute('aria-labelledby','bk-offline-title');
