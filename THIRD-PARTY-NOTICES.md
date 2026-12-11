@@ -1,6 +1,6 @@
 # Third-party notices
 
-The proprietary [personal use license](LICENSE) applies only to original material owned by the developer. Third-party rights and licenses are not restricted by it.
+The proprietary [personal use license](LICENSE) applies only to original, copyrightable software and other covered contributions owned by the developer. All bundled and user-uploaded photographs, including Wishlist and card photographs, are explicitly excluded. Third-party rights and licenses are not restricted by it.
 
 ## Bundled web assets
 
@@ -23,4 +23,4 @@ Development-only dependencies and tools are governed by their own licenses; they
 
 Bakugan and related names, marks and designs belong to their respective rights holders. Bakugan Tracker is an unofficial fan project and is not affiliated with, sponsored by or endorsed by those rights holders. Bundled photos and other third-party content are not relicensed by this project. Users retain their rights in their own content. The provenance and distribution rights of bundled third-party images must be reviewed before public distribution.
 
-The current photo inventory is recorded in [PHOTO-RIGHTS.csv](PHOTO-RIGHTS.csv). Each row starts as unverified unless documentary evidence is supplied. Do not interpret a photo's presence in the repository as permission to redistribute it. Replace or remove images lacking appropriate rights before broad distribution; review any franchise rights separately.
+The current photo inventory is recorded in [PHOTO-RIGHTS.csv](PHOTO-RIGHTS.csv). Each row starts as unverified unless documentary evidence is supplied. Image provenance and distribution permissions are separate from the core software license; this inventory does not grant permission to redistribute any photograph. Resolve rights for public distribution independently, obtaining permission or replacing/removing images where necessary. Review any franchise rights separately.

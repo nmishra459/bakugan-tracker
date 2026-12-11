@@ -12,7 +12,7 @@ A collection and wishlist tracker for B1, B2, BakuTech and Support pieces, with 
 
 ## License
 
-Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use under the [personal use license](LICENSE). Original protected source and assets are not licensed for redistribution or reuse in other products. See [third-party notices](THIRD-PARTY-NOTICES.md).
+Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use under the [personal use license](LICENSE). Original protected software and covered contributions are not licensed for redistribution or reuse in other products. All bundled photographs (including Wishlist and card photos), user content, and third-party materials are excluded from the proprietary license and remain subject to their respective rights. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
 Bakugan Tracker is an unofficial fan project, not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Bakugan names, marks and franchise designs belong to their respective owners.
 

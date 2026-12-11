@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "13468fde41a1a7b9ce06bb24",
+  "version": "a0044d66a19b137e6ffa4a13",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
