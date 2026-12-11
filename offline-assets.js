@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "c4c66c38be6621162e5a3c09",
+  "version": "3531f5203d1d8a4980b9f9c5",
   "assets": [
     "dashboard/ball-art.js",
     "dashboard/breakdown.css",
