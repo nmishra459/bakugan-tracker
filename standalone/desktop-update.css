@@ -22,3 +22,14 @@ body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 
 /* Web branding follows the same content edges as every dashboard page. */
 .bk .bk-web-footer{background:transparent;color:var(--fg);border-color:var(--line);padding:18px 0 4px;margin:28px 0 0;--footer-muted:var(--mut);--footer-line:var(--line)}
+
+/* The footer emblem doubles as a compact, local-only customization control. */
+.bk-web-footer .bk-update-brand{position:relative}
+.bk-web-footer button.bk-footer-ball{display:grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;flex:none;background:none;transition:transform .16s ease}
+.bk-web-footer button.bk-footer-ball:hover{background:none;transform:scale(1.12)}
+.bk-web-footer .bk-footer-picker{position:absolute;bottom:calc(100% + 10px);left:0;z-index:20;display:grid;grid-template-columns:repeat(6,32px);gap:4px;padding:8px;background:var(--panel,var(--footer-bg));border:1px solid var(--line,var(--footer-line));border-radius:12px;box-shadow:0 8px 24px #0003;animation:bk-footer-picker-in .16s ease-out}
+.bk-web-footer .bk-footer-picker[hidden]{display:none}
+.bk-web-footer .bk-footer-picker button{display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:2px;border:1px solid transparent;border-radius:7px;background:transparent}
+.bk-web-footer .bk-footer-picker button[aria-pressed=true]{border-color:var(--mut);background:color-mix(in srgb,var(--fg) 8%,transparent)}
+@keyframes bk-footer-picker-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.bk-web-footer .bk-footer-picker{animation:none}.bk-web-footer button.bk-footer-ball{transition:none}}
