@@ -7,10 +7,10 @@ let section;
 const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);if(text!==undefined)node.textContent=text;return node;};
 function setup(){
  const config=document.getElementById('config');if(!config||section)return;
- section=el('section',{class:'bk-local-editor'});
- const heading=el('h3',{},'Local collection editor'),open=el('button',{type:'button',class:'bk-findbtn'},'Edit records');
+ section=el('span',{class:'bk-editor-wishlist-control'});
+ const open=el('button',{type:'button',class:'bk-ed-sync'},'Edit wishlist');
  const undo=el('button',{type:'button',class:'bk-findbtn'},'Undo'),redo=el('button',{type:'button',class:'bk-findbtn'},'Redo');
- const history=el('div',{class:'bk-record-history'});history.append(undo,redo,open);section.append(heading,history);config.append(section);
+ const history=el('div',{class:'bk-record-history'});history.append(undo,redo,open);section.append(open);config.append(section);
  const dialog=el('dialog',{class:'bk-record-dialog','aria-labelledby':'bk-record-title'});
  const title=el('h2',{id:'bk-record-title'},'Edit collection'),close=el('button',{type:'button','aria-label':'Close editor'},'×');
  const head=el('header',{class:'bk-backup-head'});head.append(title,close);
@@ -62,14 +62,9 @@ function setup(){
  async function travel(direction){if(busy||!discard())return;busy=true;updateHistory();try{await api[direction]();if(dialog.open){populate();status.textContent=direction==='undo'?'Change undone.':'Change redone.';}}catch(e){if(dialog.open)status.textContent=e.message;else alert(e.message);}finally{busy=false;updateHistory();}}
  undo.onclick=undoDialog.onclick=()=>travel('undo');redo.onclick=redoDialog.onclick=()=>travel('redo');updateHistory();
  function populate(){list();render(null,false);status.textContent='';}
- open.onclick=()=>{if(!api.ready()){alert('Collection storage is not ready.');return;}populate();dialog.showModal();};
+ open.onclick=()=>{if(!api.ready()){alert('Collection storage is not ready.');return;}dataset.value='wishlist';populate();dialog.showModal();};
  // Clicking a row in the Edit table opens that record.
  const openRecord=(name,id)=>{if(!api.ready()||dialog.open)return;dataset.value=name;filter.value='';list(id);const row=rows().find(r=>String(r[0])===String(id));render(row||null,false);status.textContent='';dialog.showModal();};
- config.addEventListener('click',e=>{
-  const tr=e.target.closest('.bk-ed tbody tr');if(!tr||tr.classList.contains('bk-ed-new')||e.target.closest('button,a'))return;
-  const tab=config.querySelector('.bk-ed [data-tab][aria-pressed=true]')?.dataset.tab,id=tr.querySelector('td.n')?.textContent.trim();
-  if(tab&&id)openRecord(tab,id);
- });
  document.querySelector('.bk').classList.add('bk-local-edit');
  close.onclick=()=>{if(!busy&&discard())dialog.close();};
  dialog.addEventListener('cancel',e=>{if(busy||!discard())e.preventDefault();});

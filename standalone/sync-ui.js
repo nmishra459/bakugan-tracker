@@ -5,8 +5,8 @@ if(!local||!window.bkSync)return;
 let section,connection=null,busy=false,conflict=null;
 function setup(){
  const config=document.getElementById('config');if(!config||section)return;
- section=document.createElement('section');section.className='bk-local-editor';
- section.innerHTML='<h3>Cross-device sync</h3><button type="button" class="bk-findbtn">Sync settings</button>';config.append(section);
+ section=document.createElement('section');section.className='bk-settings-compact';
+ section.innerHTML='<button type="button" class="bk-findbtn">Sync settings</button>';config.append(section);
  const dialog=document.createElement('dialog');dialog.className='bk-record-dialog bk-sync-dialog';
  dialog.innerHTML='<header class="bk-backup-head"><h2>Collection sync</h2><button type="button" aria-label="Close sync">×</button></header><form class="bk-record-fields"><label>Supabase project URL<input name="url" type="url" required placeholder="https://project.supabase.co"></label><label>Public key<input name="key" required autocomplete="off"></label><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">Sign in</button></form><div class="bk-backup-actions"><button data-sync type="button" disabled>Sync now</button><button data-signout type="button" disabled>Sign out</button></div><div data-conflict hidden><p>Both collections differ. Export a backup before choosing which copy to keep.</p><button data-push type="button">Keep this device</button><button data-pull type="button">Use cloud collection</button></div><p role="status"></p>';
  document.querySelector('.bk').append(dialog);

@@ -10,3 +10,9 @@
 .bk-record-fields select{width:100%;box-sizing:border-box}
 
 .bk-storage-warning{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin:12px 0;border:1px solid #b98a49;border-radius:8px;color:var(--fg);background:var(--panel);font-size:13px}.bk-storage-warning button{width:auto!important;padding:0 12px!important;flex:none}
+
+.bk-static.bk-local-edit .bk-ed-add,.bk-static.bk-local-edit .bk-ed-del{display:inline-flex!important}
+.bk-local-edit .bk-ed tbody tr:not(.bk-ed-new){cursor:default}
+.bk-ed-sync:disabled{opacity:.4;cursor:default}
+.bk-editor-wishlist-control,.bk-settings-compact{display:inline-flex;margin:8px 8px 0 0}
+.bk-settings-compact .bk-findbtn,.bk-editor-wishlist-control .bk-ed-sync{width:auto!important;padding:0 12px!important;font-size:12px}
