@@ -122,7 +122,7 @@ dashboard/
   card-extras.js    Daily spotlight and Brawl arena
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
-  champs.js         Showcase: switching between per-attribute and the overall shelf
+  champions.js         Showcase: switching between per-attribute and the overall shelf
   support.js        shared Support artwork, icons, filters and counters
   support-inventory.js Support inventory, price spread, tiers and CSV export
   support-showcase.js Support ranking cards and shelf
@@ -131,7 +131,7 @@ dashboard/
   config-fields.js  Inventory editor inputs, dropdowns and swatches
   config-legacy.js  Legacy Google Sheets inventory persistence adapter
   config.js         Inventory editor table and local persistence
-  wishdata.js       Wishlist loaders and photo sizes
+  wish-data.js       Wishlist loaders and photo sizes
   wish.js           Wishlist shared state, category helpers and edit readiness
   wish-legacy.js    Legacy Google Sheets Wishlist persistence adapter
   wish-edit.js      Local Wishlist photo uploads and collection mutations
@@ -140,7 +140,7 @@ dashboard/
   search.js         universal search
   search.css        search palette styles
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
-  snap.js           the save-as-image buttons
+  snapshot-export.js           the save-as-image buttons
   meta.json         dashboard title
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
