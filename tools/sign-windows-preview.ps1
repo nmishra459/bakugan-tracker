@@ -49,7 +49,7 @@ try {
         $releaseConfig | Add-Member -NotePropertyName plugins -NotePropertyValue @{updater=@{
             pubkey=$env:BK_UPDATER_PUBLIC_KEY
             endpoints=@('https://github.com/nmishra459/bakugan-tracker/releases/latest/download/latest.json')
-            windows=@{installMode='passive'}
+            windows=@{installMode='quiet'}
         }}
         $releaseConfig | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $config -Encoding utf8
         $env:BK_UPDATER_ENABLED = '1'

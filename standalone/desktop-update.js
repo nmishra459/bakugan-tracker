@@ -19,7 +19,7 @@
   const check = document.createElement('button');
   check.type = 'button'; check.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/></svg><span>Check for updates</span>';
   const install = document.createElement('button');
-  install.type = 'button'; install.textContent = 'Update & restart'; install.hidden = true;
+  install.type = 'button'; install.textContent = 'Update'; install.hidden = true;
   const later = document.createElement('button');
   later.type = 'button'; later.textContent = 'Later'; later.hidden = true;
   actions.append(status, check, install, later); panel.append(brand, actions);
@@ -44,8 +44,8 @@
   later.addEventListener('click', () => { install.hidden = later.hidden = true; show('Update deferred'); });
   install.addEventListener('click', async () => {
     if (busy || !candidate) return;
-    setBusy(true); show('Downloading and verifying update…');
-    try { await invoke('desktop_install_update', {version: candidate}); show('Installing update…'); }
+    setBusy(true); show('Updating…');
+    try { await invoke('desktop_install_update', {version: candidate}); show('Restarting…'); }
     catch (_) { show('Update failed. Your current installation is unchanged or can be reopened.'); setBusy(false); }
   });
   invoke('desktop_version').then(v => { current = v; show(''); }).catch(() => {});

@@ -8,7 +8,7 @@ Bakugan Tracker packages the static dashboard with Tauri 2 and NSIS for Windows 
 
 Use [GitHub Releases](https://github.com/nmishra459/bakugan-tracker/releases/latest), not temporary GitHub Actions artifacts, for the public installer. The standard installer installs for the current user and downloads WebView2 if required. The setup wizard uses the app's Pyrus artwork and matching icon.
 
-The desktop footer shows the application name, version and **Check for updates**. Production builds check for updates after startup. When a newer version is found, choose **Update & restart** or **Later**. Updates are verified by Tauri before installation. Offline checks fail gracefully; browsing still works. There is no background installation without the user's consent.
+The desktop footer shows the application name, version and **Check for updates**. Production builds check for updates after startup. When a newer version is found, choose **Update** or **Later**. The Update button is the consent to install; the signed update is downloaded and verified before Tauri launches the quiet per-user Windows installer, which restarts the application. The normal first-install wizard remains unchanged. Older installed versions still use their original updater mode for the upgrade that introduces this change. Offline checks fail gracefully; browsing still works. There is no background installation without the user's consent.
 
 The latest EXE and update manifest are published together. A user of a legacy build without the updater must install a current release once to receive automatic updates.
 
