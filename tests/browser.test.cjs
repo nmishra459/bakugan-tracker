@@ -19,8 +19,8 @@ const serve = () => new Promise((res) => {
   }).listen(0, '127.0.0.1', () => res(s));
 });
 
-const open = async (browser, url, viewport, reducedMotion = 'reduce') => {
-  const ctx = await browser.newContext({viewport, reducedMotion});
+const open = async (browser, url, viewport, reducedMotion = 'reduce', extra = {}) => {
+  const ctx = await browser.newContext({viewport, reducedMotion, ...extra});
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -307,7 +307,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   });
 
   await t.test('portable archive: photos restore into this browser and failures change nothing', async()=>{
-    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    // The offline cache would answer the failed fetches below, so this test runs without the service worker.
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'reduce',{serviceWorkers:'block'});
     const ready=()=>page.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
     await ready();
     const exportNow=()=>page.evaluate(()=>window.bkBackup.export());

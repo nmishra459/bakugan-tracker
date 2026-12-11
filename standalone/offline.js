@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-if(!('serviceWorker' in navigator))return;
+if(!('serviceWorker' in navigator)||window.bkPackagedDesktop)return;
 let reg,installEvent,dialog,notice,busy=false,state={ready:false},failure='';
 const request=(type,onMessage)=>new Promise((resolve,reject)=>{
  const worker=navigator.serviceWorker.controller||reg?.active;
