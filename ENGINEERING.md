@@ -108,6 +108,7 @@ dashboard/
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   ball-art.js       procedural SVG artwork, palettes, cached images and opening geometry
   filters.js        shared inventory and Showcase filter state and controls
+  dom.js            Shared DOM creation and season abbreviations
   core.js           shared collection view dependencies, filters, counters and CSV export
   breakdown-field.js interactive Bakugan cluster layout and zoom
   breakdown-summary.js attribute, season, price and mold side panels; shared donut icons

@@ -3,7 +3,6 @@
   window.bkCreateRuntimeData = function (schedule) {
   // ---- data: loaders turn each snapshot into rows; calcs combine them ----
   const loaders = {}, calcs = {}, onData = [], model = window.bkModel.createStore();
-  const storageKey = 'bk-collection-restore-v1';
   let version = 0;
   const calcCache = {};
   const state = model.state;

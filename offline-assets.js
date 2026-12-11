@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "769b7d4c1fc7d8d1d9c65677",
+  "version": "d81018dbd5ff1f395ba61cc7",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -17,6 +17,7 @@ const BK_OFFLINE = {
     "dashboard/config-legacy.js",
     "dashboard/config.js",
     "dashboard/core.js",
+    "dashboard/dom.js",
     "dashboard/extra.css",
     "dashboard/facts.js",
     "dashboard/filters-shared-ui.css",

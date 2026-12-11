@@ -5,7 +5,7 @@ const pct = d3.format('.0%');
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
 const SIX = [...window.bkSchema.attributes];
 const enc = (v) => encodeURIComponent(String(v));
-const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const {mk} = window.bkDom;
 const mark = (e, src, field, id) => { e.dataset.source = src; e.dataset.field = field; e.dataset.where = 'id=' + enc(id); return e; };
 const {spinnable} = window.bkCardMotion;
 const orbOf = (r, size) => {
