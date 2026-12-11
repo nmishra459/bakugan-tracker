@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "pwa-1",
+  "version": "a71eeb7f890456121957a384",
   "assets": [
     "dashboard/ball-art.js",
     "dashboard/breakdown.css",
@@ -44,10 +44,16 @@ const BK_OFFLINE = {
     "data/support.json",
     "data/wishlist.json",
     "favicon.svg",
+    "icons/apple-touch-icon.png",
+    "icons/pyrus-192.png",
+    "icons/pyrus-512.png",
+    "icons/pyrus-maskable.png",
     "index.html",
     "manifest.webmanifest",
     "standalone/archive.js",
     "standalone/backup.js",
+    "standalone/desktop-update.css",
+    "standalone/desktop-update.js",
     "standalone/model.js",
     "standalone/offline.js",
     "standalone/photo-store.js",

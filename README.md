@@ -124,16 +124,17 @@ vendor/        Bundled dependencies
 - [Engineering guide](ENGINEERING.md) - architecture, data schema, artwork, interface behavior and CI.
 - [Desktop guide](DESKTOP.md) - Windows builds, installer verification, signing and release automation.
 
+## Offline and on your phone
+
+The site works offline after one online visit and can be installed as an app. On iPhone or iPad, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome and choose Install app (or Add to Home screen) from the menu. Edit → Offline settings shows whether the app is ready offline and can download the published Wishlist and Card photos for offline viewing, or clear them.
+
+Online visits always load the current version and refresh the offline copy; offline visits use the last copy seen. Imported backup photos stay in IndexedDB. Browsers can clear cached data when storage runs low, so keep a ZIP backup. `tools/offline_assets.py` lists the files cached up front on the first visit; `tools/pwa_icons.cjs` regenerates the icons in `icons/` from `favicon.svg`.
+
 ## In development
 
 - Editable local collections
 - Interactive mechanical 3D Bakugan rendering
 - Physics-based 3D Brawl simulator
 - Mold-specific artwork and geometry
-- Installable offline web application
 
 These features are maintained in separate development branches and are not included in the current production release.
-
-### Offline PWA
-
-Use Edit → Offline settings to download published Wishlist and Card photographs or clear their cache. The first successful online visit installs the application shell; subsequent visits can work offline. Imported backup photos remain separate in IndexedDB. Updates wait until existing app windows close. The service worker uses relative paths for GitHub Pages repository deployments. Run `python3 tools/offline_assets.py` after changing app assets, and commit the generated inventory. Browsers can evict cached data under storage pressure, so a ZIP backup is still recommended.
