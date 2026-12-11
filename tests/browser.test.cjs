@@ -201,10 +201,12 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await chart.locator('image').first().waitFor({state:'attached'});
       const checks=await chart.evaluate(el=>[...el.querySelectorAll('image')].map(im=>{
         const d=im.__data__,arc=d3.arc().innerRadius(114*.64).outerRadius(114),[x,y]=arc.centroid(d);
-        return {size:im.getAttribute('width')==='26'&&im.getAttribute('height')==='26',center:Math.abs(+im.getAttribute('x')+13-x)<.01&&Math.abs(+im.getAttribute('y')+13-y)<.01,visible:+im.getAttribute('opacity')===(d.endAngle-d.startAngle>.3?1:0),art:decodeURIComponent(im.getAttribute('href')).includes('<svg xmlns="http://www.w3.org/2000/svg"'),passive:getComputedStyle(im).pointerEvents==='none'};
+        return {size:im.getAttribute('width')==='26'&&im.getAttribute('height')==='26',center:Math.abs(+im.getAttribute('x')+13-x)<.01&&Math.abs(+im.getAttribute('y')+13-y)<.01,visible:+im.getAttribute('opacity')===(d.endAngle-d.startAngle>.3?1:0),art:atob(im.getAttribute('href').split(',')[1]).includes('<svg xmlns="http://www.w3.org/2000/svg"'),passive:getComputedStyle(im).pointerEvents==='none'};
       }));
       assert.ok(checks.length>0&&checks.every(c=>Object.values(c).every(Boolean)));
       assert.equal(await chart.locator('image').count(),await chart.locator('g > path').count());
+      const decoded=await chart.evaluate(async el=>Promise.all([...el.querySelectorAll('image')].map(async im=>{const img=new Image();img.src=im.getAttribute('href');await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;})));
+      assert.ok(decoded.every(Boolean),'Every support icon must decode as an image');
       await page.locator('.bk-smodes [data-sm="all"]').click();
       assert.equal(await chart.locator('image').count(),await chart.locator('g > path').count());
       assert.deepEqual(errors,[]);
