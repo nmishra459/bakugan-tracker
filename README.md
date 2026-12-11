@@ -48,7 +48,7 @@ See the [engineering guide](ENGINEERING.md) for the palette table, rendering arc
 
 ## Local collection editing
 
-Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Use [COLLECTION-STORAGE.md](COLLECTION-STORAGE.md) for persistence and migration details.
+Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Use [the collection storage guide](ENGINEERING.md#shared-collection-storage) for persistence and migration details.
 
 ## Cross-device sync
 
@@ -132,7 +132,6 @@ vendor/        Bundled dependencies
 - [Engineering guide](ENGINEERING.md) - architecture, data schema, artwork, interface behavior and CI.
 - [Desktop guide](DESKTOP.md) - Windows builds, installer verification, signing and release automation.
 - [Sync setup](SYNC.md) - Supabase configuration and conflict handling.
-- [Collection storage](COLLECTION-STORAGE.md) - local persistence and migration.
 
 ## Offline and on your phone
 

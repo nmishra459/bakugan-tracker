@@ -13,7 +13,7 @@ python3 -m http.server 8000
 
 Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
 
-The static site reads the bundled snapshot in `data/`. Collection, Wishlist and Edit share the same implementation as the Windows app. Edit is a read-only preview: the tables can be browsed and searched, but pieces and Wishlist photos cannot be added, changed, removed or reordered in the public builds. The separate live dashboard runtime can connect to the Google Sheet.
+The static site reads the bundled snapshot in `data/`. Collection, Wishlist and Edit share the same implementation as the Windows app. Collection records and Wishlist entries can be edited locally; the published snapshot remains unchanged. Optional cross-device sync is documented in [SYNC.md](SYNC.md). The separate live dashboard runtime can connect to the Google Sheet.
 
 ### Backup and restore (static site)
 
@@ -58,7 +58,7 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 
 ### Edit
 
-**Web and Windows:** browse and search the B2, B1, BakuTech and Support spreadsheets. The page is read-only and displays an Editing coming soon indicator. Local collection editing is not available in the public builds yet.
+**Web and Windows:** browse, search, create, edit and delete local collection records. Edits are schema-validated and support session undo and redo.
 
 **Live dashboard runtime only:** change cells, add or delete pieces, and synchronize with the connected Google Sheet. This requires the separate dashboard runtime and authorized Google Sheets access.
 
@@ -72,7 +72,7 @@ In the connected live dashboard only, **Got it** marks the Wishlist row and adds
 - Works on phones: compact top bar, responsive inventory and scrollable piece cards that fit the viewport
 - On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). Every ball on screen glides to its new place; balls the full view folds away fly into their tier's "Show all" button, and come back out of it. Filtering in either mode animates retained pieces into their new positions, fades and shrinks exiting pieces, and brings returning pieces back in. The normal view moves entire labeled chips; compact mode moves the balls. Reduced motion switches instantly. The choice is remembered and set aside on phones.
 
-Brawl mode and Bakugan of the day are present but hidden in the production dashboard. The experimental mechanical 3D card renderer, 3D battle simulator, offline PWA and editable local storage branches are not part of the current main release.
+Brawl mode and Bakugan of the day are present but hidden in the production dashboard. The experimental mechanical 3D card renderer and 3D battle simulator are not part of the current main release. Offline PWA support and editable local storage are available.
 
 ## Ball art
 
@@ -157,3 +157,43 @@ See [desktop documentation](DESKTOP.md) for the release lifecycle, signing crede
 ### Performance measurements
 
 Run `node tests/performance.cjs` after installing Playwright and Chromium. The benchmark measures startup, warm compact-tier filter changes, full-transition frame gaps, artwork cache usage, and search query time. Reports are uploaded by CI as `performance-results/report.json`. It checks that all matching pieces remain rendered and reuse their nodes; timings are informational until repeated runs establish a reliable baseline. No fixed animation count or FPS-driven visual degradation is used.
+
+## Shared collection storage
+
+The persistence contract in standalone/collection-store.js is independent of the rendering layer and storage engine. An adapter implements read() and atomic compareAndSwap(expectedRevision, nextEnvelope). The envelope has schema 1, a monotonic revision, a validated portable version-2 backup (or null for published defaults), and a content-addressed photo map. Reset increments the revision rather than deleting it, so older writers cannot resurrect deleted data.
+
+The web adapter stores the envelope and photo map in one IndexedDB transaction in the existing bk-photos database. Imported photo blobs are written before the commit and referenced by SHA-256. Old localStorage backups are migrated only after validation and a successful commit. Existing JSON and ZIP exports keep their formats. UI preferences remain localStorage-based and are rolled back on rejected writes. Unreferenced blobs are retained for now so an older open window can still export its own revision; later garbage collection must account for active readers.
+
+An older window must reload before changing a newer revision. The same adapter interface backs the browser (IndexedDB), the Windows app (SQLite, see below) and optional cross-device sync (see `SYNC.md`). The published dataset remains the initial source. On the static site, the Edit tab's rows open in a local record editor whose fixed-value columns (attribute, season, accent, type, kind, status) are picked from the schema's lists; edits are saved to this browser or app only, with undo and redo for the current session.
+
+### Desktop integration
+
+The desktop staging script inserts native-adapter.js before runtime.js. Tauri exposes narrowly scoped commands for reading and compare-and-swap writing a SQLite envelope and storing content-addressed photo blobs. SQLite lives in the application's local data directory. On first startup with an empty SQLite database, the app attempts to migrate an existing IndexedDB envelope or legacy localStorage backup and its photo bytes. The old IndexedDB data is retained; a migration failure does not permit writes. Web builds continue to use IndexedDB and do not load the native bridge. Migration reads have bounded waits. On failure, the published collection is shown with a visible warning and writes are refused; reload to retry. The packaged browser regression simulates native IPC, verifies failed migration preserves legacy data, and checks a successful retry and reopening with photos. Actual Windows upgrade verification is still required.
+
+## Compact tier transitions
+
+The nine-dot toggle turns Inventory tiers into strips of 15px balls with band headers (range, count, share, value, median) and no names or prices. It is hidden at 600px and below. The choice is stored in `bk-tier-compact`, set aside on phones and restored on desktop.
+
+Motion is FLIP on the real ball nodes (`dashboard/pieces.js`); only `transform` and `opacity` animate:
+
+1. Read every laid-out ball once.
+2. Toggle the layout and read again.
+3. Move each ball back with an inline transform, force one layout, then let the transition run for 500ms.
+
+Rules that must not regress:
+- **Every ball on screen moves.** Every ball on screen at either end of the toggle moves.
+- **Folded balls.** Balls the full view folds away fly into their tier's "Show all" button as stand-ins, shrinking and fading; balls coming back fly out of it.
+- **Pills.** Pills and their text fade in together as the balls land.
+- **Clean-up.** It is timed from the first drawn frame, not from the click.
+- **Interruptions.** A resize, filter, search or view change finishes the motion at once.
+- **Reduced motion.** The switch is instant.
+- **Filter changes in compact view.** These animate the same way, with keyed ball transitions, and the tier list reuses its chip nodes across filter changes.
+
+`window.bkTierMotionStats` and `window.bkTierRenderStats` record the last run.
+
+## Development conventions
+
+- Use one task per branch from the latest `main`; direct changes to `main` require owner approval. Do not open pull requests, issues or comments unless requested.
+- Run the checks documented in the README before pushing. For visible changes, capture desktop and mobile screenshots in both themes.
+- Use flat solid colours, clear control symbols, balanced grids and in-place transitions. Preserve reduced-motion support and avoid dropped frames.
+- Update published snapshots through `tools/update_data.py`; local edits and sync must not change the published data. Preserve the centralized schema and legacy backup migration, including conversion of the former Support Diecast column into notes.

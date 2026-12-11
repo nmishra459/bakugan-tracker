@@ -22,11 +22,11 @@ Tauri updater signing is separate from Authenticode. The production application 
 
 ## Data and limitations
 
-- Collection, Wishlist and read-only Edit, universal search, filters, compact tiers, CSV export and PNG capture work offline.
+- Collection, Wishlist and Edit, universal search, filters, compact tiers, CSV export and PNG capture work offline.
 - **Backup** exports JSON or ZIP with photos. Imported collection snapshots and preferences persist in the app's profile, separately from browser storage.
 - Returning to published data restores the bundled snapshot and keeps preferences. An imported snapshot can hide later bundled updates until it is reset or replaced.
 - Installation and updates retain the application identifier `com.nmishra.bakugan.collection`. Back up valuable local data before upgrading.
-- Editing, direct Google Sheets synchronization and Wishlist mutation are unavailable in the public Windows and web builds.
+- Local collection and Wishlist editing are supported. Direct Google Sheets synchronization is unavailable; optional cross-device sync is documented in [SYNC.md](SYNC.md).
 - Windows x64 is the supported distribution target; there are no published macOS or Linux packages.
 - Only the standard EXE is published to the automatic release feed. The offline edition is available through the signed preview workflow and includes the WebView2 runtime.
 
@@ -97,3 +97,16 @@ To validate credential configuration without publishing, manually dispatch **Des
 Run `node --test tests/*.test.cjs` and `python3 tools/update_data.py --check` before release. Browser tests require Playwright and Chromium. `tests/desktop.test.cjs` checks staged assets under the desktop content security policy, startup without external network access, and backup/restore flows. Visual and performance checks run in Collection checks. Pixel differences are advisory; capture failures, missing required UI, horizontal overflow, functional tests and data integrity failures remain blocking. Set `BK_VISUAL_STRICT=1` for a strict visual audit.
 
 The Windows installer smoke test checks same-version reinstall retention using a profile sentinel, not the complete contents of IndexedDB or every possible cross-version migration. The initial production automatic upgrade has been tested manually. For significant updater, installer or storage changes, repeat an actual upgrade from a previous published build, check collection and preferences, and verify the app launches after updating.
+
+## Windows desktop manual test checklist
+
+Run on Windows with the installed app, not the browser version. Record the installer build/commit, Windows version, WebView2 version (if known), date and pass/fail for each step. Keep screenshots and exact error messages for failures.
+
+- [ ] **Install.** Download the `bakugan-windows-installer` artifact from a successful Windows desktop installer run on `main`. Run the trusted downloaded .exe; note any SmartScreen or publisher warning and verify the installer according to the signing guidance above. Check that installation completes for the current user and the app launches from Start.
+- [ ] **Offline launch.** Close the app, disconnect Wi-Fi/Ethernet, then open it again. Check Collection totals, Inventory and compact tiers, Wishlist photos and Cards, and Edit. Switch themes and views; verify the dashboard loads without a network connection.
+- [ ] **JSON backup and restore.** Open Backup → JSON, locate the downloaded file and keep an untouched copy outside the app. In a separate copy, change one existing B2 value (dataset `priced`, column index 5) to a different valid price. Use Backup → Import to select the test JSON. Verify the preview shows one changed priced row and no additions/removals. Select Restore backup; check the changed value and totals, and that Backup reports local restored data. Confirm an invalid JSON file is rejected without changing the collection.
+- [ ] **ZIP backup and restore.** With the test data still restored, select Backup → ZIP (+ photos). Locate the archive and confirm it contains `backup.json`, `photos.json` and photo files. Return to published data, then import the ZIP. Check the preview and photo count, restore it, and verify the changed value and Wishlist photos offline. Note any reported missing photos.
+- [ ] **Close and reopen.** Close the app completely and reopen while offline. Confirm the restored value and photos persist. Use Backup → Return to published data and confirm the prompt. Check the original value and photos return; close and reopen again to verify the reset persists.
+- [ ] **Uninstall.** Copy any backups you want to retain to a separate folder first. Uninstall using Windows Settings → Apps → Installed apps. Check the app no longer launches from Start, and record whether app data or backup files remain. Do not delete retained files unless you intend to.
+
+Reconnect the network afterward. The test only changes a disposable local backup; the Google Sheet and public site must remain unchanged. A passing Chromium test or successful installer build does not count as a pass for this checklist.
