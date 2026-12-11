@@ -108,17 +108,34 @@ dashboard/
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   ball-art.js       procedural SVG artwork, palettes, cached images and opening geometry
   filters.js        shared inventory and Showcase filter state and controls
-  core.js           loaders, calcs, Breakdown, Showcase and Inventory
+  core.js           shared collection view dependencies, filters, counters and CSV export
+  breakdown-field.js interactive Bakugan cluster layout and zoom
+  breakdown-summary.js attribute, season, price and mold side panels; shared donut icons
+  price-spread.js    price scatter/strips and deferred rendering helper
+  inventory-tiers.js tier list rendering and retained chips
+  inventory-table.js inventory table sorting and rendering
+  showcase.js        ranking and showcase cards
   facts.js          per-piece rank, tier and copies for the cards
-  card.js           the trading card (and Brawl state)
+  card-motion.js    Procedural seam segmentation, opening and spin interactions
+  card.js           Trading card rendering and shared Brawl state
+  card-extras.js    Daily spotlight and Brawl arena
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
   champs.js         Showcase: switching between per-attribute and the overall shelf
-  support.js        Support pieces: their shapes, the header figure, their Breakdown and Showcase views, and the Inventory's Support side
+  support.js        shared Support artwork, icons, filters and counters
+  support-inventory.js Support inventory, price spread, tiers and CSV export
+  support-showcase.js Support ranking cards and shelf
+  support-breakdown.js Support clusters, donut and interaction
   reveal.js         sections fade in as they scroll into view
-  config.js         the Edit tab
+  config-fields.js  Inventory editor inputs, dropdowns and swatches
+  config-legacy.js  Legacy Google Sheets inventory persistence adapter
+  config.js         Inventory editor table and local persistence
   wishdata.js       Wishlist loaders and photo sizes
-  wish.js           the Wishlist: subpages, viewer, drag to reorder, Got it
+  wish.js           Wishlist shared state, category helpers and edit readiness
+  wish-legacy.js    Legacy Google Sheets Wishlist persistence adapter
+  wish-edit.js      Local Wishlist photo uploads and collection mutations
+  wish-gallery.js   Wishlist navigation, gallery reconciliation, layout and drag to reorder
+  wish-viewer.js    Wishlist photo viewer and acquisition form
   search.js         universal search
   search.css        search palette styles
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
@@ -127,7 +144,8 @@ dashboard/
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
 index.html          the static site: loads d3, the runtime stand-in and the page above
-standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups, migrations),
+standalone/         runtime.js (collection persistence and runtime integration), runtime-data.js (loaders and calculations),
+                    runtime-draw.js (render scheduling), runtime-page.js (page assembly and startup), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
                     IndexedDB), desktop-update.js (native update controls), desktop-update.css (shared footer), settings-dialogs.css (sync/offline dialogs), and page chrome
 src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
