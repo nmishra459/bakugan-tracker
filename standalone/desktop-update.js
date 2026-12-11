@@ -25,6 +25,8 @@
   actions.append(status, check, install, later); panel.append(brand, actions);
   panel.hidden = true;
   document.body.append(panel);
+  const mountPicker=()=>window.bkInstallFooterPicker?.(brand);
+  if(!mountPicker())window.dash?.onData(mountPicker);
   let current = '', candidate = null, busy = false;
   const show = (message) => { version.textContent = current ? 'v' + current : ''; status.textContent = message; };
   const setBusy = value => { busy = value; check.disabled = value; install.disabled = value; later.disabled = value; };
