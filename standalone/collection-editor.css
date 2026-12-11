@@ -24,3 +24,10 @@
 .bk-local-edit .bk-ed-del{align-items:center;justify-content:center}
 
 .bk-ed-history{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}.bk-ed-history:disabled{opacity:.4;cursor:default}
+
+.bk-collection-settings{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:8px 0 0}
+.bk-collection-settings[hidden]{display:none}
+.bk-collection-settings .bk-settings-compact{margin:0}
+.bk-settings-button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.bk-settings-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bk-settings-button:hover,.bk-settings-button:focus-visible{color:var(--fg);border-color:var(--line);background:color-mix(in srgb,var(--fg) 5%,transparent)}

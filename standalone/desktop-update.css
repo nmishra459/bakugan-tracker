@@ -19,3 +19,9 @@ body:has(.bk.light) .bk-desktop-update{--footer-bg:#f0f2f5;--footer-line:#cfd5df
 .bk-update-credit{font-size:11px;line-height:1.35;color:var(--footer-muted)}
 /* Avoid duplicate credits when the production desktop footer is visible. */
 body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
+
+/* Web branding follows the same content edges as every dashboard page. */
+.bk .bk-web-footer{background:transparent;color:var(--fg);border-color:var(--line);padding:18px 0 4px;margin:28px 0 0;--footer-muted:var(--mut);--footer-line:var(--line)}
+.bk-footer-repo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;color:var(--mut);transition:background .15s,color .15s}
+.bk-footer-repo svg{width:19px;height:19px}
+.bk-footer-repo:hover,.bk-footer-repo:focus-visible{color:var(--fg);background:color-mix(in srgb,var(--fg) 6%,transparent)}

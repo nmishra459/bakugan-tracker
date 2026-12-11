@@ -31,8 +31,8 @@ function setup(){
  const root=document.querySelector('.bk'),config=document.getElementById('config');
  if(!root||!config||dialog)return;
  const row=document.createElement('section');row.className='bk-settings-compact';
- row.innerHTML='<button type="button" class="bk-findbtn" data-offline-open>Offline settings</button>';
- config.append(row);
+ row.innerHTML='<button type="button" class="bk-settings-button" data-offline-open aria-label="Offline settings" title="Offline & installation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Offline</span></button>';
+ const tools=config.querySelector('.bk-collection-settings');tools.append(row);tools.hidden=false;
  notice=document.createElement('span');notice.className='bk-offline-notice';notice.hidden=true;root.querySelector('.bk-topr')?.append(notice);
  dialog=document.createElement('dialog');dialog.className='bk-backup-dialog bk-offline-dialog';dialog.setAttribute('aria-labelledby','bk-offline-title');
  dialog.innerHTML='<header class="bk-backup-head"><h2 id="bk-offline-title">Offline</h2><button type="button" data-close aria-label="Close">×</button></header><dl><dt>Connection</dt><dd data-connection></dd><dt>App &amp; collection</dt><dd data-shell></dd><dt>Published photos</dt><dd data-photos></dd></dl><progress hidden></progress><div class="bk-backup-actions"><button type="button" data-download>Download photos</button><button type="button" data-clear>Clear photo cache</button><button type="button" data-install hidden>Install app</button></div><p data-ios>On iPhone, use Share → Add to Home Screen.</p><p data-update hidden>An update is ready. Close all open app tabs or windows, then reopen.</p><p role="status" data-status></p>';
