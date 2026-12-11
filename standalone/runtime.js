@@ -455,6 +455,7 @@
     const failed = window.bkModel.allNames.filter(id => state(id).status !== 'ok');
     if (window.bkPackagedDesktop && failed.length) throw Error('Collection data could not load: '+failed.join(', '));
     window.bkStartupStats = Object.freeze({assetRequests: styles.length + scripts.length, assetsMs, dataMs: performance.now() - dataStarted, startupMs: performance.now() - started});
+    window.dispatchEvent(new Event('bk:startup-complete'));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start().catch(fail));
