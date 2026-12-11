@@ -327,7 +327,7 @@ else blocks.push('w-' + s.section_id + ':' + items.map((p) => p.id).join(','));
 items.forEach((p) => look.push([p.id, p.status, p.name, p.image, SUB === 'support' ? '' : p.tag].join('|'))); });
 return SUB + '#' + W.canEdit + '#' + blocks.sort().join(';') + '#' + look.sort().join(';'); };
 const sig = sigOf();
-if (el._sig === sig && el.childElementCount) return;
+if (el._sig === sig && el.childElementCount) {el.querySelectorAll('.bk-wadd input').forEach(input=>{input.disabled=W.busy;});return;}
 // While a drag's save is on its way, the screen already shows the result; older data mustn't redraw over it.
 if (W.moving) return;
 const out = []; let lastGroup = null;
@@ -386,8 +386,34 @@ if (s.group !== lastGroup) { lastGroup = s.group; if (s.group !== 'Figures') out
 out.push(block(s, 'w-' + s.section_id, s.section, col.get(s.section_id), items));
 });
 if (!out.length) out.push(mk('p', 'bk-wnone', 'Nothing on this list yet'));
-clearSortables(el);
-el.replaceChildren(...out);
+// Reconcile by section and photo id. Keep existing grids (and their Sortable instances)
+// mounted across local edits; only insert/remove/reorder the affected nodes.
+const existing = new Map([...el.children].filter(n=>n.id).map(n=>[n.id,n]));
+const tiles = new Map([...el.querySelectorAll('.bk-wtile')].map(n=>[n.dataset.id,n]));
+const desired = out.map(fresh=>{
+ const current=existing.get(fresh.id);
+ if(!current || !!current.querySelector('.bk-wadd')!==!!fresh.querySelector('.bk-wadd')) return fresh;
+ const nextGrid=fresh.querySelector('.bk-wgrid'), grid=current.querySelector('.bk-wgrid');
+ if(!nextGrid || !grid) return fresh;
+ current.classList.toggle('bk-wempty',fresh.classList.contains('bk-wempty'));
+ const input=current.querySelector('.bk-wadd input');if(input){input.disabled=W.busy;input.value='';}
+ const nextTiles=[...nextGrid.children].map(next=>{
+  const tile=tiles.get(next.dataset.id);
+  if(!tile)return next;
+  tile.className=next.className;
+  tile.setAttribute('aria-label',next.getAttribute('aria-label'));
+  const image=tile.querySelector('img'), nextImage=next.querySelector('img');
+  if(image&&nextImage&&image.getAttribute('src')!==nextImage.getAttribute('src'))image.src=nextImage.src;
+  const caption=tile.querySelector('span'), nextCaption=next.querySelector('span');
+  if(caption&&nextCaption){caption.className=nextCaption.className;if(caption.textContent!==nextCaption.textContent)caption.textContent=nextCaption.textContent;}
+  else if(caption)caption.remove();else if(nextCaption)tile.append(nextCaption);
+  return tile;
+ });
+ reconcileChildren(grid,nextTiles);grid._dirty=true;
+ return current;
+});
+reconcileChildren(el,desired);
+clearSortables(null);
 el._sig = sig;
 wLayout(el);
 wDrag(el);
@@ -443,12 +469,18 @@ dash.refresh('wishlist');
 say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'Uncategorized') + '.' : resec ? 'Moved to ' + target.section + '.' : 'Order saved.');
 }).then(() => { if (!local && !(W.msg && W.msg.bad)) { W.moving=false; clearTimeout(W.moveT); dash.draw('wGallery'); } if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
 };
+// Avoid detaching nodes already at the correct position.
+function reconcileChildren(parent, desired){
+ const keep=new Set(desired);
+ for(const child of [...parent.children])if(!keep.has(child))child.remove();
+ for(let i=0;i<desired.length;i++){const node=desired[i];if(parent.children[i]!==node)parent.insertBefore(node,parent.children[i]||null);}
+}
 function clearSortables(root){
-for(let i=sortables.length-1;i>=0;i--){const x=sortables[i];if(!x.el?.isConnected||root.contains(x.el)){sortables.splice(i,1);if(x.el)try{x.destroy();}catch(e){console.warn('Wishlist drag cleanup',e);}}}
+for(let i=sortables.length-1;i>=0;i--){const x=sortables[i];if(!x.el?.isConnected||root?.contains(x.el)){sortables.splice(i,1);if(x.el)try{x.destroy();}catch(e){console.warn('Wishlist drag cleanup',e);}}}
 }
 function wDrag(root) {
 if (!W.canEdit || !window.Sortable) return;
-root.querySelectorAll('.bk-wgrid').forEach((g) => sortables.push(window.Sortable.create(g, {
+root.querySelectorAll('.bk-wgrid').forEach((g) => {if(sortables.some(x=>x.el===g))return;sortables.push(window.Sortable.create(g, {
 group: 'w-' + root.dataset.sub, draggable: '.bk-wtile', disabled: dragOff(), animation: 180, easing: 'cubic-bezier(.2,.7,.2,1)', delay: 180, delayOnTouchOnly: true,
 forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, ghostClass: 'bk-wdrag-ghost', chosenClass: 'bk-wdrag-chosen', dragClass: 'bk-wdrag',
 onStart: () => { if(local)W.dragRevision=local.revision(); W.dragging = true; root.classList.add('dragging'); root.querySelectorAll('.bk-wtile').forEach((k) => { k.style.marginLeft = k.style.marginRight = ''; }); root.querySelectorAll('.bk-wgrid').forEach((g) => { g._dirty = true; }); },
@@ -465,7 +497,7 @@ const old = root._sig || ''; const parts = old.split('#'); if (parts.length === 
 W.moving = true; clearTimeout(W.moveT); W.moveT = setTimeout(() => { if (W.moving) { W.moving = false; root._sig = ''; galleryView(root, root.dataset.sub); } }, 20000);
 // Let Sortable finish its own drop cleanup before saving or scheduling redraws.
 queueMicrotask(() => moveItem(ev)); }
-})));
+}));});
 }
 // Tiles keep the size the grid would give them, but a section's rows are evened out and centred
 // (8 photos at 6 across become 4 + 4), so no row trails off with empty space beside it.
