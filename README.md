@@ -8,7 +8,7 @@ Developed by **Poptrop459**
 
 [![Collection checks](https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml)
 
-A visual inventory of my Bakugan collection, covering B1, B2, BakuTech, Support pieces and Wishlist entries. Explore collection values, compare variants and interact with procedurally generated Bakugan artwork in the browser or Windows app.
+A collection and wishlist tracker for B1, B2, BakuTech and Support pieces, with valuation charts and procedural SVG artwork. Available on the web and Windows.
 
 ## Get started
 
@@ -27,9 +27,9 @@ Windows may display a SmartScreen or publisher warning because the installer use
 - **Inventory:** Price distributions, S–F tiers, compact tiers and sortable tables with combined filters and animated transitions.
 - **Piece cards:** Value, rank, tier, owned copies, mold variants, eBay sold-listing links, interactive rotation and animated opening panels.
 - **Support:** Dedicated artwork and views for Traps, Battle Gear, Mobile Assaults, BakuNano, Battle Suits and Mechtogans.
-- **Wishlist:** Bakugan, Support and Cards galleries with full-size photo viewing.
+- **Wishlist:** Bakugan, Support and Cards galleries with three photo sizes, full-size viewing, uploads, clipboard paste, removal and drag-and-drop ordering. Support photos can be moved between the six categories and Miscellaneous.
 - **Search:** Press `/` or `Ctrl/Cmd + K` to search across owned and wanted pieces.
-- **Interface:** Light and dark themes, responsive mobile layouts, CSV inventory export and PNG captures.
+- **Interface:** Light and dark themes, responsive layouts, CSV and PNG exports, and a selectable six-design B2 footer emblem on web and Windows.
 
 ## Procedural artwork
 
@@ -48,7 +48,11 @@ See the [engineering guide](ENGINEERING.md) for the palette table, rendering arc
 
 ## Local collection editing
 
-Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Optional cross-device synchronization uses your own Supabase project; see [SYNC.md](SYNC.md). See [COLLECTION-STORAGE.md](COLLECTION-STORAGE.md) for persistence and migration details.
+Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Use [COLLECTION-STORAGE.md](COLLECTION-STORAGE.md) for persistence and migration details.
+
+## Cross-device sync
+
+In Edit → Sync, connect your own Supabase project using its URL, publishable or anon key and email/password account. Follow [SYNC.md](SYNC.md) to initialize the database. Sync now transfers collection records, Wishlist entries and locally added photos between devices. Sync is manual, requires sign-in after reload, and has an approximately 19 MB payload limit. Conflicting edits require an explicit choice; local display preferences are not synced.
 
 ## Backups
 
@@ -73,6 +77,7 @@ Imported data can hide newer bundled collection updates. Choose **Return to publ
 | Artwork | Procedural SVG |
 | Windows app | Tauri 2, Rust, NSIS |
 | Local persistence | IndexedDB (web), SQLite (Windows) |
+| Optional sync | Supabase Auth, PostgreSQL |
 | Data processing | Python |
 | Testing | Node.js, Playwright |
 | Distribution | GitHub Pages, Actions and Releases |
@@ -113,8 +118,10 @@ CI also measures performance and compares screenshots across screen sizes and th
 
 ```text
 dashboard/     Dashboard, artwork, visualizations and interface
-standalone/    Static runtime, backups and desktop integration
+standalone/    Static runtime, editing, sync, backups and desktop integration
 src-tauri/     Native Windows application
+native-storage/ SQLite collection storage
+sync/          Supabase database setup
 data/          Collection snapshots and Wishlist photos
 tools/         Data processing and build utilities
 tests/         Functional, browser, performance and visual checks
@@ -125,6 +132,8 @@ vendor/        Bundled dependencies
 
 - [Engineering guide](ENGINEERING.md) - architecture, data schema, artwork, interface behavior and CI.
 - [Desktop guide](DESKTOP.md) - Windows builds, installer verification, signing and release automation.
+- [Sync setup](SYNC.md) - Supabase configuration and conflict handling.
+- [Collection storage](COLLECTION-STORAGE.md) - local persistence and migration.
 
 ## Offline and on your phone
 
