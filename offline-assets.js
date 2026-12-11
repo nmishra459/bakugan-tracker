@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "5fa06d1234d29c2aac239cbc",
+  "version": "e27d1c0763e0b95df32ad184",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -50,6 +50,9 @@ const BK_OFFLINE = {
     "dashboard/support.js",
     "dashboard/surface-editor.css",
     "dashboard/theme.js",
+    "dashboard/wish-edit.js",
+    "dashboard/wish-gallery.js",
+    "dashboard/wish-viewer.js",
     "dashboard/wish.js",
     "dashboard/wishdata.js",
     "data/b1.json",

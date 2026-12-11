@@ -127,7 +127,10 @@ dashboard/
   reveal.js         sections fade in as they scroll into view
   config.js         the Edit tab
   wishdata.js       Wishlist loaders and photo sizes
-  wish.js           the Wishlist: subpages, viewer, drag to reorder, Got it
+  wish.js           Wishlist shared state, category helpers and edit readiness
+  wish-edit.js      Wishlist photo uploads and collection mutations
+  wish-gallery.js   Wishlist navigation, gallery reconciliation, layout and drag to reorder
+  wish-viewer.js    Wishlist photo viewer and acquisition form
   search.js         universal search
   search.css        search palette styles
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
