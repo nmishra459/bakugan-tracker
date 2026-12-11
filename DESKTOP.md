@@ -94,6 +94,6 @@ To validate credential configuration without publishing, manually dispatch **Des
 
 ## Verification
 
-Run `node --test tests/*.test.cjs` and `python3 tools/update_data.py --check` before release. Browser tests require Playwright and Chromium. `tests/desktop.test.cjs` checks staged assets under the desktop content security policy, startup without external network access, and backup/restore flows. Visual and performance checks run in Collection checks.
+Run `node --test tests/*.test.cjs` and `python3 tools/update_data.py --check` before release. Browser tests require Playwright and Chromium. `tests/desktop.test.cjs` checks staged assets under the desktop content security policy, startup without external network access, and backup/restore flows. Visual and performance checks run in Collection checks. Pixel differences are advisory; capture failures, missing required UI, horizontal overflow, functional tests and data integrity failures remain blocking. Set `BK_VISUAL_STRICT=1` for a strict visual audit.
 
 The Windows installer smoke test checks same-version reinstall retention using a profile sentinel, not the complete contents of IndexedDB or every possible cross-version migration. The initial production automatic upgrade has been tested manually. For significant updater, installer or storage changes, repeat an actual upgrade from a previous published build, check collection and preferences, and verify the app launches after updating.

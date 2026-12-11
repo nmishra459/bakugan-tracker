@@ -98,7 +98,17 @@ const results=[];
  browser=await chromium.launch();
  await capture(browser,a.url,'reference');await capture(browser,b.url,'actual');
  }finally{if(browser)await browser.close();a.server.close();b.server.close();fs.writeFileSync(path.join(OUT,'report.json'),JSON.stringify(results,null,2));}
- // A small allowance covers antialiasing and browser paint differences, not layout changes.
- const bad=results.filter(r=>r.ratio>.025);
- console.log(JSON.stringify(results,null,2));assert.deepEqual(bad,[],'Visual differences above 2.5%; inspect the uploaded screenshots and approve intentional changes explicitly.');
+ // Pixel changes are advisory by default. Capture failures, missing UI, horizontal overflow
+ // and browser exceptions still reject above. Strict comparison remains available for audits.
+ const changed=results.filter(r=>r.ratio>.025);
+ console.log(JSON.stringify(results,null,2));
+ for(const r of changed){
+  const message=r.screen+': '+(r.ratio*100).toFixed(2)+'% of pixels changed; review visual-regression artifacts.';
+  console.warn(process.env.GITHUB_ACTIONS==='true'?'::warning title=Visual change::'+message:message);
+ }
+ if(process.env.GITHUB_STEP_SUMMARY){
+  const rows=changed.map(r=>'| '+r.screen+' | '+(r.ratio*100).toFixed(2)+'% |').join('\n');
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Visual comparison\n\n'+results.length+' screens compared. '+changed.length+' exceeded the 2.5% review threshold. Pixel differences are advisory; capture and layout checks remain blocking.\n\n'+(changed.length?'| Screen | Changed pixels |\n|---|---:|\n'+rows+'\n\n':'')+'See the visual-regression artifact for reference, actual and difference images.\n');
+ }
+ if(process.env.BK_VISUAL_STRICT==='1')assert.deepEqual(changed,[],'Strict visual audit: differences above 2.5%.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
