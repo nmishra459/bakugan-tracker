@@ -42,8 +42,7 @@ try {
         if (-not $env:TAURI_SIGNING_PRIVATE_KEY -or -not $env:BK_UPDATER_PUBLIC_KEY -or -not $env:BK_RELEASE_VERSION) {
             throw 'Release updater signing configuration is missing.'
         }
-        if ($env:BK_RELEASE_VERSION -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)) { throw 'Invalid release version.' }
-        if ($env:BK_RELEASE_VERSION -ne (Get-Content package.json -Raw | ConvertFrom-Json).version) { throw 'Release version differs from package.json.' }
+        if ($env:BK_RELEASE_VERSION -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)
         $releaseConfig = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
         $releaseConfig | Add-Member -NotePropertyName version -NotePropertyValue $env:BK_RELEASE_VERSION
         $releaseConfig.bundle | Add-Member -NotePropertyName createUpdaterArtifacts -NotePropertyValue $true
@@ -150,6 +149,7 @@ try {
     }
 }
 ) { throw 'Invalid release version.' }
+        if ($env:BK_RELEASE_VERSION -ne (Get-Content package.json -Raw | ConvertFrom-Json).version) { throw 'Release version differs from package.json.' }
         $releaseConfig = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
         $releaseConfig | Add-Member -NotePropertyName version -NotePropertyValue $env:BK_RELEASE_VERSION
         $releaseConfig.bundle | Add-Member -NotePropertyName createUpdaterArtifacts -NotePropertyValue $true

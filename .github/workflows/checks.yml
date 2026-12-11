@@ -15,6 +15,20 @@ jobs:
           python-version: '3.12'
       - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3 playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0 sharp@0.34.5
       - run: npx playwright install --with-deps chromium || npx playwright install --with-deps chromium
+      - name: Validate PowerShell scripts without executing them
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem tools -Recurse -Filter '*.ps1' | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            foreach ($parseError in $errors) {
+              Write-Host ("::error file={0},line={1}::{2}" -f $_.FullName, $parseError.Extent.StartLineNumber, $parseError.Message)
+              $failed = $true
+            }
+          }
+          if ($failed) { throw 'PowerShell syntax validation failed.' }
       - run: python3 tools/offline_assets.py --check
       - run: node --test tests/*.test.cjs
       - run: cargo test --manifest-path native-storage/Cargo.toml
