@@ -3,6 +3,24 @@
 #[cfg(windows)]
 use tauri_plugin_updater::UpdaterExt;
 
+use tauri::{AppHandle, Manager};
+
+// The collection and its photos live in one SQLite file in the app's own data folder; every write is a
+// compare-and-swap on the stored revision.
+fn storage(app: &AppHandle) -> Result<bakugan_storage::Store, String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    bakugan_storage::Store::open(dir.join("collection.sqlite3"))
+}
+#[tauri::command]
+fn collection_read(app: AppHandle) -> Result<Option<serde_json::Value>, String> { storage(&app)?.read() }
+#[tauri::command]
+fn collection_cas(app: AppHandle, expected: u64, next: serde_json::Value) -> Result<bool, String> { storage(&app)?.compare_and_swap(expected, &next) }
+#[tauri::command]
+fn collection_put_photo(app: AppHandle, sha: String, mime: String, data: Vec<u8>) -> Result<(), String> { storage(&app)?.put_photo(&sha, &mime, &data) }
+#[tauri::command]
+fn collection_get_photo(app: AppHandle, sha: String) -> Result<Option<(String, Vec<u8>)>, String> { storage(&app)?.photo(&sha) }
+
 #[tauri::command]
 fn desktop_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
@@ -40,9 +58,9 @@ fn main() {
         let builder = if option_env!("BK_UPDATER_ENABLED") == Some("1") {
             builder.plugin(tauri_plugin_updater::Builder::new().build())
         } else { builder };
-        builder.invoke_handler(tauri::generate_handler![desktop_version, desktop_check_update, desktop_install_update, desktop_updates_enabled])
+        builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_version, desktop_check_update, desktop_install_update, desktop_updates_enabled])
     };
     #[cfg(not(windows))]
-    let builder = builder.invoke_handler(tauri::generate_handler![desktop_version]);
+    let builder = builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_version]);
     builder.run(tauri::generate_context!()).expect("error starting Bakugan Tracker");
 }

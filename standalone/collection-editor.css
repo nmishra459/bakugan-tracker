@@ -1,0 +1,12 @@
+.bk-local-editor{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:12px}.bk-local-editor h3{margin:0;font-size:15px}.bk-local-editor button{width:auto!important;padding:0 12px!important}.bk-record-dialog{width:min(660px,calc(100vw - 24px));max-height:90vh;overflow:auto}.bk-record-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.bk-record-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bk-record-fields label{display:grid;gap:4px;font-size:12px}.bk-record-dialog input,.bk-record-dialog select,.bk-record-dialog button{min-width:0;color:inherit;background:var(--panel,#171d28);border:1px solid var(--line,#454b58);border-radius:6px;padding:8px;font:inherit}.bk-record-dialog input[readonly]{opacity:.65}.bk-record-dialog [role=status]{overflow-wrap:anywhere;font-size:12px}.bk-record-dialog button:disabled{opacity:.5}@media(max-width:520px){.bk-record-fields,.bk-record-controls{grid-template-columns:1fr}}
+.bk-record-dialog{box-sizing:border-box;background:var(--panel,#171d28);color:var(--txt,#e6edf7);border:1px solid var(--line,#454b58);border-radius:14px;padding:18px}.bk-record-dialog::backdrop{background:#0009}.bk-record-dialog h2{margin:0}.bk-record-dialog .bk-backup-head{display:flex;align-items:center;justify-content:space-between}.bk-record-dialog .bk-backup-actions{display:flex;gap:8px;margin-top:12px}.bk.light .bk-record-dialog{background:#fff;color:#172033}.bk.light .bk-record-dialog input,.bk.light .bk-record-dialog select,.bk.light .bk-record-dialog button{background:#f3f5f8;color:#172033}
+
+.bk-record-history{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.bk-record-history button:disabled{opacity:.4;cursor:default}
+
+/* With the local editor, the Edit tab is no longer a read-only preview; rows open in the editor. */
+.bk-local-edit .bk-edit-preview{display:none!important}
+.bk-local-edit .bk-ed tbody tr:not(.bk-ed-new){cursor:pointer}
+.bk-local-edit .bk-ed tbody tr:not(.bk-ed-new):hover td{background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.bk-record-fields select{width:100%;box-sizing:border-box}
+
+.bk-storage-warning{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin:12px 0;border:1px solid #b98a49;border-radius:8px;color:var(--fg);background:var(--panel);font-size:13px}.bk-storage-warning button{width:auto!important;padding:0 12px!important;flex:none}

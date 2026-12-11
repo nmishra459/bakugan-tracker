@@ -17,10 +17,10 @@ dialog.innerHTML='<header class="bk-backup-head"><h2 id="bk-backup-title">Backup
 
 document.querySelector('.bk').append(dialog);
 const get=(s)=>dialog.querySelector(s), file=get('input'), preview=get('[data-preview]'), status=get('[data-status]'), restore=get('[data-restore]');
-let candidate=null, photos=null, generation=0, busy=false;
+let candidate=null, photos=null, generation=0, busy=false, previewRevision=null;
 const resetButton=get('[data-reset]');
 const setBusy=v=>{busy=v;for(const b of dialog.querySelectorAll('button'))b.disabled=v;};
-const reset=()=>{generation++;candidate=null;photos=null;file.value='';preview.hidden=true;preview.replaceChildren();restore.hidden=true;status.textContent='';};
+const reset=()=>{generation++;candidate=null;photos=null;previewRevision=null;file.value='';preview.hidden=true;preview.replaceChildren();restore.hidden=true;status.textContent='';};
 button.addEventListener('click',()=>{reset();try{resetButton.hidden=!window.bkBackup.isRestored();if(!resetButton.hidden)status.textContent='Using a local backup.';}catch(e){status.textContent=e.message;}dialog.showModal();});
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else reset();});
 dialog.addEventListener('close',reset);
@@ -45,6 +45,7 @@ parsed=r.backup;found=r;
 if(chosen.size>20*1024*1024)throw Error('Backup is too large.');
 try{parsed=JSON.parse(await chosen.text());}catch(e){throw Error('This file is not a backup.');}if(token!==generation)return;
 }
+previewRevision=window.bkCollectionPersistence?.revision();
 const changes=window.bkBackup.preview(parsed);
 const table=document.createElement('table');const head=document.createElement('tr');
 for(const label of ['Dataset','Added','Removed','Changed']){const th=document.createElement('th');th.textContent=label;head.append(th);}table.append(head);
@@ -54,7 +55,7 @@ const note=parsed.version===1?'Keeps current Wishlist and Cards.':found?found.ph
 preview.append(table);preview.hidden=false;candidate=parsed;photos=found&&found.photos;restore.hidden=false;
 status.textContent='Restores data and preferences locally. '+note+(ignored.length?' '+ignored.length+' unknown setting'+(ignored.length===1?' is':'s are')+' skipped.':'');
 }catch(e){if(token===generation)status.textContent=e.message;}};
-restore.onclick=async()=>{if(!candidate||busy)return;setBusy(true);try{await window.bkBackup.restore(candidate,photos);dialog.close();location.reload();}catch(e){status.textContent=e.message;}finally{setBusy(false);}};
+restore.onclick=async()=>{if(!candidate||busy)return;setBusy(true);try{await window.bkBackup.restore(candidate,photos,previewRevision);dialog.close();location.reload();}catch(e){status.textContent=e.message;}finally{setBusy(false);}};
 resetButton.onclick=async()=>{if(busy||!window.confirm('Discard local restored data and return to the published collection?'))return;setBusy(true);try{await window.bkBackup.reset();dialog.close();location.reload();}catch(e){status.textContent=e.message;}finally{setBusy(false);}};
 };
 if(document.querySelector('.bk-topr'))start();else{const observer=new MutationObserver(()=>{if(document.querySelector('.bk-topr')){observer.disconnect();start();}});observer.observe(document.getElementById('dash-root'),{childList:true,subtree:true});}

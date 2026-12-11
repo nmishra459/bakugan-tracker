@@ -1,0 +1,14 @@
+name: Native storage tests
+on:
+  push:
+    branches: [collection-storage]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path native-storage/Cargo.toml

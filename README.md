@@ -23,7 +23,7 @@ For Windows x64, download and run the [standalone installer](https://github.com/
 
 Windows may display a SmartScreen or publisher warning because the installer uses a self-signed certificate. See [DESKTOP.md](DESKTOP.md) for installation, signature verification and update details.
 
-> The public web and desktop builds currently display a bundled collection snapshot. Local collection editing is in development. Backup import and restore are available now.
+> The bundled collection is the starting point. Use Edit to add, change or delete local records; changes stay in your browser or desktop profile.
 
 ## Features
 
@@ -51,6 +51,10 @@ The artwork engine includes:
 
 See the [engineering guide](ENGINEERING.md) for the palette table, rendering architecture and implementation details.
 
+## Local collection editing
+
+Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Optional cross-device synchronization uses your own Supabase project; see [SYNC.md](SYNC.md). See [COLLECTION-STORAGE.md](COLLECTION-STORAGE.md) for persistence and migration details.
+
 ## Backups
 
 Use **Backup** in the top bar to export or restore collection snapshots:
@@ -73,7 +77,7 @@ Imported data can hide newer bundled collection updates. Choose **Return to publ
 | Visualizations | D3.js |
 | Artwork | Procedural SVG |
 | Windows app | Tauri 2, Rust, NSIS |
-| Local persistence | Browser storage, IndexedDB |
+| Local persistence | IndexedDB (web), SQLite (Windows) |
 | Data processing | Python |
 | Testing | Node.js, Playwright |
 | Distribution | GitHub Pages, Actions and Releases |
@@ -99,9 +103,12 @@ python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 To run the collection checks locally (Node.js 22 and Python 3.12 are used in CI):
 
 ```bash
-npm install --no-save --no-package-lock playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0
+npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3 playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0 sharp@0.34.5
 npx playwright install chromium
+node tools/pwa_icons.cjs
+python3 tools/offline_assets.py
 node --test tests/*.test.cjs
+cargo test --manifest-path native-storage/Cargo.toml
 python3 tools/update_data.py --check
 ```
 
@@ -132,7 +139,6 @@ Online visits always load the current version and refresh the offline copy; offl
 
 ## In development
 
-- Editable local collections
 - Interactive mechanical 3D Bakugan rendering
 - Physics-based 3D Brawl simulator
 - Mold-specific artwork and geometry
