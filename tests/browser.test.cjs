@@ -46,6 +46,39 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     });
   }
 
+  await t.test('Special treatment palettes retain their variant colors and opacity', async () => {
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try {
+      const cases=[
+        ['Meta Dragonoid','Pyrus','BakuSurge','','surge','#111317','#b91f22',false],
+        ['Taylean','Subterra','BakuSurge','','surge','#111317','#b91f22',false],
+        ['Bolcanon','Ventus','BakuSurge','','surge','#111317','#b91f22',false],
+        ['Helix Dragonoid','Ventus','BakuStealth','','stealth-ventus','#111317','#398e43',false],
+        ['Lumino Dragonoid','Pyrus','BakuStealth','','stealth-lumino','#aa9275','#71604c',false],
+        ['Ultra Dragonoid','Pyrus','BakuNeon','','neon-pyrus','#ff582c','#232831',true],
+        ['Stug','Pyrus','BakuNeon','Pink','neon-pink','#ff4aaa','#232831',true],
+        ['Percival','Ventus','BakuNeon','','neon-ventus','#6aff58','#232831',true],
+        ['Dual Elfin','Pyrus','BakuLyte','','lyte-pyrus','#ff6240','#e7e9ec',true],
+        ['Helix Dragonoid','Pyrus','Evil Twin','','evil-helix','#702631','#456477',false],
+        ['Dharak','Haos','Evil Twin','','evil-dharak','#f0efe8','#a4bccf',false],
+        ['Coredem','Subterra','Evil Twin','','evil-coredem','#493124','#903b3d',false],
+        ['Gif Jinryu','Aquos','Black','','blackgold','#111214','#c79b2d',false],
+        ['Blan Shoult','Haos','Black and Gold','','blackgold','#111214','#c79b2d',false],
+        ['Beambrak','Pyrus','BakuBlaster','','a-Pyrus','#c42a1c','#c3ccd8',false]
+      ];
+      const results=await page.evaluate(cases=>cases.map(([bakugan,group,finish,notes,k,b,a,glass])=>{
+        const r={bakugan,group,attribute:group,finish,notes,variant:0,season:'Mechtanium Surge'};
+        const art=window.bkBallArt, svg=art.ball('test',r,50,50,50), parts=window.bkArmorParts(r,'test');
+        const uri=decodeURIComponent(art.ballBg(r));
+        return {name:bakugan,kind:art.kind(r)===k,opacity:art.clear(r)===glass,
+          shell:parts.tl.includes(b),accent:svg.includes(a)&&uri.includes(a),uri};
+      }),cases);
+      for(const {name,kind,opacity,shell,accent} of results)assert.ok(kind&&opacity&&shell&&accent,name);
+      assert.notEqual(results[5].uri,results[6].uri);
+      assert.deepEqual(errors,[]);
+    } finally {await ctx.close();}
+  });
+
   await t.test('Showcase attribute emblems use opaque canonical artwork', async () => {
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try {

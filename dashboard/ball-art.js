@@ -3,12 +3,28 @@
 const C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a', 'Attribute-less': '#b4bcc9', Other: '#9aa3b2'};
 // Special-treatment colours. Set to false to go back to the earlier look (attribute colours with a light tint).
 const TREATMENTS = true;
-// Treatments still to work out (drawn in plain attribute colours for now): Evil Twin (varies per piece),
-// BakuSurge (black + green/red/blue, which one per piece?), BakuNeon, BakuStealth.
+// Variant-specific treatments use distinct kind keys so shared artwork caches cannot mix their palettes.
 const kindT = (r) => {
 const fin = (r.finish || '').toLowerCase(), nm = (r.bakugan || '').toLowerCase();
 if (/^gold\b/.test(fin)) return 'metalgold';
 if (fin.includes('rainbow')) return 'rainbow';
+if (fin.includes('bakusurge')) return 'surge';
+if (fin.includes('bakustealth')) {
+ if (r.group === 'Ventus') return 'stealth-ventus';
+ if (r.group === 'Pyrus' && nm.includes('lumino dragonoid')) return 'stealth-lumino';
+}
+if (fin.includes('bakuneon')) {
+ if (/pink/i.test(r.notes || '') || nm.includes('stug') && r.group === 'Pyrus') return 'neon-pink';
+ if (r.group === 'Pyrus') return 'neon-pyrus';
+ if (r.group === 'Ventus') return 'neon-ventus';
+}
+if (fin.includes('bakulyte') && r.group === 'Pyrus') return 'lyte-pyrus';
+if (fin.includes('evil twin')) {
+ if (nm.includes('helix dragonoid') && r.group === 'Pyrus') return 'evil-helix';
+ if (nm === 'dharak' && r.group === 'Haos') return 'evil-dharak';
+ if (nm === 'coredem' && r.group === 'Subterra') return 'evil-coredem';
+}
+if (fin === 'black and gold' || (fin === 'black' && nm.includes('gif jinryu'))) return 'blackgold';
 if ((fin + ' ' + nm).includes('diecast') && (fin + ' ' + nm).includes('blue')) return 'bluecast';
 if (fin.includes('crimson')) return 'crimson';
 if (fin.includes('bronze attack')) return 'bronzeattack';
@@ -110,6 +126,17 @@ if (k === 'steel') return {b: tint('#8d99ab', .28), a: '#d9e1ec'};
 // The attribute's own colour, used as trim on the treatments that keep it.
 const ac = g === 'Attribute-less' ? '#cfd5de' : (C[g] || C.Other);
 const T = {
+surge: {b: '#111317', a: '#b91f22', p: '#e33a32', ink: '#454047'},
+'stealth-ventus': {b: '#111317', a: '#398e43', p: '#58c96c', ink: '#45494b'},
+'stealth-lumino': {b: '#aa9275', a: '#71604c', p: '#89745c', ink: '#473c30'},
+'neon-pyrus': {b: '#ff582c', a: '#232831', p: '#0f1115', ink: '#492f27'},
+'neon-pink': {b: '#ff4aaa', a: '#232831', p: '#0f1115', ink: '#57243f'},
+'neon-ventus': {b: '#6aff58', a: '#232831', p: '#0f1115', ink: '#254c22'},
+'lyte-pyrus': {b: '#ff6240', a: '#e7e9ec', p: '#bac1ca', ink: '#854638'},
+blackgold: {b: '#111214', a: '#c79b2d', p: '#e4c45d', ink: '#55504a'},
+'evil-helix': {b: '#702631', a: '#456477', p: '#d5d8cf', ink: '#35171e'},
+'evil-dharak': {b: '#f0efe8', a: '#a4bccf', p: '#ced9e0', ink: '#858b90'},
+'evil-coredem': {b: '#493124', a: '#903b3d', p: '#454549', ink: '#251a15'},
 bronzeattack: {b: '#1c1b20', a: '#8a4f2a', p: '#a8673b', ink: '#3a2214'},
 bronze: {b: '#8a4f2a', a: ac, p: '#a8673b'},
 steel: {b: '#a9b0ba', a: ac, p: '#e3e7ec', fx: 'brush'},
