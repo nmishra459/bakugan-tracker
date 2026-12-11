@@ -22,9 +22,14 @@ function setup(){
  actions.append(save,remove,undoDialog,redoDialog);form.append(fields,actions);dialog.append(head,controls,form,status);document.querySelector('.bk').append(dialog);
  let draft=null,inputs=[],busy=false,dirty=false;
  const rows=()=>bkBackup.export().datasets[dataset.value].values.slice(1).filter(r=>r[0]&&r[1]);
+ // Which columns pick from the schema's lists, and which suggest the values already used in that column.
+ const FIXED={Attribute:schema.attributes,Season:schema.seasons,Accent:schema.accents,Type:schema.support.map(t=>t[0]),Kind:schema.wishlistKinds,Status:schema.wishlistStatuses};
+ const SUGGEST=new Set(['Finish / Edition','Section','Group','Tag']);
+ const choices=(name,i)=>FIXED[schema.headers[name][i]]||null;
+ const suggestions=(name,i)=>{if(!SUGGEST.has(schema.headers[name][i]))return null;const seen=new Set();for(const r of rows())if(r[i])seen.add(r[i]);return [...seen].sort();};
  function list(preferred){
   const q=filter.value.toLowerCase().trim();records.replaceChildren(el('option',{value:''},'Choose a record'));
-  for(const row of rows())if(!q||row.join(' ').toLowerCase().includes(q))records.append(el('option',{value:row[0]},row[0]+' · '+(dataset.value==='wishlist'?(row[7]||row[1]):row[1])+' · '+(dataset.value==='wishlist'?row[6]:row[2])));
+  for(const row of rows())if(!q||row.join(' ').toLowerCase().includes(q))records.append(el('option',{value:row[0]},[row[0],dataset.value==='wishlist'?(row[7]||row[1]):row[1],dataset.value==='wishlist'?row[6]:row[2]].filter(Boolean).join(' · ')));
   if(preferred)records.value=preferred;
  }
  function render(row,isNew){
@@ -35,10 +40,21 @@ function setup(){
   const headers=schema.headers[dataset.value];
   headers.forEach((label,i)=>{
    const group=el('label');group.append(el('span',{},label));
-   const input=el('input',{type:'text',value:row[i]||'',autocomplete:'off'});
+   const fixed=choices(dataset.value,i),value=row[i]||'';
+   let input;
+   if(fixed&&i!==0){
+    // Columns with a fixed set of values are picked from a list; a value outside it is kept as its own option.
+    input=el('select');input.append(el('option',{value:''},'—'));
+    for(const v of fixed.includes(value)||!value?fixed:[...fixed,value])input.append(el('option',{value:v},v));
+    input.value=value;
+   }else{
+    input=el('input',{type:'text',value,autocomplete:'off'});
+    const seen=suggestions(dataset.value,i);
+    if(seen){const id='bk-rec-'+dataset.value+'-'+i,list=el('datalist',{id});for(const v of seen)list.append(el('option',{value:v}));group.append(list);input.setAttribute('list',id);}
+   }
    if(i===0)input.readOnly=true;
    if(dataset.value==='wishlist'&&i===5)input.readOnly=true;
-   input.addEventListener('input',()=>{dirty=true;});inputs.push(input);group.append(input);fields.append(group);
+   input.addEventListener('input',()=>{dirty=true;});input.addEventListener('change',()=>{dirty=true;});inputs.push(input);group.append(input);fields.append(group);
   });
  }
  function discard(){return !dirty||window.confirm('Discard unsaved changes?');}
@@ -47,6 +63,14 @@ function setup(){
  undo.onclick=undoDialog.onclick=()=>travel('undo');redo.onclick=redoDialog.onclick=()=>travel('redo');updateHistory();
  function populate(){list();render(null,false);status.textContent='';}
  open.onclick=()=>{if(!api.ready()){alert('Collection storage is not ready.');return;}populate();dialog.showModal();};
+ // Clicking a row in the Edit table opens that record.
+ const openRecord=(name,id)=>{if(!api.ready()||dialog.open)return;dataset.value=name;filter.value='';list(id);const row=rows().find(r=>String(r[0])===String(id));render(row||null,false);status.textContent='';dialog.showModal();};
+ config.addEventListener('click',e=>{
+  const tr=e.target.closest('.bk-ed tbody tr');if(!tr||tr.classList.contains('bk-ed-new')||e.target.closest('button,a'))return;
+  const tab=config.querySelector('.bk-ed [data-tab][aria-pressed=true]')?.dataset.tab,id=tr.querySelector('td.n')?.textContent.trim();
+  if(tab&&id)openRecord(tab,id);
+ });
+ document.querySelector('.bk').classList.add('bk-local-edit');
  close.onclick=()=>{if(!busy&&discard())dialog.close();};
  dialog.addEventListener('cancel',e=>{if(busy||!discard())e.preventDefault();});
  dataset.onchange=()=>{if(draft&&!discard()){dataset.value=draft.dataset;return;}filter.value='';populate();};

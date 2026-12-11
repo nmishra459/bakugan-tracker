@@ -2,3 +2,9 @@
 .bk-record-dialog{box-sizing:border-box;background:var(--panel,#171d28);color:var(--txt,#e6edf7);border:1px solid var(--line,#454b58);border-radius:14px;padding:18px}.bk-record-dialog::backdrop{background:#0009}.bk-record-dialog h2{margin:0}.bk-record-dialog .bk-backup-head{display:flex;align-items:center;justify-content:space-between}.bk-record-dialog .bk-backup-actions{display:flex;gap:8px;margin-top:12px}.bk.light .bk-record-dialog{background:#fff;color:#172033}.bk.light .bk-record-dialog input,.bk.light .bk-record-dialog select,.bk.light .bk-record-dialog button{background:#f3f5f8;color:#172033}
 
 .bk-record-history{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.bk-record-history button:disabled{opacity:.4;cursor:default}
+
+/* With the local editor, the Edit tab is no longer a read-only preview; rows open in the editor. */
+.bk-local-edit .bk-edit-preview{display:none!important}
+.bk-local-edit .bk-ed tbody tr:not(.bk-ed-new){cursor:pointer}
+.bk-local-edit .bk-ed tbody tr:not(.bk-ed-new):hover td{background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.bk-record-fields select{width:100%;box-sizing:border-box}

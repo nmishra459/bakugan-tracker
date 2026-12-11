@@ -630,6 +630,31 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('Edit table rows open in the local editor with fixed values as lists',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>window.bkCollectionPersistence?.ready()&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+      await page.locator('.bk-tab[data-tab=config]').click();
+      assert.equal(await page.locator('.bk-edit-preview').isVisible(),false);
+      await page.locator('.bk-ed [data-tab=support]').click();
+      await page.locator('.bk-ed tbody tr:not(.bk-ed-new)').nth(3).click();
+      await page.waitForSelector('.bk-record-dialog[open]');
+      const id=await page.locator('.bk-record-fields input').first().inputValue();
+      const row=await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id),id);
+      const accent=page.locator('.bk-record-fields label',{hasText:'Accent'}).locator('select');
+      assert.equal(await accent.inputValue(),row[5]);
+      assert.deepEqual(await accent.locator('option').allTextContents(),['—','Gold','Silver','Copper']);
+      await accent.selectOption(row[5]==='Gold'?'Silver':'Gold');
+      await page.getByRole('button',{name:'Save record'}).click();
+      await page.waitForFunction(()=>/saved/.test(document.querySelector('.bk-record-dialog [role=status]').textContent));
+      assert.notEqual(await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id)[5],id),row[5]);
+      await page.locator('.bk-record-dialog .bk-backup-actions button',{hasText:'Undo'}).click();
+      await page.waitForFunction(()=>/undone/.test(document.querySelector('.bk-record-dialog [role=status]').textContent));
+      assert.deepEqual(await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id),id),row);
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('record edits persist and refresh other windows without reload',async()=>{
     const {ctx,page}=await open(browser,url,{width:1280,height:900});
     try{

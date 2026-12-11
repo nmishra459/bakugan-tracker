@@ -249,7 +249,7 @@ const tick = setInterval(() => { const pg = document.getElementById('config'); i
 // The bar and table frame are built once and kept, so search keeps its focus and nothing flickers.
 const bar = mk('div', 'bk-ed-bar');
 const seg = mk('div', 'bk-fmode bk-ed-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sheet tab');
-const tabBtns = TABS.map((x) => { const b = mk('button'); b.type = 'button'; b.append(mk('span', null, x.label), mk('span', 'n'));
+const tabBtns = TABS.map((x) => { const b = mk('button'); b.type = 'button'; b.dataset.tab = x.id; b.append(mk('span', null, x.label), mk('span', 'n'));
 b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.label; dash.draw('editor'); }); seg.append(b); return b; });
 const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).label; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
 qi.addEventListener('input', () => { E.q = qi.value; applyFilter(); });
