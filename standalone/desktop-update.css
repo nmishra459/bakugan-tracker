@@ -12,3 +12,10 @@ body:has(.bk.light) .bk-desktop-update{--footer-bg:#f0f2f5;--footer-line:#cfd5df
 .bk-desktop-update button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .bk-desktop-update button[hidden],.bk-desktop-update[hidden]{display:none}
 .bk-desktop-update button:disabled{opacity:.5;cursor:default}
+
+.bk-update-brand{flex-wrap:nowrap}
+.bk-update-identity{display:grid;gap:3px;min-width:0}
+.bk-update-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bk-update-credit{font-size:11px;line-height:1.35;color:var(--footer-muted)}
+/* Avoid duplicate credits when the production desktop footer is visible. */
+body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
