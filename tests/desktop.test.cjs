@@ -138,7 +138,8 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
           native.envelope=args.next;return true;
         }
         if(cmd==='desktop_version')return '0.1.0';
-        if(cmd==='desktop_updates_enabled')return false;
+        if(cmd==='desktop_updates_enabled')return true;
+        if(cmd==='desktop_check_update')return null;
         throw Error('Unexpected IPC: '+cmd);
       });
       await migration.addInitScript(()=>{window.__TAURI__={core:{invoke:(cmd,args)=>window.testNativeInvoke(cmd,args)}};});
@@ -160,6 +161,17 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       assert.equal(await p.evaluate(()=>bkBackup.export().datasets.priced.values[1][5]),'$4321');
       assert.equal(await p.evaluate(()=>bkCollectionPersistence.revision()),1);
       await wait(()=>bkPhotoUrl('/_blob/'+bkBackup.export().photos.ids[0]).startsWith('blob:'));
+      const trigger=p.getByRole('button',{name:'Choose footer Bakugan'});
+      await trigger.click();
+      const picker=p.getByRole('group',{name:'Footer Bakugan'});
+      assert.equal(await picker.getByRole('button').count(),6);
+      await picker.getByRole('button',{name:'Ventus',exact:true}).click();
+      assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+      assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
+      await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
+      await trigger.waitFor({state:'visible'});
+      assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+
     } finally {await migration.close();}
   });
 
