@@ -3,7 +3,8 @@
 // Inventory editor: local builds use transactional storage; the legacy dashboard uses Google Sheets.
 // The table is built once per tab and data version. Search, the delete check and adding a row change it in place,
 // so typing and clicking stay instant; saves go out in the background and the page catches up a few seconds later.
-const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', GS = 'Google Sheets';
+const legacy = window.bkEditorLegacy;
+const {SHEET,warm,why,enqueue} = legacy;
 const TABS = [
 // B2: the standard-size balls. The id stays 'priced' so saved links and data keep working.
 {id: 'priced', name: 'B2', label: 'B2', sheetId: 101, season: true},
@@ -37,23 +38,6 @@ const localWrite = async (op, expected) => {
  try {await local.edit([op],expected);say('Saved locally.');}
  finally {localBusy=false;paintHistory();dash.draw('editor');}
 };
-let mcpP = null;
-const call = async (tool, input) => {
-const m = await (mcpP = mcpP || runtime.use('mcp'));
-if (!m) throw {code: 'not_granted'};
-const r = await m.callTool(GS, tool, input, {cache: false});
-return r && r.payload !== undefined ? r.payload : r;
-};
-// Warm the connector up as soon as the tab is first opened, so the first save doesn't wait on it.
-const warm = () => { if (!mcpP) mcpP = runtime.use('mcp'); };
-const why = (e) => {
-const c = e && e.code;
-if (c === 'needs_reauth') return 'Reconnect Google Sheets in Settings → Connectors, then try again.';
-if (c === 'server_not_connected' || c === 'selection_required') return 'Add the Google Sheets connector in Settings → Connectors to edit here.';
-if (c === 'not_in_manifest' || c === 'approval_required') return 'Google Sheets needs your OK for this page. Try again and allow it.';
-if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Editing isn’t available in this view.';
-return 'Didn’t save' + (e && typeof e.message === 'string' && e.message.length < 140 ? ': ' + e.message : '.');
-};
 const tabOf = (id) => TABS.find((t) => t.id === id);
 const cellOut = (k, v) => (k === 'diecast' ? (v === true || v === 'TRUE' ? 'TRUE' : 'FALSE') : k === 'value' ? (String(v).trim() === '' ? '' : '$' + String(v).replace(/[$,\s]/g, '')) : String(v).trim());
 const say = (text, bad) => { E.msg = text ? {text, bad: !!bad} : null; document.querySelectorAll('.bk-ed-msg').forEach((m) => { m.textContent = text || ''; m.classList.toggle('bad', !!bad); m.hidden = !text; }); };
@@ -67,19 +51,6 @@ clearTimeout(rt);
 rt = setTimeout(function go() { if (editing()) { rt = setTimeout(go, 1500); return; } due.forEach((x) => dash.refresh(x)); due.clear(); }, wait == null ? 3000 : wait);
 };
 
-// Saves run one after another, so a quick run of edits can't land out of order.
-let queue = Promise.resolve();
-const enqueue = (fn) => (queue = queue.then(fn, fn));
-
-// A B2 piece's season isn't stored on its row: column G is filled by a formula from the Seasons tab, by name, and any
-// value typed into G would break that formula for every row. So a season is saved against the name on the Seasons tab.
-const setSeason = async (name, season) => {
-const v = (await call('get_values', {spreadsheetId: SHEET, range: 'Seasons!A:A'})) || {};
-const rows = v.values || (v.content && v.content.values) || [];
-const i = rows.findIndex((r, j) => j > 0 && r && String(r[0]).trim().toLowerCase() === name.trim().toLowerCase());
-if (i > 0) await call('update_values', {spreadsheetId: SHEET, range: 'Seasons!B' + (i + 1), values: [[season]]});
-else if (season) await call('append_values', {spreadsheetId: SHEET, range: 'Seasons!A1', values: [[name.trim(), season]]});
-};
 const save = (t, row, k, val, el, id) => {
 const col = colsOf(t).find((c) => c.k === k);
 if(local){
@@ -95,8 +66,7 @@ if(local){
 el.classList.remove('ok', 'bad'); el.classList.add('busy'); el.dataset.orig = val;
 return enqueue(async () => {
 try {
-if (t.season && k === 'season') { const r = (dash.data(t.id).data || []).find((x) => x.row === row); if (!r) throw {code: 'gone'}; await setSeason(r.bakugan, val); }
-else await call('update_values', {spreadsheetId: SHEET, range: `'${t.name}'!${col.c}${row}`, values: [[cellOut(k, val)]]});
+await legacy.save(t,row,k,val,col,cellOut);
 el.classList.remove('busy'); el.classList.add('ok'); setTimeout(() => el.classList.remove('ok'), 1400);
 resync([t.id]);
 } catch (e) { el.classList.remove('busy'); el.classList.add('bad'); say(why(e), true); }
@@ -116,12 +86,7 @@ if(local){
 }
 return enqueue(async () => {
 try {
-const d = dash.data(t.id), next = d3.max(d.status === 'ok' ? d.data : [], (r) => r.num || 0) + 1 || 1;
-// One cell per sheet column, by letter; A is the running number.
-const row = [String(next)]; colsOf(t).forEach((c) => { row[c.c.charCodeAt(0) - 65] = cellOut(c.k, vals[c.k] == null ? '' : vals[c.k]); });
-for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
-if (t.season) { row.length = 6; if (vals.season) await setSeason(nm, vals.season); }
-await call('append_values', {spreadsheetId: SHEET, range: `'${t.name}'!A1`, values: [row]});
+await legacy.add(t,vals,nm,colsOf,cellOut);
 tr.remove(); setAdding(false);
 say('Added ' + nm + ' to ' + t.label + '.'); resync([t.id], 600);
 } catch (e) { btn.disabled = false; btn.textContent = 'Save'; say(why(e), true); }
@@ -133,7 +98,7 @@ btn.disabled = true; tr.classList.add('gone');
 if(local)return localWrite({type:'delete',dataset:t.id,id:String(r.num)},Number(tr.dataset.revision)).catch(e=>{btn.disabled=false;tr.classList.remove('gone');say(e.message,true);});
 return enqueue(async () => {
 try {
-await call('update_spreadsheet', {spreadsheetId: SHEET, requests: [{deleteDimension: {range: {sheetId: t.sheetId, dimension: 'ROWS', startIndex: r.row - 1, endIndex: r.row}}}]});
+await legacy.remove(t,r);
 say('Removed ' + nameOf(r) + '.'); resync([t.id], 300);
 } catch (e) { btn.disabled = false; tr.classList.remove('gone'); say(why(e), true); }
 });

@@ -128,7 +128,8 @@ dashboard/
   support-breakdown.js Support clusters, donut and interaction
   reveal.js         sections fade in as they scroll into view
   config-fields.js  Inventory editor inputs, dropdowns and swatches
-  config.js         Inventory editor table and persistence
+  config-legacy.js  Legacy Google Sheets inventory persistence adapter
+  config.js         Inventory editor table and local persistence
   wishdata.js       Wishlist loaders and photo sizes
   wish.js           Wishlist shared state, category helpers and edit readiness
   wish-legacy.js    Legacy Google Sheets Wishlist persistence adapter
