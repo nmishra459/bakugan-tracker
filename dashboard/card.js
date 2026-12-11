@@ -325,11 +325,8 @@ const allD = dash.data('all'), mold = window.bkMold(r.bakugan);
 const sibs = allD.status === 'ok' ? allD.data.filter((p) => window.bkMold(p.bakugan) === mold).sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || String(a.id).localeCompare(String(b.id))) : [];
 let moldEl = null;
 if (sibs.length > 1) {
-const counts = d3.rollup(allD.data, (v) => v.length, (p) => window.bkMold(p.bakugan));
-const rank = 1 + [...counts.values()].filter((n) => n > sibs.length).length;
 moldEl = mk('div', 'bk-tc-mold');
 const lab = mk('span', 'l', 'All ' + sibs.length + ' ' + mold + (/s$/.test(mold) ? '' : 's'));
-if (rank <= 10) lab.append(mk('em', null, rank === 1 ? 'most collected' : '#' + rank + ' most collected'));
 const strip = mk('div', 'bk-tc-sib');
 sibs.slice(0, 30).forEach((p) => {
 const b = mk('button', 'bk-ballc' + (p.id === r.id ? ' on' : '')); b.type = 'button';
