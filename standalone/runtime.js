@@ -129,7 +129,7 @@
   const legacy = () => localStorage.getItem(restoreKey)||localStorage.getItem(legacyKey);
   // Legacy data is retained until the new envelope is safely committed.
   const removeLegacy = () => { try { localStorage.removeItem(legacyKey);localStorage.removeItem(restoreKey); } catch (_) {} };
-  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision,ready:()=>storageReady,edit:(ops,expected)=>editRecords(ops,expected),refresh:()=>refreshCollection(),undo:()=>travel(undoStack,redoStack),redo:()=>travel(redoStack,undoStack),canUndo:()=>undoStack.length>0,canRedo:()=>redoStack.length>0,syncSnapshot:()=>syncSnapshot(),syncApply:(payload,expected)=>syncApply(payload,expected)});
+  window.bkCollectionPersistence = Object.freeze({read:()=>persistence ? persistence.read() : Promise.resolve(null),revision:()=>revision,ready:()=>storageReady,edit:(ops,expected,photos)=>editRecords(ops,expected,photos),refresh:()=>refreshCollection(),undo:()=>travel(undoStack,redoStack),redo:()=>travel(redoStack,undoStack),canUndo:()=>undoStack.length>0,canRedo:()=>redoStack.length>0,syncSnapshot:()=>syncSnapshot(),syncApply:(payload,expected)=>syncApply(payload,expected)});
   // Only the preferences a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
@@ -228,7 +228,7 @@
     apply(prepared);clearUndo();announce();
   });
   const announce=()=>{channel?.postMessage({revision});window.dispatchEvent(new CustomEvent('bk:collection-refresh',{detail:{revision}}));};
-  const editRecords=(operations,expected=revision)=>exclusive(async()=>{
+  const editRecords=(operations,expected=revision,photos=new Map())=>exclusive(async()=>{
     if(!storageReady||!persistence)throw Error('Local collection database unavailable');
     if(expected!==revision)throw Error('Collection changed. Reopen the record before editing.');
     const before=capture();
@@ -236,6 +236,13 @@
     const prepared=await prepare(next.datasets);
     const ids=new Set(next.photos.ids);
     const map=Object.fromEntries(Object.entries(activePhotoMap).filter(([id])=>ids.has(id)));
+    for(const [id,p] of photos){
+      if(!ids.has(id)||!['image/webp','image/png','image/jpeg'].includes(p.type)||!(p.bytes instanceof Uint8Array)||p.bytes.length>20*1024*1024)throw Error('Invalid wishlist photo');
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',p.bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+      if(hash!==p.sha256)throw Error('Photo integrity check failed');
+      map[id]={sha256:hash,type:p.type};
+    }
+    if(photos.size)await photoStore.putBlobs(photos);
     await commit(next,map,()=>{});
     apply(prepared);undoStack.push(before);redoStack.length=0;announce();
     return revision;
