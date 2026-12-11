@@ -28,3 +28,4 @@ Retrospective milestones inferred from the main-branch history, not historical r
 | 0.22.0 | 2383e83f | Dynamic icons and history controls |
 | 0.23.0 | 60dde2ad | Proprietary licensing and notices |
 | 0.23.1 | 91209034 | Footer spacing and alignment; semantic version transition |
+| 0.23.2 | — | License dialog entrance and document transitions |

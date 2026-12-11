@@ -24,12 +24,43 @@
   if(!host||host.querySelector('.bk-legal-open'))return;
   const button=document.createElement('button');button.type='button';button.className='bk-legal-open';button.textContent='License';button.setAttribute('aria-label','License and third-party notices');
   const dialog=document.createElement('dialog');dialog.className='bk-legal-dialog';dialog.setAttribute('aria-labelledby','bk-legal-title');
-  dialog.innerHTML='<header><h2 id="bk-legal-title">License &amp; notices</h2><button type="button" data-close aria-label="Close license">×</button></header><p>Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use. All rights reserved in original protected work.</p><p>Unofficial fan project. Not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Franchise names, marks and designs belong to their respective owners.</p><label for="bk-legal-select">Document</label><select id="bk-legal-select"><option value="LICENSE">Personal use license</option><option value="THIRD-PARTY-NOTICES.md">Third-party notices</option><option value="vendor/LICENSE-d3.txt">D3.js</option><option value="dashboard/LICENSE-html-to-image.txt">html-to-image</option><option value="dashboard/fonts/OFL-ChakraPetch.txt">Chakra Petch</option><option value="dashboard/fonts/OFL-RussoOne.txt">Russo One</option></select><pre tabindex="0" aria-label="License text"></pre><p role="status"></p>';
+  dialog.innerHTML='<header><h2 id="bk-legal-title">License &amp; notices</h2><button type="button" data-close aria-label="Close license">×</button></header><p>Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use. All rights reserved in original protected work.</p><p>Unofficial fan project. Not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Franchise names, marks and designs belong to their respective owners.</p><label for="bk-legal-select">Document</label><select id="bk-legal-select"><option value="LICENSE">Personal use license</option><option value="THIRD-PARTY-NOTICES.md">Third-party notices</option><option value="vendor/LICENSE-d3.txt">D3.js</option><option value="dashboard/LICENSE-html-to-image.txt">html-to-image</option><option value="dashboard/fonts/OFL-ChakraPetch.txt">Chakra Petch</option><option value="dashboard/fonts/OFL-RussoOne.txt">Russo One</option></select><div class="bk-legal-reader"><pre tabindex="0" aria-label="License text"><span></span></pre><p role="status"></p></div>';
   const select=dialog.querySelector('select'),body=dialog.querySelector('pre'),status=dialog.querySelector('[role=status]');
   if(window.bkPackagedDesktop){const option=document.createElement('option');option.value='native-notices.txt';option.textContent='Native dependencies';select.append(option);}
-  let request=0;
-  const load=async()=>{const id=++request;body.textContent='';status.textContent='Loading…';try{const r=await fetch(select.value);if(!r.ok)throw Error('Unavailable');const text=await r.text();if(id===request){body.textContent=text;status.textContent='';}}catch(_){if(id===request)status.textContent='Document unavailable. Try again when online or consult the included license files.';}};
-  select.addEventListener('change',load);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>button.focus());
+  const content=body.querySelector('span'),cache=new Map();
+  let request=0,motion,controller;
+  const fade=async(to)=>{
+   motion?.cancel();
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!content.animate){content.style.opacity=String(to);return;}
+   const from=Number(getComputedStyle(content).opacity);
+   motion=content.animate([{opacity:from},{opacity:to}],{duration:to===0?90:140,easing:'ease-out',fill:'forwards'});
+   const active=motion;
+   try{await active.finished;if(motion===active){content.style.opacity=String(to);active.cancel();motion=null;}}catch(_){}
+  };
+  const load=async()=>{
+   const id=++request,key=select.value;
+   controller?.abort();controller=new AbortController();
+   const signal=controller.signal;
+   body.setAttribute('aria-busy','true');
+   status.textContent='';
+   const timer=setTimeout(()=>{if(id===request)status.textContent='Loading…';},200);
+   try{
+    let text=cache.get(key);
+    if(text===undefined){const r=await fetch(key,{signal});if(!r.ok)throw Error('Unavailable');text=await r.text();cache.set(key,text);}
+    if(id!==request)return;
+    clearTimeout(timer);status.textContent='';
+    if(content.textContent!==text){
+     if(content.textContent)await fade(0);
+     if(id!==request)return;
+     content.textContent=text;body.scrollTop=0;
+     await fade(1);
+    }else await fade(1);
+   }catch(_){
+    if(id===request){content.textContent='';content.style.opacity='1';status.textContent='Document unavailable. Try again when online or consult the included license files.';}
+   }finally{clearTimeout(timer);if(id===request)body.removeAttribute('aria-busy');}
+  };
+  select.addEventListener('change',load);dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{++request;controller?.abort();motion?.cancel();motion=null;content.style.opacity='1';body.removeAttribute('aria-busy');status.textContent='';button.focus();});
   button.onclick=()=>{dialog.showModal();load();};
   const credit=brand.querySelector('.bk-update-credit');
   const meta=document.createElement('div');meta.className='bk-update-meta';

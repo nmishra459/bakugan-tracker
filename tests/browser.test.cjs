@@ -52,6 +52,49 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     });
   }
 
+  await t.test('License dialog shares settings entrance motion and respects reduced motion',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      const button=page.getByRole('button',{name:'License and third-party notices'});
+      const dialog=page.getByRole('dialog',{name:'License & notices'});
+      await button.click();
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),'bk-settings-enter');
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').animationName),'bk-settings-backdrop-enter');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await button.click();
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),'none');
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').animationName),'none');
+      await page.keyboard.press('Escape');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
+  await t.test('License document swaps retain reader geometry and latest selection',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      await page.getByRole('button',{name:'License and third-party notices'}).click();
+      const dialog=page.getByRole('dialog',{name:'License & notices'}),reader=dialog.locator('pre'),select=dialog.locator('select');
+      await reader.filter({hasText:'Personal Use License'}).waitFor();
+      await page.waitForFunction(()=>!document.querySelector('.bk-legal-dialog pre').hasAttribute('aria-busy'));
+      const size=await reader.evaluate(el=>({w:el.offsetWidth,h:el.offsetHeight}));
+      await select.selectOption('vendor/LICENSE-d3.txt');
+      await select.selectOption('LICENSE');
+      await select.selectOption('vendor/LICENSE-d3.txt');
+      await reader.filter({hasText:'Mike Bostock'}).waitFor();
+      await page.waitForFunction(()=>!document.querySelector('.bk-legal-dialog pre').hasAttribute('aria-busy'));
+      assert.deepEqual(await reader.evaluate(el=>({w:el.offsetWidth,h:el.offsetHeight})),size);
+      assert.equal(await reader.evaluate(el=>el.scrollTop),0);
+      assert.equal(await reader.locator('span').evaluate(el=>getComputedStyle(el).opacity),'1');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await select.selectOption('LICENSE');
+      await reader.filter({hasText:'Personal Use License'}).waitFor();
+      assert.equal(await reader.locator('span').evaluate(el=>el.getAnimations().length),0);
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('License notice is accessible and available offline',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     try{
