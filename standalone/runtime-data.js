@@ -1,8 +1,8 @@
 (function () {
   'use strict';
-  window.bkCreateRuntimeData = function (schedule) {
+  window.bkCreateRuntimeData = function (modelApi,schedule) {
   // ---- data: loaders turn each snapshot into rows; calcs combine them ----
-  const loaders = {}, calcs = {}, onData = [], model = window.bkModel.createStore();
+  const loaders = {}, calcs = {}, onData = [], model = modelApi.createStore();
   let version = 0;
   const calcCache = {};
   const state = model.state;
@@ -33,11 +33,11 @@
     schedule();
   };
   const parseDataset = async (id, snapshot) => {
-    const answer = window.bkModel.validate(id, snapshot);
+    const answer = modelApi.validate(id, snapshot);
     const out = await loaders[id].fn({answer, items: [answer], args: {}, call: async () => { throw new Error('Not available offline'); }, read: {}});
     return {id, answer, data: rowsOf(out)};
   };
-  const prepare = (datasets) => Promise.all(window.bkModel.allNames.map(id => parseDataset(id, datasets[id])));
+  const prepare = (datasets) => Promise.all(modelApi.allNames.map(id => parseDataset(id, datasets[id])));
   const apply = (prepared) => { prepared.forEach(({id,answer,data}) => model.set(id,answer,data)); dataChanged(); };
     return Object.freeze({loaders,calcs,onData,model,state,calcState,dataChanged,parseDataset,prepare,apply});
   };

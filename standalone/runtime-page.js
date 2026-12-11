@@ -11,7 +11,7 @@
   const text = async (url) => { const r = await fetch(url, {cache: 'no-cache'}); if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); };
   const fixFonts = (css) => css.replace(/url\('fonts\//g, "url('" + PAGE + 'fonts/').replace(/url\('\/_blob\/([0-9a-f]{32})'\)/g, (m, id) => (FONTS[id] ? "url('" + PAGE + 'fonts/' + FONTS[id] + "')" : 'none'));
 
-  window.bkStartDashboard = async function ({schedule,visible,loaders,state,loadData}) {
+  window.bkStartDashboard = async function ({schedule,visible,loaders,state,loadData,datasetNames}) {
     const root = document.getElementById('dash-root');
     let html = await text(PAGE + 'index.html');
     const styles = [], scripts = [];
@@ -65,12 +65,12 @@
     }).observe(root, {subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true});
     let rz = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => schedule()); });
-    const missing = window.bkModel.allNames.filter(id => !loaders[id]);
+    const missing = datasetNames.filter(id => !loaders[id]);
     if (missing.length) throw Error('Collection loaders did not initialize: ' + missing.join(', '));
     schedule();
     const dataStarted = performance.now();
     await loadData();
-    const failed = window.bkModel.allNames.filter(id => state(id).status !== 'ok');
+    const failed = datasetNames.filter(id => state(id).status !== 'ok');
     if (window.bkPackagedDesktop && failed.length) throw Error('Collection data could not load: '+failed.join(', '));
     window.bkStartupStats = Object.freeze({assetRequests: styles.length + scripts.length, assetsMs, dataMs: performance.now() - dataStarted, startupMs: performance.now() - started});
     window.bkStartupResources = [PAGE+'index.html', ...styles.map(f=>PAGE+f), ...scripts.map(f=>PAGE+f), ...Object.values(FONTS).map(f=>PAGE+'fonts/'+f)];
