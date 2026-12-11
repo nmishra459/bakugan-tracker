@@ -497,6 +497,29 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('normal tier filters animate labeled chips and phone cards stay within viewport',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      const list=page.locator('#tier-list .bk-tl');
+      await list.locator('.bk-chip').first().waitFor();
+      await list.scrollIntoViewIfNeeded();
+      await page.evaluate(()=>{window.bkCompactFilterMotionStats=null;document.querySelector('#all-pieces .bk-af[data-attr="Pyrus"]').click();});
+      await page.waitForFunction(()=>window.bkCompactFilterMotionStats?.mode==='normal');
+      const stats=await page.evaluate(()=>window.bkCompactFilterMotionStats);
+      assert.ok(stats.moves+stats.exits>0);
+      await page.waitForFunction(()=>!document.querySelector('.bk-filter-moving'));
+      await page.setViewportSize({width:390,height:650});
+      await list.locator('.bk-chip:visible').first().click();
+      await page.waitForSelector('.bk-cv.open .bk-tc');
+      const bounds=await page.locator('.bk-cv.open .bk-tc').evaluate(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:innerHeight};});
+      assert.ok(bounds.top>=0&&bounds.bottom<=bounds.height+1,JSON.stringify(bounds));
+      const close=page.locator('.bk-cv.open .bk-tc-x');
+      assert.ok((await close.boundingBox()).height>=44);
+      await close.click();
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('tier filters reuse every matching chip and restore excluded nodes',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{

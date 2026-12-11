@@ -1,3 +1,14 @@
-.bk-desktop-update{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 16px;font:12px system-ui;color:inherit}.bk-desktop-update button{font:inherit;color:inherit;background:transparent;border:1px solid #858585;border-radius:6px;padding:5px 9px;cursor:pointer}.bk-desktop-update button[hidden]{display:none}.bk-desktop-update button:disabled{opacity:.5;cursor:default}
-
-.bk-desktop-update[hidden]{display:none}
+.bk-desktop-update{--footer-bg:#0d1320;--footer-line:#293140;--footer-fg:#e8edf6;--footer-muted:#9ca8ba;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;padding:12px clamp(16px,5vw,52px);border-top:1px solid var(--footer-line);background:var(--footer-bg);color:var(--footer-fg);font:12px system-ui;box-sizing:border-box}
+body:has(.bk.light) .bk-desktop-update{--footer-bg:#f0f2f5;--footer-line:#cfd5df;--footer-fg:#202938;--footer-muted:#536175}
+.bk-update-brand,.bk-update-actions{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.bk-update-brand img{display:block;flex:none}
+.bk-update-brand strong{font-size:13px;font-weight:650}
+.bk-update-version{color:var(--footer-muted);font-variant-numeric:tabular-nums;border-left:1px solid var(--footer-line);padding-left:10px}
+.bk-update-version:empty,.bk-update-status:empty{display:none}
+.bk-update-status{color:var(--footer-muted)}
+.bk-desktop-update button{display:inline-flex;align-items:center;gap:7px;font:inherit;color:inherit;background:transparent;border:1px solid var(--footer-line);border-radius:7px;padding:8px 11px;cursor:pointer;min-height:34px}
+.bk-desktop-update button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bk-desktop-update button:hover:not(:disabled){background:color-mix(in srgb,currentColor 7%,transparent);border-color:var(--footer-muted)}
+.bk-desktop-update button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.bk-desktop-update button[hidden],.bk-desktop-update[hidden]{display:none}
+.bk-desktop-update button:disabled{opacity:.5;cursor:default}

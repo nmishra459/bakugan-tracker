@@ -259,7 +259,7 @@ el.replaceChildren(back, card);
 const host = el.parentElement; const hr = host.getBoundingClientRect(), ch = card.offsetHeight || 460;
 const want = (st.y != null ? st.y - hr.top : (window.innerHeight / 2) - hr.top) - ch / 2;
 card.style.top = Math.max(16, Math.min(want, host.scrollHeight - ch - 16)) + 'px';
-if (st.fresh) { st.fresh = false; requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
+if (st.fresh) { st.fresh = false; if (!matchMedia('(max-width:600px), (max-height:600px)').matches) requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
 else if (st.focusNav) { (st.focusNav === 'next' ? next : prev).focus({preventScroll: true}); st.focusNav = null; }
 void ord;
 };
@@ -355,7 +355,7 @@ const host = el.parentElement; const hr = host.getBoundingClientRect();
 const ch = card.offsetHeight || 520;
 const want = (st.y != null ? st.y - hr.top : (window.innerHeight / 2) - hr.top) - ch / 2;
 card.style.top = Math.max(16, Math.min(want, host.scrollHeight - ch - 16)) + 'px';
-if (st.fresh) { st.fresh = false; requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
+if (st.fresh) { st.fresh = false; if (!matchMedia('(max-width:600px), (max-height:600px)').matches) requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
 else if (st.focusNav) { (st.focusNav === 'next' ? next : prev).focus({preventScroll: true}); st.focusNav = null; }
 },
 unmount: (el, st) => { if (st && st.ac) st.ac.abort(); }

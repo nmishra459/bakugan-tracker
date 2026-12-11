@@ -61,3 +61,19 @@
   .bk-spot .bk-orbx{animation:bkfloat 3.6s ease-in-out infinite}
 }
 
+
+/* Keep card controls reachable on phones and short windows; scroll the card, not the page. */
+@media (max-width:600px), (max-height:600px){
+ .bk-cv.open{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:12px;box-sizing:border-box}
+ .bk-cv.open .bk-cv-back{position:fixed;inset:0}
+ .bk-cv.open .bk-tc{position:relative;left:auto;top:auto!important;transform:none!important;box-sizing:border-box;width:min(360px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:14px 14px 12px;animation:none}
+ .bk-cv.open .bk-tc-top{min-height:44px;padding-right:46px}
+ .bk-cv.open .bk-tc-x{top:10px;right:10px;width:44px;height:44px}
+ .bk-cv.open .bk-tc-stage{height:clamp(120px,25dvh,180px);margin:2px 0 4px}
+ .bk-cv.open .bk-tc-orb{width:clamp(110px,22dvh,150px)!important;height:clamp(110px,22dvh,150px)!important}
+ .bk-cv.open .bk-tc-name{font-size:23px}
+ .bk-cv.open .bk-tc-val{font-size:34px;margin-top:8px}
+ .bk-cv.open .bk-tc-stats{margin:8px 0;gap:6px}
+ .bk-cv.open .bk-tc-vers{margin-bottom:8px}
+ .bk-cv.open .bk-tc-nav{width:44px;height:44px;margin-top:-22px}
+}

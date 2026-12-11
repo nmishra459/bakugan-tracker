@@ -64,3 +64,10 @@
 @media(prefers-reduced-motion:reduce){#tier-list .bk-flip *{animation:none!important}}
 
 #wish-gallery .bk-wtile[hidden]{display:none}
+
+/* Full tier filters animate entire labeled chips; compact filters animate only balls. */
+#tier-list .bk-filter-moving .bk-tlrow{overflow:visible}
+#tier-list .bk-filter-moving .bk-chip{transition:none}
+.bk-flip-ghosts .bk-tier-chip-ghost{position:fixed;box-sizing:border-box;display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;overflow:hidden;pointer-events:none;transform-origin:center}
+.bk-flip-ghosts .bk-tier-chip-ghost .dot{position:relative;flex:none;width:20px;height:20px;display:block;border-radius:50%;background-size:cover}
+.bk-flip-ghosts .bk-tier-chip-ghost span{overflow:hidden;text-overflow:ellipsis}

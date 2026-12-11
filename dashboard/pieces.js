@@ -114,19 +114,30 @@ function stopFilter(){
  if(!filterRun)return;
  const old=filterRun;filterRun=null;
  for(const a of old.animations)a.cancel();
- old.ghosts.remove();
+ old.ghosts.remove();old.list.classList.remove('bk-filter-moving');
 }
 function keyed(list){
  const out=new Map();
  for(const chip of list.querySelectorAll('.bk-chip[data-id]')){
-  const dot=chip.querySelector('.dot'),r=dot?.getBoundingClientRect();
-  if(r?.width&&r.height)out.set(chip.dataset.id,{dot,r,background:dot.style.backgroundImage});
+  const dot=chip.querySelector('.dot'), target=tier.classList.contains('compact')?dot:chip,r=target?.getBoundingClientRect();
+  if(r?.width&&r.height)out.set(chip.dataset.id,{dot,target,r,background:dot.style.backgroundImage,compact:target===dot});
  }
  return out;
 }
 window.bkCompactFilterStart=list=>{
- if(!tier?.classList.contains('compact')||reduced.matches||!list.getBoundingClientRect().width)return null;
- const before=keyed(list);finish('filter');stopFilter();
+ if(!tier||reduced.matches||!list.getBoundingClientRect().width||!Element.prototype.animate)return null;
+ const before=keyed(list);
+ for(const item of before.values())if(!item.compact&&onScreen(item.r)){
+  const clone=item.target.cloneNode(true),style=getComputedStyle(item.target);
+  clone.removeAttribute('data-id');clone.removeAttribute('role');clone.removeAttribute('tabindex');
+  clone.style.cssText='';clone.style.background=style.background;clone.style.border=style.border;clone.style.color=style.color;
+  clone.style.font=style.font;clone.style.padding=style.padding;clone.style.gap=style.gap;
+  clone.querySelector('.dot').style.cssText=item.dot.style.cssText;
+  clone.querySelector('.dot').style.boxShadow=getComputedStyle(item.dot).boxShadow;
+  clone.querySelector('b').style.color=getComputedStyle(item.target.querySelector('b')).color;
+  item.clone=clone;
+ }
+ finish('filter');stopFilter();
  return {before,started:performance.now()};
 };
 window.bkCompactFilterEnd=(list,state)=>{
@@ -136,8 +147,10 @@ window.bkCompactFilterEnd=(list,state)=>{
  let moves=0,entries=0,exits=0;
  for(const [id,old] of state.before){
   if(after.has(id)||!onScreen(old.r))continue;
-  const g=document.createElement('i');const r=old.r;
-  g.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;background-image:'+old.background;
+  const g=old.clone||document.createElement('i');const r=old.r;
+  if(old.compact)g.style.backgroundImage=old.background;
+  else g.classList.add('bk-tier-chip-ghost');
+  Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
   ghosts.append(g);exits++;
  }
  if(exits)document.body.append(ghosts);
@@ -148,14 +161,14 @@ window.bkCompactFilterEnd=(list,state)=>{
    if(!onScreen(old.r)&&!onScreen(to))continue;
    const dx=old.r.left-to.left,dy=old.r.top-to.top;
    if(Math.abs(dx)+Math.abs(dy)<.5)continue;
-   animations.push(next.dot.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],timing));moves++;
+   animations.push(next.target.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],timing));moves++;
   }else if(onScreen(to)){
-   animations.push(next.dot.animate([{opacity:0,transform:'scale(.55)'},{opacity:1,transform:'none'}],timing));entries++;
+   animations.push(next.target.animate([{opacity:0,transform:'scale(.55)'},{opacity:1,transform:'none'}],timing));entries++;
   }
  }
- for(const h of list.querySelectorAll('.bk-compact-head'))if(onScreen(h.getBoundingClientRect()))animations.push(h.animate([{opacity:.55},{opacity:1}],{duration:220,easing:'ease-out'}));
- const run={animations,ghosts};filterRun=run;
- window.bkCompactFilterMotionStats={moves,entries,exits,setupMs:performance.now()-state.started};
+ for(const h of list.querySelectorAll('.bk-compact-head,.bk-tlbadge,.bk-more'))if(onScreen(h.getBoundingClientRect()))animations.push(h.animate([{opacity:.55},{opacity:1}],{duration:220,easing:'ease-out'}));
+ const run={animations,ghosts,list};filterRun=run;list.classList.add('bk-filter-moving');
+ window.bkCompactFilterMotionStats={moves,entries,exits,mode:tier.classList.contains('compact')?'compact':'normal',setupMs:performance.now()-state.started};
  Promise.allSettled(animations.map(a=>a.finished)).then(()=>{if(filterRun===run)stopFilter();});
 };
 if (toggle && tier) {
