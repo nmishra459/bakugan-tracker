@@ -141,7 +141,7 @@ if (!rs.length) { const tr = mk('tr'), td = mk('td', 'bk-sempty', 'Nothing match
 // The Support side's price spread: every support piece placed by price, in its own price bands, following the
 // search and type filter. Same parts as the Bakugan spread, so it moves and fades the same way.
 const SB = [[0, 3, 'Under $3'], [3, 6, '$3–5'], [6, 10, '$6–9'], [10, 15, '$10–14'], [15, Infinity, '$15+']], SK = ['F', 'D', 'C', 'B', 'A'];
-const discBg = (r) => `color-mix(in srgb,${r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab')} 22%,var(--raise,#0f1626))`;
+const discBg = (r) => `color-mix(in srgb,${r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab')} 22%,var(--support-disc-base,#0f1626))`;
 dash.draw('supSwarm', {
 mount: () => ({pos: new Map(), balls: new Map(), p: false}),
 update: (el, st) => {

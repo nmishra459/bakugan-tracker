@@ -44,7 +44,7 @@
 .bk-tc-sart{display:grid;place-items:center}
 .bk-tc-sart svg{display:block}
 /* Support card: the shape sits on a flat disc the size of a ball, so it fills the stage like one. */
-.bk-tc-sart{width:170px;height:170px;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,var(--raise,#0f1626));border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.bk-tc-sart{width:170px;height:170px;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,var(--support-disc-base,#0f1626));border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
 .bk-tc-sart svg{width:124px;height:124px}
 .bk-tc-sdots i{display:grid;place-items:center;background:none!important;border-radius:6px;box-shadow:none!important}
 .bk-tc-sdots i svg{width:24px;height:24px;display:block}
@@ -71,7 +71,7 @@
 .bk-sglab{z-index:3;display:flex;gap:6px;align-items:baseline;white-space:nowrap;font-size:12px;padding:3px 9px;border-radius:4px;background:var(--raise,#0f1626);border:1px solid var(--line);pointer-events:none;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .3s}
 .bk-sglab b{font-weight:600;color:var(--fg)}
 .bk-sglab span{color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
-.bk-sbub{padding:0;border:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 20%,var(--raise,#0f1626));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent);z-index:1}
+.bk-sbub{padding:0;border:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 20%,var(--support-disc-base,#0f1626));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent);z-index:1}
 .bk-sbox>.bk-fb{left:-50px;top:-50px}
 .bk-sbub svg{width:72%;height:72%;display:block;pointer-events:none}
 .bk-sbub.enter{opacity:0}
@@ -89,7 +89,7 @@
 @media (prefers-reduced-motion:reduce){.bk-sbub,.bk-sgring,.bk-sglab,.bk-dstack>.bk-dcase{transition:none!important}}
 @media (max-width:600px){.bk-ksw+.bk-fmode{margin-left:0;padding-left:0;border-left:0}}
 
-.bk-sorb{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--oc) 20%,var(--raise,#0f1626));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oc) 45%,transparent);animation:none!important}
+.bk-sorb{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--oc) 20%,var(--support-disc-base,#0f1626));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oc) 45%,transparent);animation:none!important}
 .bk-sorb svg{width:70%;height:70%;display:block}
 .bk-schamp li .bk-bar i{display:block;height:100%;border-radius:2px}
 
