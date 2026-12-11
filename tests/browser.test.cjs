@@ -712,6 +712,25 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('Support wishlist exposes all category drop targets before dragging',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('wishlist').status==='ok');
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      await page.locator('[data-wsub=support]').click();
+      const view=page.locator('#wish-gallery .bk-wsv[data-sub=support]');
+      const categories=await page.evaluate(()=>window.BK_SUP.types.map(c=>({type:c,label:window.BK_SUP.plural[c]})));
+      for(const category of categories){
+        const target=view.locator('.bk-wgrid[data-cat='+JSON.stringify(category.type)+']');
+        await target.waitFor({state:'visible'});
+        assert.ok(await target.boundingBox().then(b=>b&&b.height>0));
+        assert.equal(await target.locator('..').locator('h2').textContent(),category.label);
+      }
+      assert.equal(await view.locator('#w-sup-to-sort h2').textContent(),'Uncategorized');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Wishlist accepts pasted images and persists local photo bytes',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
