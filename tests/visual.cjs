@@ -68,7 +68,13 @@ async function capture(browser,url,kind){
  await page.locator('[data-wsub='+sub+']').click();
  await page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first().waitFor();
  await page.evaluate(()=>scrollTo(0,0));
- await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('#wish-gallery .bk-wsv.on img')].filter(i=>{const r=i.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;});return imgs.length>0&&imgs.every(i=>i.complete&&i.naturalWidth>0);});
+  // Empty support categories can push every photo below the fold on smaller screens.
+  // Require a real gallery photo to load, then check all photos in the screenshot viewport.
+  const firstPhoto=page.locator('#wish-gallery .bk-wsv.on .bk-wtile img').first();
+  await firstPhoto.evaluate(img=>{img.loading='eager';});
+  await page.waitForFunction(()=>{const first=document.querySelector('#wish-gallery .bk-wsv.on .bk-wtile img');return !!first&&first.complete&&first.naturalWidth>0;});
+  await settle();
+  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile img')].filter(i=>{const r=i.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0&&r.height>0;});return imgs.every(i=>i.complete&&i.naturalWidth>0);});
  await shot('wishlist-'+sub);
  if(sub==='cards'){
   await page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first().click();
