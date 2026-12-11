@@ -15,7 +15,7 @@ The proprietary [personal use license](LICENSE) applies only to original, copyri
 
 Direct native dependencies declared in the Cargo manifests include [Tauri](https://github.com/tauri-apps/tauri), its updater and build tooling, [serde_json](https://github.com/serde-rs/json), [rusqlite](https://github.com/rusqlite/rusqlite), [SQLite](https://www.sqlite.org/copyright.html) and [sha2](https://github.com/RustCrypto/hashes). Tauri, serde_json and sha2 are generally offered under MIT or Apache-2.0; rusqlite is MIT; SQLite is dedicated to the public domain. Their respective upstream terms apply.
 
-This is a direct-dependency inventory, not a complete release-specific native attribution report. Before general distribution, resolve the actual Windows build dependency graph, audit transitive licenses and include their required copyright and license texts (including installer components). Do not treat this file as a substitute for that audit.
+Windows builds generate `native-notices.txt` from Cargo's resolved target dependency graph and include it in the application and release artifacts. The report lists package versions, declared licenses, and available upstream license/notice texts, with explicit review flags for missing metadata or texts. The desktop License dialog exposes the report. This is an automated inventory, not legal clearance: review flagged dependencies, upstream obligations, vendored native code, installer components and WebView2 terms before broader distribution.
 
 Development-only dependencies and tools are governed by their own licenses; they are not covered by the proprietary terms.
 

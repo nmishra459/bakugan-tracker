@@ -56,6 +56,7 @@ try {
     }
     & npm.cmd run desktop:build -- --config $config
     if ($LASTEXITCODE -ne 0) { throw 'Signed build failed.' }
+    Copy-Item -LiteralPath 'desktop-dist/native-notices.txt' -Destination (Join-Path $out 'native-notices.txt')
     $release = Join-Path (Get-Location) 'src-tauri/target/release'
     $apps = @(Get-ChildItem $release -File -Filter '*.exe' | Where-Object { $_.BaseName -in @('bakugan-collection','Bakugan Collection','Bakugan Tracker','BakuganTracker') })
     $installers = @(Get-ChildItem (Join-Path $release 'bundle/nsis') -File -Filter '*.exe')

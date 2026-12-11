@@ -96,5 +96,5 @@ jobs:
           expected=$(printf '%s' "$expected" | tr -d '\r')
           [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
           printf '%s  %s\n' "$expected" "$exe" | sha256sum -c -
-          gh release create "v$VERSION" "$exe" "$exe.sig" latest.json SIGNATURES.txt Bakugan-Tracker-Preview.cer --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bakugan Tracker $VERSION" --notes "Verified Windows installer and automatic update." --draft
+          gh release create "v$VERSION" "$exe" "$exe.sig" latest.json SIGNATURES.txt Bakugan-Tracker-Preview.cer native-notices.txt --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bakugan Tracker $VERSION" --notes "Verified Windows installer and automatic update." --draft
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest

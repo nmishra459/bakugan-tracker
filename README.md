@@ -16,8 +16,6 @@ Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial 
 
 Bakugan Tracker is an unofficial fan project, not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Bakugan names, marks and franchise designs belong to their respective owners.
 
-The footer's License control provides the personal-use terms and bundled third-party notices, including offline.
-
 ## Get started
 
 The [web app](https://nmishra459.github.io/bakugan-tracker/) requires no account or installation.

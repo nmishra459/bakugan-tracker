@@ -5,7 +5,7 @@
   "identifier": "com.nmishra.bakugan.collection",
   "build": {
     "frontendDist": "../desktop-dist",
-    "beforeBuildCommand": "npm run desktop:prepare",
+    "beforeBuildCommand": "npm run desktop:prepare:release",
     "beforeDevCommand": "npm run desktop:prepare"
   },
   "app": {
