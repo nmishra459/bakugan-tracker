@@ -1,6 +1,6 @@
 
 {
-// Edit tab: change the inventory here and it is written straight to the Google Sheet; edits made in the Sheet flow back in.
+// Inventory editor: local builds use transactional storage; the legacy dashboard uses Google Sheets.
 // The table is built once per tab and data version. Search, the delete check and adding a row change it in place,
 // so typing and clicking stay instant; saves go out in the background and the page catches up a few seconds later.
 const SHEET = '1tW6gMBtuxCUBUJb5Q9Kr3jBE32v445xfOGXDDM7T4Iw', GS = 'Google Sheets';
@@ -204,7 +204,7 @@ el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !el.closest('.b
 el.addEventListener('change', () => { if (el.value !== el.dataset.orig) onCommit(el.value, el); });
 }
 el.dataset.orig = val; el.setAttribute('aria-label', col.label);
-// The public copy can only look: nothing here can be changed.
+// Without a local persistence adapter or authorized connector, editing is read-only.
 if (document.querySelector('.bk-static') && !local) { if (el.tagName === 'INPUT') el.readOnly = true; else { el.tabIndex = -1; el.setAttribute('aria-disabled', 'true'); } el.classList.add('ro'); }
 return el;
 };

@@ -20,7 +20,8 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 test('the staged desktop build lists every runtime asset and nothing else', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'tools/desktop-build.cjs')], {stdio: 'pipe'});
-  for (const p of ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'vendor/LICENSE-d3.txt', 'dashboard/LICENSE-html-to-image.txt', 'dashboard/fonts/OFL-ChakraPetch.txt', 'dashboard/fonts/OFL-RussoOne.txt', 'index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/mode.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
+  assert.equal((fs.readFileSync(path.join(ROOT,'desktop-dist/index.html'),'utf8').match(/href="standalone\/desktop-update\.css"/g)||[]).length,1);
+  for (const p of ['standalone/settings-dialogs.css','LICENSE', 'THIRD-PARTY-NOTICES.md', 'vendor/LICENSE-d3.txt', 'dashboard/LICENSE-html-to-image.txt', 'dashboard/fonts/OFL-ChakraPetch.txt', 'dashboard/fonts/OFL-RussoOne.txt', 'index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/mode.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
     assert.ok(fs.existsSync(path.join(DIST, p)), p);
   }
   for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
