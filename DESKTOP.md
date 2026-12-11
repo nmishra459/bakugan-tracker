@@ -1,61 +1,99 @@
 # Windows desktop app
 
-The desktop app is the static site packaged with Tauri 2: the same dashboard, with the published collection data and every Wishlist photo built in, so it works with no connection.
+Bakugan Tracker packages the static dashboard with Tauri 2 and NSIS for Windows x64. Collection data, procedural artwork, fonts and Wishlist photos are included in the installation. The app does not need an internet connection for ordinary collection browsing.
 
-## Install
+## Install and update
 
-Every push to `main` builds an installer in GitHub Actions (workflow "Windows desktop installer"). Download the `bakugan-windows-installer` artifact from the latest run and run the `.exe`. It installs for the current user only and includes the WebView2 runtime, so it does not need anything else.
+**[Download Bakugan Tracker (.exe)](https://github.com/nmishra459/bakugan-tracker/releases/latest/download/Bakugan-Tracker-standard-x64-setup.exe)**
 
-The installer is not code-signed, so Windows SmartScreen will warn before running it ("More info" → "Run anyway").
+Use [GitHub Releases](https://github.com/nmishra459/bakugan-tracker/releases/latest), not temporary GitHub Actions artifacts, for the public installer. The standard installer installs for the current user and downloads WebView2 if required. The setup wizard uses the app's Pyrus artwork and matching icon.
 
-## What it does
+The desktop footer shows the application name, version and **Check for updates**. Production builds check for updates after startup. When a newer version is found, choose **Update & restart** or **Later**. Updates are verified by Tauri before installation. Offline checks fail gracefully; browsing still works. There is no background installation without the user's consent.
 
-- Everything the public site does, offline: Collection, Wishlist and Edit tabs, search, compact tiers, PNG and CSV downloads.
-- Backup and restore through the Backup button: JSON, or ZIP with photos. A restore stays in the app until you return to published data, and survives closing and reopening it.
+The latest EXE and update manifest are published together. A user of a legacy build without the updater must install a current release once to receive automatic updates.
 
-## Limits
+### Windows trust and verification
 
-- The app holds the collection as it was when the installer was built. It does not read the Google Sheet; install a newer build to get newer data, or restore a backup.
-- Data restored in the app and data restored in a browser are separate.
-- Like the public site, it does not add or edit pieces.
-- Windows only. There is no macOS or Linux build, no automatic updates and no code signing.
+Production installers and the installed executable are Authenticode-signed with a persistent self-signed certificate. This is not a publicly trusted code-signing identity. SmartScreen and publisher warnings can still appear, including on machines where the certificate has been locally trusted.
 
-## How it is checked
+The release includes the public certificate (currently named `Bakugan-Tracker-Preview.cer`) and `SIGNATURES.txt`, which records the built commit, certificate thumbprint, certificate hash and installer SHA-256. Verify these against the corresponding release workflow and inspect the installer's Digital Signatures properties. Never install an arbitrary certificate or disable SmartScreen to circumvent trust checks. Owners who explicitly choose to trust their own verified certificate can use the Current User Root and Trusted Publishers stores; this is optional and affects that computer only.
 
-- `tests/desktop.test.cjs` stages the app's files and runs them in Chromium under the app's own content security policy with all outside network access refused. It checks the staged files, loading with no policy violations or errors, JSON and ZIP backup and restore through the dialog, photos and data surviving a reload, and returning to published data.
-- The Windows workflow compiles the app and builds the installer.
-- Not automated: running the installer and clicking through the installed app on Windows. Do that by hand after changes to `src-tauri/`, `standalone/` or the backup flow.
+Tauri updater signing is separate from Authenticode. The production application embeds the updater public key and verifies the signature of the downloaded installer. The updater private key is never distributed.
 
-## Building locally
+## Data and limitations
 
-On Windows with Node 22, Rust and the Microsoft C++ build tools: `npm install`, then `npm run desktop:build`. The installer lands in `src-tauri/target/release/bundle/nsis/`. `npm run desktop:dev` opens the app without building an installer.
+- Collection, Wishlist and read-only Edit, universal search, filters, compact tiers, CSV export and PNG capture work offline.
+- **Backup** exports JSON or ZIP with photos. Imported collection snapshots and preferences persist in the app's profile, separately from browser storage.
+- Returning to published data restores the bundled snapshot and keeps preferences. An imported snapshot can hide later bundled updates until it is reset or replaced.
+- Installation and updates retain the application identifier `com.nmishra.bakugan.collection`. Back up valuable local data before upgrading.
+- Editing, direct Google Sheets synchronization and Wishlist mutation are unavailable in the public Windows and web builds.
+- Windows x64 is the supported distribution target; there are no published macOS or Linux packages.
+- Only the standard EXE is published to the automatic release feed. The offline edition is available through the signed preview workflow and includes the WebView2 runtime.
 
-## Signed preview (experimental)
+## Development
 
-The separate Signed Windows preview workflow (on `desktop-signing`) uses native Windows PowerShell with bounded job and signing-step timeouts and explicit progress logs. It creates a non-exportable self-signed code-signing certificate on a disposable Windows runner, signs the app and NSIS installer through Tauri, verifies both signatures, and uploads the installer, public CER and signature report. It never uploads or commits a private key. The regular Windows workflow remains unchanged.
+On Windows, install Node.js 22, Rust, the Microsoft C++ build tools and WebView2. From the repository root:
 
-For personal testing only: download the artifact from the successful run, compare the public certificate thumbprint and installer hash with SIGNATURES.txt and the workflow log, and inspect the installer's Digital Signatures tab. If you choose to trust this exact certificate on your PC, import the public CER into Current User Trusted Root Certification Authorities and Trusted Publishers. Do not trust arbitrary certificates from other sources. Self-signing does not establish public publisher trust or guarantee SmartScreen reputation. The private key is discarded; each preview build has a different certificate, so trust does not carry over to subsequent builds. A persistent signing identity requires a separately controlled key; do not use preview certificates as production signing keys.
+```powershell
+npm install
+npm run desktop:dev
+npm run desktop:build
+```
 
-The preview uses the display name **Bakugan Tracker** and retains the existing application identifier `com.nmishra.bakugan.collection` to preserve application data. The executable and NSIS installer must both pass signature validation before artifacts are published. The original unsigned workflow remains separate.
+The installer is written to `src-tauri/target/release/bundle/nsis/`. Local development builds are not production-signed and do not enable the release updater.
 
-Signed preview verification checks the installer before executing it, then silently installs it into a temporary directory on the disposable Windows runner and verifies the installed executable against the same certificate. The unbundled executable in the build directory is reported separately because it may be restored by the bundler. A short startup process check is not a substitute for manually inspecting the WebView on Windows.
+`npm run desktop:prepare` stages the runtime and bundled data in `desktop-dist/`, including externally scoped dashboard scripts for desktop startup. `npm run desktop:icons` generates platform icons and native installer header/sidebar artwork from `src-tauri/app-icon.svg`. Neither command changes the web deployment.
 
-## Installer editions
+## Release pipeline
 
-Signed preview builds now offer two separate artifacts. Standard downloads the Microsoft WebView2 bootstrapper only if needed; offline includes the runtime installer. Both contain the same collection and work offline after installation. Each runner has its own ephemeral certificate: use the CER and signature report belonging to the exact edition downloaded. The NSIS installer uses the generated Pyrus icon. The wizard still uses the standard NSIS layout.
+| Workflow | Purpose |
+|---|---|
+| Collection checks | Unit and browser tests, dataset validation, performance measurements and pinned visual comparisons |
+| Windows desktop installer | Ordinary Windows compilation and installer artifact; not the public distribution path |
+| Signed Windows preview | Standard and offline installers using disposable certificates by default, or the protected persistent identity when explicitly requested |
+| Desktop release candidate | Manual protected candidate with both signatures, or an ordinary isolated preview; never publishes |
+| Desktop release | Tested main commit, persistent signing, verified installer and public GitHub Release |
 
-The Windows signed workflow also reinstalls the same version in place and verifies a unique sentinel in the existing application data directory survives, then rechecks the installed signature. This is an installer-level retention smoke test, not a cross-version migration or a real collection restore test; the browser-based backup tests cover the latter storage flows separately.
+The production workflow runs after successful Collection checks on a push to `main` (or a manual dispatch on main). It checks that the tested commit is still the current main tip and that a successful test run exists for that exact commit. Production builds and publication require the repository variable `BK_ENABLE_DESKTOP_RELEASES=true`.
 
-## Branded installer and persistent identity
+The Windows job signs and verifies the installer and installed executable, performs a silent installation and in-place reinstall with a profile sentinel, and checks that the installed process survives startup. The release job verifies the manifest version, built commit and installer checksum before uploading the assets to a draft release and publishing it.
 
-The installer uses generated Pyrus artwork in the native NSIS welcome, finish and header panels. It retains the standard native NSIS controls and installation behavior; it is not a custom installer engine.
+Production versions are `0.1.(1000 + workflow run number)`. Candidate versions use a separate lower range. Preserve monotonic production versions and the updater signing identity; do not publish test builds to the production feed.
 
-For a reusable self-signed identity, run `powershell -NoProfile -File tools/new-signing-identity.ps1` locally on Windows. Back up the encrypted PFX outside the repository. In GitHub Settings > Environments, create `desktop-signing-key`, restrict deployment branches to the reviewed signing branch (or main after approval), and require an approval gate where available. Set environment secrets `BAKUGAN_SIGNING_PFX` (base64 of the encrypted PFX) and `BAKUGAN_SIGNING_PASSWORD` (its password), plus environment variable `BAKUGAN_SIGNING_THUMBPRINT` (the public thumbprint). To copy the encoded PFX locally without printing it, run `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $env:USERPROFILE 'BakuganSigning\Bakugan-Tracker.pfx'))) | Set-Clipboard` and paste only into the GitHub secret field; clear the clipboard afterward. Never paste private key material into a chat or commit it. Manually dispatch Signed Windows preview with `persistent` checked. Missing credentials fail closed; normal pushes still use disposable identities. Persistent builds reuse the same certificate across editions and releases, but do not confer public Windows trust. Trust the verified public certificate only on your own test PC if desired. Do not configure credentials for unreviewed branches.
+Public release assets:
 
-## Automatic updates (development branch)
+- `Bakugan-Tracker-standard-x64-setup.exe`
+- `Bakugan-Tracker-standard-x64-setup.exe.sig`
+- `latest.json`
+- `SIGNATURES.txt`
+- `Bakugan-Tracker-Preview.cer` (public certificate only)
 
-The packaged application includes a desktop-only update control and native Tauri updater commands. Release builds must explicitly enable the updater at compile time and embed a separately managed Tauri updater public key and fixed HTTPS endpoint. Ordinary preview builds do not fetch or install updates. The updater uses Tauri's signature verification and requires explicit user consent before installing. The Windows signing certificate is separate from the updater signing key. Do not publish update manifests or enable the updater until release signing and upgrade testing are complete.
+The updater endpoint is `https://github.com/nmishra459/bakugan-tracker/releases/latest/download/latest.json`.
 
-The Desktop release candidate workflow builds an isolated standard installer on the development branch, without publishing a release. Protected manually dispatched candidates additionally require `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and public variable `BK_UPDATER_PUBLIC_KEY`, all configured in the protected signing environment. Generate the separate updater key locally with the Tauri CLI signer. Never commit or upload its private key. The candidate build emits the signed EXE, its updater signature and a GitHub Releases manifest. Release publication is intentionally not enabled yet; the version scheme and upgrade tests must be validated before using it for production.
+## Maintainer signing setup
 
-The production Desktop release workflow is gated on successful Collection checks for the exact current main commit. It builds on a protected Windows environment and publishes only verified artifacts, using a draft release before making it public. Set repository variable `BK_ENABLE_DESKTOP_RELEASES` to `true` only after end-to-end testing and key provisioning. Until then publication is disabled. Production versions use a separate monotonically increasing patch range starting above 1000; do not reset the workflow run counter or publish higher test versions to the production feed.
+These settings are already required by the production release workflow. Do not regenerate working signing identities for ordinary releases.
+
+Keep GitHub environments `desktop-preview` (unprivileged preview builds), `desktop-signing-key` (protected release credentials) and `github-pages` (web deployment). Restrict the signing environment to reviewed branches, preferably main, and configure approval protection as appropriate.
+
+| Environment secret | Purpose |
+|---|---|
+| `BAKUGAN_SIGNING_PFX` | Base64 of the encrypted Windows private-key PFX |
+| `BAKUGAN_SIGNING_PASSWORD` | PFX password |
+| `TAURI_SIGNING_PRIVATE_KEY` | Tauri updater private key contents |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Updater key password |
+
+| Environment variable | Purpose |
+|---|---|
+| `BAKUGAN_SIGNING_THUMBPRINT` | Expected public Windows certificate thumbprint |
+| `BK_UPDATER_PUBLIC_KEY` | Tauri updater public key contents |
+
+For initial provisioning only, generate a Windows signing identity locally using `powershell -NoProfile -File tools/new-signing-identity.ps1`. Generate the separate updater key with `npx.cmd --yes --package @tauri-apps/cli@2 tauri signer generate -w "$env:USERPROFILE\BakuganSigning\updater.key"`. Keep secure offline backups of both encrypted private keys and their passwords. Copy their contents directly into the protected environment secrets; never commit, publish or log private keys. Losing the updater key prevents existing installations from verifying releases signed by a replacement key.
+
+To validate credential configuration without publishing, manually dispatch **Desktop release candidate** on a reviewed branch with `signed_candidate` checked. A normal preview uses a disposable Windows identity and no enabled updater. The signed candidate is a test artifact, not a public release.
+
+## Verification
+
+Run `node --test tests/*.test.cjs` and `python3 tools/update_data.py --check` before release. Browser tests require Playwright and Chromium. `tests/desktop.test.cjs` checks staged assets under the desktop content security policy, startup without external network access, and backup/restore flows. Visual and performance checks run in Collection checks.
+
+The Windows installer smoke test checks same-version reinstall retention using a profile sentinel, not the complete contents of IndexedDB or every possible cross-version migration. The initial production automatic upgrade has been tested manually. For significant updater, installer or storage changes, repeat an actual upgrade from a previous published build, check collection and preferences, and verify the app launches after updating.

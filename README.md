@@ -1,10 +1,35 @@
 # Bakugan Tracker
 
-A dashboard for my Bakugan collection. There are two ways to run it:
+A collection manager and visual inventory for my Bakugan collection, covering B1, B2, BakuTech, Support pieces and Wishlist entries.
 
-- **Static site (this repo on its own).** `index.html` at the top of the repo runs the page from a snapshot of the sheet committed in `data/`. No accounts, connectors or network calls are needed.
-- **Live dashboard.** `dashboard/` is the same page as it runs inside a dashboard runtime, reading straight from my Bakugan Inventory Google Sheet, with editing in place.
-- **Windows app.** The static site packaged as a desktop app that works offline. See `DESKTOP.md`.
+[![Collection checks](https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml)
+[![Latest release](https://img.shields.io/github/v/release/nmishra459/bakugan-tracker)](https://github.com/nmishra459/bakugan-tracker/releases/latest)
+
+## Get started
+
+| Platform | Access |
+|---|---|
+| Web | [Open Bakugan Tracker](https://nmishra459.github.io/bakugan-tracker/) |
+| Windows x64 | [Download the latest installer (.exe)](https://github.com/nmishra459/bakugan-tracker/releases/latest/download/Bakugan-Tracker-standard-x64-setup.exe) |
+
+The web version needs no account or installation. The Windows version packages the dashboard, collection data and Wishlist photos for offline use, and automatically checks for new releases. Install once, then accept updates directly inside the app.
+
+### Windows installation
+
+Download and run the standalone EXE from GitHub Releases. No ZIP extraction, Git, terminal or separate developer tools are required. The standard installer downloads Microsoft WebView2 if needed; the installed app works offline.
+
+The installer is signed with a persistent self-signed Windows certificate. Windows may show an unknown-publisher or SmartScreen warning because this is not a publicly trusted certificate. See [desktop documentation](DESKTOP.md) for verification and trust details. The updater uses its own cryptographic signing key to verify downloaded updates.
+
+### Highlights
+
+- Interactive collection breakdowns, price distributions, Showcase and sortable inventory.
+- Procedural SVG Bakugan artwork, individual piece cards and animated opening panels.
+- Normal and compact price tiers with smooth filter transitions and stable piece identities.
+- Universal search, Wishlist galleries (Bakugan, Support and Cards), CSV export and PNG capture.
+- Light and dark themes, responsive mobile layouts and viewport-constrained piece cards.
+- Portable JSON and ZIP backups with optional photos and local restore.
+- Read-only inventory preview on the public site and Windows app; editing is coming soon.
+- Automated, tested and signed desktop releases from the main branch.
 
 ## Running the static site
 
@@ -17,7 +42,7 @@ python3 -m http.server 8000
 
 Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
 
-The static copy shows the Collection, Wishlist and Edit pages: the piece cards, search, filters, light mode, CSV export and save-as-image. Edit is look-only here: the tables can be browsed and searched, but nothing can be added, changed or removed, and wishlist photos can't be added or moved.
+The static site reads the bundled snapshot in `data/`. Collection, Wishlist and Edit share the same implementation as the Windows app. Edit is a read-only preview: the tables can be browsed and searched, but pieces and Wishlist photos cannot be added, changed, removed or reordered in the public builds. The separate live dashboard runtime can connect to the Google Sheet.
 
 ### Backup and restore (static site)
 
@@ -28,7 +53,7 @@ The static copy shows the Collection, Wishlist and Edit pages: the piece cards, 
 
 Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist, and backups made before the Support tab lost its Diecast column are converted on restore (a ticked box becomes "Diecast" in the piece's notes).
 
-A restore affects this browser only, never the published site or the sheet, and it persists across reloads, so it can hide later published updates. **Return to published data** in the same dialog drops the local collection and photos and keeps preferences.
+A restore affects only this browser or Windows app profile, never the published site or the sheet. Browser and desktop profiles are separate. Restores persist across reloads and app updates, so a restored snapshot can hide newer bundled collection data. **Return to published data** in the same dialog drops the local collection and photos and keeps preferences.
 
 ### Updating the data
 
@@ -38,7 +63,7 @@ Download each tab of the sheet as CSV (File > Download > Comma-separated values)
 python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 ```
 
-This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json`, `data/support.json` and `data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit them and the site updates.
+This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json`, `data/support.json` and `data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit the snapshots to main to update GitHub Pages and trigger a new desktop release after Collection checks pass.
 
 Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
 
@@ -50,7 +75,7 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 
 - **Breakdown**: every piece as an armored ball, packed into clusters by attribute, season (inside a season's cluster, Battle Brawlers B1 and B2, BakuTech 32mm and 36mm, and Mechtanium Surge Arc 1 and Arc 2 each gather on their own side; click B1, Arc 2 and so on under a season to highlight just those), price or mold, or all together as one big round cluster (All), next to a donut of value. Picking a slice greys out the other balls without regrouping them; under All, the attribute list spotlights that attribute's balls inside the one cluster
 - **Showcase**: the five most valuable pieces in each attribute, or an overall shelf of the 12 priciest (or cheapest) pieces with its own filters
-- **Support**: Traps, Battle Gear, Mobile Assaults, BakuNano and Battle Suits from the Support tab, one row per type, each drawn as a flat shape for its type in its attribute's colour, with a Copper, Gold or Silver stripe and a rivet for diecast. They count toward the header's Value and have their own figure, a line under their season in the Breakdown's Season list, and a Support side in the Inventory (price spread, search, type, attribute and accent filters that combine, a tier list or sortable table, CSV), but never appear among the balls. The Breakdown and Showcase each have a Bakugan / Support switch: the Breakdown's Support side packs the pieces into bubbles grouped by type (or all on one shelf with All, where the type list spotlights a type's pieces) beside its own donut, with attribute and accent buttons that highlight matching pieces, and Showcase shows the five priciest of each type or, under Overall, the priciest or cheapest pieces of all, with search and filters under Overall
+- **Support**: Traps, Battle Gear, Mobile Assaults, BakuNano, Battle Suits and Mechtogans from the Support tab, one row per type, each drawn as a flat shape for its type in its attribute's colour, with a Copper, Gold or Silver stripe and a rivet for diecast. They count toward the header's Value and have their own figure, a line under their season in the Breakdown's Season list, and a Support side in the Inventory (price spread, search, type, attribute and accent filters that combine, a tier list or sortable table, CSV), but never appear among the balls. The Breakdown and Showcase each have a Bakugan / Support switch: the Breakdown's Support side packs the pieces into bubbles grouped by type (or all on one shelf with All, where the type list spotlights a type's pieces) beside its own donut, with attribute and accent buttons that highlight matching pieces, and Showcase shows the five priciest of each type or, under Overall, the priciest or cheapest pieces of all, with search and filters under Overall
 - **Inventory**: one search box and filter bar (several attributes and seasons at once, plus B1/B2, 32mm/36mm+ and Arc 1/Arc 2 within their season) driving three views:
   - a price spread with every piece placed by price, and the value, piece count and share of value in each price band
   - a tier list, S through F by price
@@ -62,19 +87,21 @@ The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data
 
 ### Edit
 
-Edit the B2, B1, BakuTech and Support tabs straight from the page: change any cell, add a piece or delete one. Search, tab switching and the delete check work instantly in the page; saves go to the sheet in the background, one after another, and the page reloads the tab once you stop typing. Edits made in the sheet show up within a minute.
+**Web and Windows:** browse and search the B2, B1, BakuTech and Support spreadsheets. The page is read-only and displays an Editing coming soon indicator. Local collection editing is not available in the public builds yet.
+
+**Live dashboard runtime only:** change cells, add or delete pieces, and synchronize with the connected Google Sheet. This requires the separate dashboard runtime and authorized Google Sheets access.
 
 ### Wishlist Got it
 
-On the hosted dashboard, **Got it** marks the Wishlist row and adds the piece to the B2, B1, BakuTech or Support tab you choose. It checks the row first and remembers an unfinished add, so a retry after a failure never adds the piece twice.
+In the connected live dashboard only, **Got it** marks the Wishlist row and adds the piece to the B2, B1, BakuTech or Support tab you choose. It checks the row first and remembers an unfinished add, so a retry after a failure never adds the piece twice.
 
 ### Also
 
 - Light and dark themes, remembered per browser
-- Works on phones: compact top bar, one strip per price band
-- On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). Every ball on screen glides to its new place; balls the full view folds away fly into their tier's "Show all" button, and come back out of it. Filtering in compact view moves the balls the same way. Reduced motion switches instantly. The choice is remembered and set aside on phones.
+- Works on phones: compact top bar, responsive inventory and scrollable piece cards that fit the viewport
+- On desktop the nine-dot button turns the Inventory tiers into compact strips (15px balls, band headers, no names or prices). Every ball on screen glides to its new place; balls the full view folds away fly into their tier's "Show all" button, and come back out of it. Filtering in either mode animates retained pieces into their new positions, fades and shrinks exiting pieces, and brings returning pieces back in. The normal view moves entire labeled chips; compact mode moves the balls. Reduced motion switches instantly. The choice is remembered and set aside on phones.
 
-Brawl mode and Bakugan of the day are built but hidden for now (`hidden` on `#brawl` and `#spotlight` in `index.html`).
+Brawl mode and Bakugan of the day are present but hidden in the production dashboard. The experimental mechanical 3D card renderer, 3D battle simulator, offline PWA and editable local storage branches are not part of the current main release.
 
 ## Ball art
 
@@ -103,7 +130,7 @@ dashboard/
   index.html        the page markup; loads the files below in order
   style.css         dark theme styles
   light.css         light theme overrides (scoped to .bk.light)
-  extra.css         the header figures, filter layout and Bakugan / Support switches; loaded last
+  extra.css         the header figures, filter layout and Bakugan / Support switches
   theme.js          light / dark switch, run first so the page never flashes
   schema.js         attributes, seasons, headers, accents, Support categories: the one definition everything reads
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
@@ -121,6 +148,7 @@ dashboard/
   wishdata.js       Wishlist loaders and photo sizes
   wish.js           the Wishlist: subpages, viewer, drag to reorder, Got it
   search.js         universal search
+  search.css        search palette styles
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
   snap.js           the save-as-image buttons
   meta.json         dashboard title
@@ -129,10 +157,10 @@ dashboard/
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
-                    IndexedDB) and page chrome
+                    IndexedDB), desktop-update.js/.css (desktop version and update controls), and page chrome
 src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
-tools/              update_data.py: rebuild data/ from CSV exports
+tools/              CSV importer, desktop asset staging, installer artwork, signing and release manifest utilities
 tests/              node --test tests/*.test.cjs (the browser tests need Playwright and Chromium);
                     visual.cjs compares screenshots with a pinned reference, performance.cjs measures timings
 vendor/             d3 7.9.0 (ISC license)
@@ -144,13 +172,15 @@ The sheet also has a **Seasons** tab mapping each mold to the season it debuted 
 
 ### Stylesheet structure
 
-Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
+Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) and `search.css` follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
 
 Universal search (`/` or Ctrl/Cmd+K) indexes owned Bakugan, Support and Wishlist entries including cards. Search names, attributes, finishes, seasons, notes, IDs and Wishlist categories; results open the existing piece or photo viewer. Unnamed photos are indexed by their recorded category and ID, not inferred from their image.
 
 ### Tests and CI
 
-Every push runs **Collection checks**: the unit and browser tests, `update_data.py --check`, the performance benchmark, and a screenshot comparison of every page, theme and width against a reviewed commit pinned in `.github/workflows/checks.yml`. Small paint differences pass; anything above 2.5% of a screen fails, and the reference, actual and difference images are uploaded. Move the pinned commit only after reviewing an intentional change. Pushes to `main` also build the Windows installer.
+Every push runs **Collection checks**: the unit and browser tests, `update_data.py --check`, the performance benchmark, and a screenshot comparison of every page, theme and width against a reviewed commit pinned in `.github/workflows/checks.yml`. Small paint differences pass; anything above 2.5% of a screen fails, and the reference, actual and difference images are uploaded. Move the pinned commit only after reviewing an intentional change. Pushes to `main` also build a Windows installer for development. When Collection checks succeed on the current main commit and production releases are enabled, the Desktop release workflow builds and verifies a signed installer, checks its SHA-256, and publishes the EXE and signed updater assets together on GitHub Releases.
+
+See [desktop documentation](DESKTOP.md) for the release lifecycle, signing credentials, installer editions and update behavior. The public download URL always points to the latest release rather than a temporary CI artifact.
 
 ### Performance measurements
 
