@@ -71,3 +71,32 @@
 .bk-sync-conflict-actions{display:flex;gap:8px;flex-wrap:wrap}
 .bk .bk-sync-dialog button:focus-visible{outline:2px solid var(--mut);outline-offset:2px}
 @media(max-width:420px){.bk .bk-sync-dialog{padding:18px}.bk-sync-dialog .bk-record-fields{grid-template-columns:1fr}.bk-sync-dialog .bk-backup-actions{flex-wrap:wrap}}
+
+/* Sync and offline share the existing backup-dialog surface, heading and action rhythm. */
+.bk :is(.bk-sync-dialog,.bk-offline-dialog){box-sizing:border-box;background:var(--bg,#10131a);color:var(--fg,#e8edf6);border:1px solid var(--line,#394355);border-radius:16px;padding:18px;max-height:calc(100dvh - 32px);overflow:auto;font:inherit}
+.bk.light :is(.bk-sync-dialog,.bk-offline-dialog){background:#f7f8fa;color:#172033}
+.bk .bk-sync-dialog{width:min(420px,calc(100vw - 32px))}
+.bk .bk-offline-dialog{width:min(380px,calc(100vw - 32px))}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) [hidden]{display:none!important}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-head{margin:0 0 18px;gap:12px}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-head h2{font:inherit;font-size:19px;font-weight:700;line-height:1.2;letter-spacing:normal}
+.bk .bk-sync-heading>svg{display:none}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-head button{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:0;background:transparent;color:var(--mut);border-radius:8px;line-height:1;opacity:1}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-head button svg{display:block;width:17px;height:17px}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-head button:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.bk .bk-sync-dialog label{font:inherit;font-size:12px;font-weight:500}
+.bk .bk-sync-dialog input{font:inherit;font-size:13px;height:36px;border-radius:8px}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) button:not(.bk-backup-head button){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 10px;font:inherit;font-size:13px;line-height:1.25;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) button:not(.bk-backup-head button):hover:not(:disabled){background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) button:disabled{opacity:.45;cursor:default}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog) button svg{display:block;width:16px;height:16px;flex:none}
+.bk .bk-offline-dialog [data-install]{grid-column:1/-1}
+.bk .bk-sync-dialog button.bk-sync-primary:not(.bk-backup-head button){background:color-mix(in srgb,var(--fg) 9%,transparent);border-color:color-mix(in srgb,var(--fg) 25%,var(--line));color:var(--fg);font-weight:600}
+.bk .bk-sync-dialog button.bk-sync-primary:not(.bk-backup-head button):hover:not(:disabled){background:color-mix(in srgb,var(--fg) 15%,transparent)}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog)[open]{animation:bk-settings-enter 180ms ease-out both}
+.bk :is(.bk-sync-dialog,.bk-offline-dialog)[open]::backdrop{animation:bk-settings-backdrop-enter 180ms ease-out both}
+@keyframes bk-settings-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bk-settings-backdrop-enter{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.bk :is(.bk-sync-dialog,.bk-offline-dialog)[open],.bk :is(.bk-sync-dialog,.bk-offline-dialog)[open]::backdrop{animation:none}}
+@media(max-width:340px){.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-actions{grid-template-columns:1fr}}
