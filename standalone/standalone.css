@@ -5,7 +5,7 @@ html,body{margin:0;background:#090c13;color:#e8edf6;font-family:system-ui,sans-s
 body:has(.bk.light){background:#e7eaef}
 #dash-root{min-height:100vh}
 .dash-skeleton{min-height:120px}
-/* No account here: the Edit page is for looking only, and nothing can be added, removed or uploaded. */
+/* Hide legacy connector actions until local editing enables the supported controls. */
 .bk-static .bk-wadd,.bk-static .bk-ed-add,.bk-static .bk-ed-del,.bk-static .bk-ed-sync,.bk-static .bk-ed-open{display:none!important}
 .bk-static .bk-ed-in.ro{pointer-events:none;cursor:default}
 

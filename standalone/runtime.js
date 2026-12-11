@@ -1,6 +1,5 @@
-// A small stand-in for the dashboard runtime, so the page in dashboard/ runs as a plain static site.
-// It reads the committed snapshot in data/ instead of the Google Sheet, and turns off anything that
-// needs an account: editing and adding photos.
+// Local application runtime for the shared dashboard views, used by web and Windows.
+// Bundled snapshots provide defaults; local transactional storage owns edits and photos.
 (function () {
   'use strict';
 
@@ -109,7 +108,7 @@
     setLink: (id) => { try { history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); } catch (e) {} },
     params: () => ({}), setParams: () => {}, resetParams: () => {}
   };
-  // Account features (editing, uploads, the viewer's identity) aren't available in a static copy.
+  // The legacy dashboard connector is unavailable in local mode; local editing uses the persistence adapter.
   window.runtime = {use: async () => null};
 
   const parseDataset = async (id, snapshot) => {
