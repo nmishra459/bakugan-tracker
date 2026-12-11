@@ -69,7 +69,10 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const results=await page.evaluate(cases=>cases.map(([bakugan,group,finish,notes,k,b,a,glass])=>{
         const r={bakugan,group,attribute:group,finish,notes,variant:0,season:'Mechtanium Surge'};
         const art=window.bkBallArt, svg=art.ball('test',r,50,50,50), parts=window.bkArmorParts(r,'test');
-        const uri=decodeURIComponent(art.ballBg(r));
+        const background=art.ballBg(r);
+        const payload=background.match(/url\("data:image\/svg\+xml,([^"]+)"\)$/);
+        if(!payload)throw new Error('Missing encoded artwork: '+bakugan);
+        const uri=decodeURIComponent(payload[1]);
         return {name:bakugan,kind:art.kind(r)===k,opacity:art.clear(r)===glass,
           shell:parts.tl.includes(b),accent:svg.includes(a)&&uri.includes(a),uri};
       }),cases);
