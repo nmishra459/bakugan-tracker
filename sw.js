@@ -2,10 +2,10 @@ importScripts('offline-assets.js');
 const prefix='bk-pwa:'+self.registration.scope+':';
 const shell=prefix+'shell:'+BK_OFFLINE.version, photos=prefix+'photos';
 const absolute=p=>new URL(p,self.registration.scope).href;
+const readyKey=absolute('__bk_offline_ready__');
 const isPhoto=p=>/^data\/photos\/[0-9a-f]{32}\.webp$/.test(p);
-// The site is served as-is (GitHub Pages has no build step), so the asset list may lag the files. Precaching is
-// best effort, and app files are fetched network-first: online visits always get the current version and
-// refresh the cache, and offline visits get the last copy seen.
+// Precache the committed inventory; the page also supplies its actual startup dependencies after activation.
+// Controlled app requests stay network-first.
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(shell);
  await Promise.allSettled(BK_OFFLINE.assets.map(p=>c.add(new Request(absolute(p),{cache:'reload'}))));
@@ -46,17 +46,48 @@ const paths=async()=>{
  const d=await r.json();
  return [...new Set((d.values||[]).slice(1).map(row=>String(row[5]||'')).filter(u=>/^\/_blob\/[0-9a-f]{32}$/.test(u)).map(u=>absolute('data/photos/'+u.slice(7)+'.webp')))];
 };
+// Only accept same-scope static application resources, never credentials, API responses or photo blobs.
+const shellPath=value=>{
+ try{
+  const u=new URL(value,self.registration.scope);
+  if(!u.href.startsWith(self.registration.scope)||u.search||u.hash)return null;
+  const p=u.href.slice(self.registration.scope.length);
+  return /^(?:index\.html|favicon\.svg|manifest\.webmanifest|(?:dashboard|standalone|vendor)\/[a-zA-Z0-9_./-]+\.(?:js|css|html|woff2|png)|data\/[a-zA-Z0-9_-]+\.json|icons\/[a-zA-Z0-9_-]+\.png)$/.test(p)?u.href:null;
+ }catch(_){return null;}
+};
+const required=async(c,extra=[])=>{
+ const previous=await c.match(readyKey);
+ const known=previous?await previous.json():[];
+ return [...new Set([...BK_OFFLINE.assets,...known,...extra].map(shellPath).filter(Boolean))];
+};
+const prepare=async(extra)=>{
+ const c=await caches.open(shell),list=await required(c,extra);
+ // Persist the required list even on partial failure so readiness cannot be falsely reported.
+ await c.put(readyKey,new Response(JSON.stringify(list),{headers:{'Content-Type':'application/json'}}));
+ let cursor=0;
+ await Promise.all(Array.from({length:6},async()=>{
+  while(cursor<list.length){
+   const url=list[cursor++];
+   if(await c.match(url))continue;
+   try{await c.add(new Request(url,{cache:'reload'}));}catch(_){}
+  }
+ }));
+};
 const status=async()=>{
- const list=await paths(),c=await caches.open(photos);let saved=0,bytes=0;
+ const cache=await caches.open(shell),prepared=await cache.match(readyKey);
+ const missing=(await Promise.all((await required(cache)).map(async url=>await cache.match(url)?null:url))).filter(Boolean);
+ const ready=!!prepared&&!missing.length;
+ const list=await paths().catch(()=>[]),c=await caches.open(photos);let saved=0,bytes=0;
  for(const p of list){const r=await c.match(p);if(r){saved++;bytes+=(await r.blob()).size;}}
- return {ready:true,version:BK_OFFLINE.version,total:list.length,saved,bytes};
+ return {ready,missing:missing.length,version:BK_OFFLINE.version,total:list.length,saved,bytes};
 };
 let operation=false;
 self.addEventListener('message',e=>{
  const port=e.ports[0],type=e.data?.type;
- if(!port||!['status','download','clear'].includes(type))return;
+ if(!port||!['status','prepare','download','clear'].includes(type))return;
  e.waitUntil((async()=>{
   try{
+   if(type==='prepare'){await prepare(Array.isArray(e.data.resources)?e.data.resources.slice(0,512):[]);port.postMessage({done:true,...await status()});return;}
    if(type==='status'){port.postMessage({done:true,...await status()});return;}
    if(operation)throw Error('A photo operation is already running.');
    operation=true;
