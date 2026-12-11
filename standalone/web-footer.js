@@ -19,6 +19,20 @@
    await invoke('desktop_set_icon',{rgba});
   }).catch(()=>{});
  }
+ function installLegal(brand){
+  const host=brand.closest('.bk-web-footer');
+  if(!host||host.querySelector('.bk-legal-open'))return;
+  const button=document.createElement('button');button.type='button';button.className='bk-legal-open';button.textContent='License';button.setAttribute('aria-label','License and third-party notices');
+  const dialog=document.createElement('dialog');dialog.className='bk-legal-dialog';dialog.setAttribute('aria-labelledby','bk-legal-title');
+  dialog.innerHTML='<header><h2 id="bk-legal-title">License &amp; notices</h2><button type="button" data-close aria-label="Close license">×</button></header><p>Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use. All rights reserved in original protected work.</p><p>Unofficial fan project. Not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Franchise names, marks and designs belong to their respective owners.</p><label for="bk-legal-select">Document</label><select id="bk-legal-select"><option value="LICENSE">Personal use license</option><option value="THIRD-PARTY-NOTICES.md">Third-party notices</option><option value="vendor/LICENSE-d3.txt">D3.js</option><option value="dashboard/LICENSE-html-to-image.txt">html-to-image</option><option value="dashboard/fonts/OFL-ChakraPetch.txt">Chakra Petch</option><option value="dashboard/fonts/OFL-RussoOne.txt">Russo One</option></select><pre tabindex="0" aria-label="License text"></pre><p role="status"></p>';
+  const select=dialog.querySelector('select'),body=dialog.querySelector('pre'),status=dialog.querySelector('[role=status]');
+  if(window.bkPackagedDesktop){const option=document.createElement('option');option.value='native-notices.txt';option.textContent='Native dependencies';select.append(option);}
+  let request=0;
+  const load=async()=>{const id=++request;body.textContent='';status.textContent='Loading…';try{const r=await fetch(select.value);if(!r.ok)throw Error('Unavailable');const text=await r.text();if(id===request){body.textContent=text;status.textContent='';}}catch(_){if(id===request)status.textContent='Document unavailable. Try again when online or consult the included license files.';}};
+  select.addEventListener('change',load);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>button.focus());
+  button.onclick=()=>{dialog.showModal();load();};
+  brand.querySelector('.bk-update-identity').append(button);host.append(dialog);
+ }
  function install(brand){
   if(brand.querySelector('.bk-footer-ball'))return true;
   const art=window.bkBallArt, old=brand.querySelector(':scope > img');
@@ -47,7 +61,7 @@
   document.addEventListener('pointerdown',e=>{if(!picker.hidden&&!picker.contains(e.target)&&!trigger.contains(e.target))close();});
   brand.addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker.hidden){e.preventDefault();close();trigger.focus();}});
   brand.addEventListener('focusout',e=>{if(e.relatedTarget&&!brand.contains(e.relatedTarget))close();});
-  paint();return true;
+  installLegal(brand);paint();return true;
  }
  window.bkInstallFooterPicker=install;
  if(window.bkPackagedDesktop)return;

@@ -20,7 +20,7 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 test('the staged desktop build lists every runtime asset and nothing else', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'tools/desktop-build.cjs')], {stdio: 'pipe'});
-  for (const p of ['index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/mode.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
+  for (const p of ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'vendor/LICENSE-d3.txt', 'dashboard/LICENSE-html-to-image.txt', 'dashboard/fonts/OFL-ChakraPetch.txt', 'dashboard/fonts/OFL-RussoOne.txt', 'index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/mode.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
     assert.ok(fs.existsSync(path.join(DIST, p)), p);
   }
   for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
@@ -173,6 +173,10 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       const ventusIcon=native.icons.at(-1);
       assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
+      await p.getByRole('button',{name:'License and third-party notices'}).click();
+      const legal=p.getByRole('dialog',{name:'License & notices'});
+      await legal.locator('pre').filter({hasText:'Personal Use License'}).waitFor();
+      await legal.getByRole('button',{name:'Close license'}).click();
       const beforeReload=native.icons.length;
       await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
       await trigger.waitFor({state:'visible'});

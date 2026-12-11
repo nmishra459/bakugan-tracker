@@ -1,6 +1,9 @@
 const BK_OFFLINE = {
-  "version": "fba1bb160a11de1f1d8bd9e7",
+  "version": "6326a9edb91ca87ea8b8ac47",
   "assets": [
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "dashboard/LICENSE-html-to-image.txt",
     "dashboard/ball-art.js",
     "dashboard/breakdown.css",
     "dashboard/card.js",
@@ -12,6 +15,8 @@ const BK_OFFLINE = {
     "dashboard/facts.js",
     "dashboard/filters-shared-ui.css",
     "dashboard/filters.js",
+    "dashboard/fonts/OFL-ChakraPetch.txt",
+    "dashboard/fonts/OFL-RussoOne.txt",
     "dashboard/fonts/chakra-petch-latin-400-normal.woff2",
     "dashboard/fonts/chakra-petch-latin-600-normal.woff2",
     "dashboard/fonts/chakra-petch-latin-700-normal.woff2",
@@ -66,6 +71,7 @@ const BK_OFFLINE = {
     "standalone/sync-ui.js",
     "standalone/sync.js",
     "standalone/web-footer.js",
+    "vendor/LICENSE-d3.txt",
     "vendor/d3.v7.9.0.min.js"
   ]
 };

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "desktop:prepare": "node tools/desktop-build.cjs",
+    "desktop:prepare:release": "npm run desktop:prepare && node tools/native-notices.cjs",
     "desktop:icons": "tauri icon src-tauri/app-icon.svg && powershell -NoProfile -NonInteractive -File tools/installer-art.ps1",
     "desktop:build": "npm run desktop:prepare && npm run desktop:icons && tauri build --bundles nsis",
     "desktop:dev": "npm run desktop:prepare && npm run desktop:icons && tauri dev"
