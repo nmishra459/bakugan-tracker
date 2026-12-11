@@ -731,6 +731,37 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('Moving a support wishlist photo keeps the gallery mounted and visible',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('wishlist').status==='ok');
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      await page.locator('[data-wsub=support]').click();
+      const view=page.locator('#wish-gallery .bk-wsv[data-sub=support]');
+      const source=view.locator('#w-sup-to-sort .bk-wtile').last();
+      const target=view.locator('#w-sup-trap .bk-wgrid');
+      await source.waitFor();await target.waitFor();
+      const id=await source.getAttribute('data-id'), count=await view.locator('.bk-wtile').count();
+      await page.evaluate(()=>{window.__galleryBefore=document.querySelector('#w-sup-to-sort');});
+      await source.scrollIntoViewIfNeeded();
+      const a=await source.boundingBox();
+      await page.mouse.move(a.x+a.width/2,a.y+a.height/2);
+      await page.mouse.down();
+      await page.mouse.move(a.x+a.width/2,a.y+a.height/2+12,{steps:5});
+      await target.scrollIntoViewIfNeeded();
+      const b=await target.boundingBox();
+      await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:20});
+      await page.mouse.up();
+      await page.waitForFunction(id=>bkBackup.export().datasets.wishlist.values.some(r=>r[0]===id&&r[4]==='Trap'),id);
+      await page.waitForFunction(()=>!bkW.busy&&!bkW.moving);
+      await view.locator('#w-sup-trap .bk-wtile[data-id='+JSON.stringify(id)+']').waitFor({state:'visible'});
+      assert.equal(await view.locator('.bk-wtile').count(),count);
+      assert.equal(await page.evaluate(()=>window.__galleryBefore===document.querySelector('#w-sup-to-sort')),true);
+      assert.ok(await page.locator('.bk-web-footer').isVisible());
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Wishlist accepts pasted images and persists local photo bytes',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
