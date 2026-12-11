@@ -52,6 +52,25 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     });
   }
 
+  await t.test('License dialog shares settings entrance motion and respects reduced motion',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      const button=page.getByRole('button',{name:'License and third-party notices'});
+      const dialog=page.getByRole('dialog',{name:'License & notices'});
+      await button.click();
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),'bk-settings-enter');
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').animationName),'bk-settings-backdrop-enter');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await button.click();
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),'none');
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').animationName),'none');
+      await page.keyboard.press('Escape');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('License notice is accessible and available offline',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     try{
