@@ -1,7 +1,7 @@
 name: Windows desktop installer
 on:
   push:
-    branches: [main, desktop, desktop-startup-fix, collection-storage, feature/proprietary-license]
+    branches: [main, desktop, desktop-startup-fix, collection-storage, feature/proprietary-license, feature/semantic-versioning]
   workflow_dispatch:
 permissions:
   contents: read

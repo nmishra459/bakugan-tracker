@@ -18,6 +18,7 @@ jobs:
     outputs:
       sha: ${{ steps.gate.outputs.sha }}
       version: ${{ steps.gate.outputs.version }}
+      publish: ${{ steps.gate.outputs.publish }}
     steps:
       - name: Confirm tested main commit and choose version
         id: gate
@@ -30,12 +31,22 @@ jobs:
           test "$actual" = "$EXPECTED_SHA"
           passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$actual&event=push&status=success" --jq '.total_count')
           test "$passed" -gt 0
-          version="0.1.$((1000 + GITHUB_RUN_NUMBER))"
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$actual" --jq .content | base64 -d | jq -er .version)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          latest=${latest#v}
+          [[ "$latest" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          publish=false
+          if [[ "$version" != "$latest" ]]; then
+            test "$(printf '%s\n%s\n' "$latest" "$version" | sort -V | tail -1)" = "$version"
+            publish=true
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "sha=$actual" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
   build:
     needs: gate
-    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true'
+    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true' && needs.gate.outputs.publish == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     environment: desktop-signing-key
@@ -71,7 +82,7 @@ jobs:
           retention-days: 14
   publish:
     needs: [gate, build]
-    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true'
+    if: vars.BK_ENABLE_DESKTOP_RELEASES == 'true' && needs.gate.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
