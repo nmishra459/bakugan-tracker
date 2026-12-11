@@ -104,6 +104,65 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     } finally { await stalled.close(); }
   });
 
+  await t.test('legacy desktop backup and photos migrate through the native bridge', async () => {
+    // Simulated IPC, not the Windows webview: seed the previous format in this origin,
+    // then let the actual packaged adapter migrate it and reopen the new envelope.
+    const migration=await browser.newContext({viewport:{width:1280,height:900}});
+    const native={envelope:null,photos:new Map(),fail:false};
+    try {
+      const seed=await migration.newPage();
+      await seed.goto(origin+'/');
+      const deadline=Date.now()+30000;
+      while(!(await seed.evaluate(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok'))){
+        if(Date.now()>deadline)throw Error('Seed startup timed out');
+        await seed.waitForTimeout(100);
+      }
+      const fixture=await seed.evaluate(async()=>{
+        const b=bkBackup.export(),id=b.photos.ids[0];b.datasets.priced.values[1][5]='$4321';
+        const blob=await (await fetch('data/photos/'+id+'.webp')).blob();
+        const bytes=await blob.arrayBuffer();
+        const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+        const db=await new Promise((ok,no)=>{const q=indexedDB.open('bk-photos',1);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+        await new Promise((ok,no)=>{const tx=db.transaction(['meta','blobs'],'readwrite');tx.objectStore('meta').put({[id]:{sha256:sha,type:'image/webp'}},'map');tx.objectStore('blobs').put(new Blob([bytes],{type:'image/webp'}),sha);tx.oncomplete=ok;tx.onerror=()=>no(tx.error);});
+        db.close();localStorage.setItem('bk-collection-restore-v2',JSON.stringify(b));
+        return {id,sha,bytes:Array.from(new Uint8Array(bytes))};
+      });
+      await seed.close();
+      await migration.exposeFunction('testNativeInvoke',async(cmd,args={})=>{
+        if(cmd==='collection_read')return native.envelope;
+        if(cmd==='collection_put_photo'){native.photos.set(args.sha,[args.mime,args.data]);return null;}
+        if(cmd==='collection_get_photo')return native.photos.get(args.sha)||null;
+        if(cmd==='collection_cas'){
+          if(native.fail)throw Error('Simulated native write failure');
+          if((native.envelope?.revision||0)!==args.expected)return false;
+          native.envelope=args.next;return true;
+        }
+        if(cmd==='desktop_version')return '0.1.0';
+        if(cmd==='desktop_updates_enabled')return false;
+        throw Error('Unexpected IPC: '+cmd);
+      });
+      await migration.addInitScript(()=>{window.__TAURI__={core:{invoke:(cmd,args)=>window.testNativeInvoke(cmd,args)}};});
+      const p=await migration.newPage();
+      const wait=async fn=>{const deadline=Date.now()+30000;while(!(await p.evaluate(fn))){if(Date.now()>deadline)throw Error('Migration startup timed out');await p.waitForTimeout(100);}};
+      native.fail=true;
+      await p.goto(origin+'/');await wait(()=>window.dash?.data('all').status==='ok');
+      assert.equal(await p.locator('.bk-storage-warning').count(),1);
+      assert.equal(await p.evaluate(()=>bkCollectionPersistence.ready()),false);
+      assert.equal(await p.evaluate(()=>!!localStorage.getItem('bk-collection-restore-v2')),true);
+      assert.equal(native.envelope,null);
+      native.fail=false;
+      await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
+      assert.equal(native.envelope.revision,1);
+      assert.equal(native.envelope.backup.datasets.priced.values[1][5],'$4321');
+      assert.deepEqual(native.photos.get(fixture.sha),['image/webp',fixture.bytes]);
+      assert.equal(await p.evaluate(()=>localStorage.getItem('bk-collection-restore-v2')),null);
+      await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
+      assert.equal(await p.evaluate(()=>bkBackup.export().datasets.priced.values[1][5]),'$4321');
+      assert.equal(await p.evaluate(()=>bkCollectionPersistence.revision()),1);
+      await wait(()=>bkPhotoUrl('/_blob/'+bkBackup.export().photos.ids[0]).startsWith('blob:'));
+    } finally {await migration.close();}
+  });
+
   await t.test('Edit has no redundant desktop backup panel', async () => {
     await page.click('.bk-tab[data-tab=config]');
     assert.equal(await page.locator('.bk-desktop-settings').count(),0);
@@ -111,7 +170,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     await page.click('.bk-tab[data-tab=collection]');
   });
 
-  const dialog = page.locator('.bk-backup-dialog');
+  const dialog = page.locator('.bk-backup-dialog:not(.bk-sync-dialog):not(.bk-offline-dialog)');
   const openDialog = async () => { if (!(await dialog.isVisible())) await page.getByRole('button', {name: 'Collection backup'}).click(); };
   const exportNow = () => page.evaluate(() => window.bkBackup.export());
   const original = await exportNow();
