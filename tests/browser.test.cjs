@@ -728,7 +728,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         assert.ok(await target.boundingBox().then(b=>b&&b.height>0));
         assert.equal(await target.locator('..').locator('h2').textContent(),category.label);
       }
-      assert.equal(await view.locator('#w-sup-to-sort h2').textContent(),'Uncategorized');
+      assert.equal(await view.locator('#w-sup-to-sort h2').textContent(),'Miscellaneous');
+      assert.equal(await view.locator('.bk-wsec').last().getAttribute('id'),'w-sup-to-sort');
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });
