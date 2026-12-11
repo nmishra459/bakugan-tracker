@@ -600,9 +600,15 @@ return b;
 });
 
 // Shared donut artwork: keyed icons use the same centroid, size and visibility on both charts.
-window.bkDonutIcons = (g, pie, arc, key, uri, animate, duration = 520) => {
- const imgs = g.selectAll('image').data(pie, key).join('image')
- .attr('href', uri).attr('width', 26).attr('height', 26).style('pointer-events', 'none').raise();
+window.bkDonutIcons = (g, pie, arc, key, artwork, animate, duration = 520, inline = false) => {
+ const tag = inline ? 'svg' : 'image';
+ const imgs = g.selectAll(':scope > .bk-donut-icon').data(pie, key).join(tag)
+ .attr('class','bk-donut-icon').attr('width',26).attr('height',26).style('pointer-events','none').raise();
+ if (inline) {
+  imgs.attr('viewBox','0 0 100 100').attr('aria-hidden','true').each(function(a) {
+   const k=key(a); if(this._artKey!==k){this.innerHTML=artwork(a);this._artKey=k;}
+  });
+ } else imgs.attr('href',artwork);
  const place = (sel, a) => sel.attr('x', arc.centroid(a)[0] - 13).attr('y', arc.centroid(a)[1] - 13)
  .attr('opacity', a.endAngle - a.startAngle > .3 ? 1 : 0);
  imgs.interrupt();
