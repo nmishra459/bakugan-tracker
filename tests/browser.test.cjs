@@ -700,6 +700,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const tiles=page.locator('#wish-gallery .bk-wsv.on .bk-wtile');
       await tiles.first().waitFor();
       const before=await tiles.count(),id=await tiles.first().getAttribute('data-id');
+      await tiles.nth(1).evaluate(el=>{window.__retainedPhoto=el;window.__retainedSection=el.closest('.bk-wsec');});
       assert.ok(before>1);
       await tiles.first().click();
       await page.locator('.bk-wv.open').getByRole('button',{name:'Remove',exact:true}).click();
@@ -707,6 +708,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.waitForFunction(id=>!bkBackup.export().datasets.wishlist.values.some(r=>r[0]===id),id);
       await page.waitForFunction(n=>document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile').length===n,before-1);
       assert.ok(await tiles.first().isVisible());
+      assert.ok(await page.evaluate(()=>window.__retainedPhoto.isConnected&&window.__retainedSection.isConnected));
       await page.waitForFunction(()=>!document.querySelector('.bk-wv.open'));
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
@@ -769,6 +771,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.locator('.bk-tab[data-tab=wishlist]').click();
       const section=page.locator('#wish-gallery .bk-wsv.on .bk-wsec').first();
       const before=await page.evaluate(()=>bkBackup.export().datasets.wishlist.values.map(r=>r[0]));
+      await section.evaluate(el=>{window.__pasteSection=el;window.__pastePhoto=el.querySelector('.bk-wtile');});
       await section.evaluate(async el=>{
         const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
         const g=canvas.getContext('2d');g.fillStyle='#a94235';g.fillRect(0,0,16,16);
@@ -779,6 +782,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.waitForFunction(before=>bkBackup.export().datasets.wishlist.values.some(r=>!before.includes(r[0])),before);
       const added=await page.evaluate(before=>bkBackup.export().datasets.wishlist.values.find(r=>!before.includes(r[0])),before);
       assert.match(added[5],/^\/_blob\/[0-9a-f]{32}$/);
+      await page.locator('.bk-wtile[data-id='+JSON.stringify(added[0])+']').waitFor({state:'visible'});
+      assert.ok(await page.evaluate(()=>window.__pasteSection.isConnected&&(!window.__pastePhoto||window.__pastePhoto.isConnected)));
       await page.reload();await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('wishlist').status==='ok');
       await page.waitForFunction(ref=>bkPhotoUrl(ref).startsWith('blob:'),added[5]);
       assert.ok(await page.locator('.bk-web-footer').isVisible());
