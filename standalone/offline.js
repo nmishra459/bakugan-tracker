@@ -1,6 +1,8 @@
 (function(){
 'use strict';
 if(!('serviceWorker' in navigator)||window.bkPackagedDesktop)return;
+// The Add to Home Screen hint only applies to iPhone and iPad, which have no install prompt.
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let reg,installEvent,dialog,notice,busy=false,state={ready:false},failure='';
 const request=(type,onMessage)=>new Promise((resolve,reject)=>{
  const worker=navigator.serviceWorker.controller||reg?.active;
@@ -19,7 +21,7 @@ const paint=()=>{
  get('[data-download]').disabled=busy||!state.ready||!navigator.onLine||state.saved===state.total;
  get('[data-clear]').disabled=busy||!state.ready||!state.saved;
  get('[data-install]').hidden=!installEvent;
- get('[data-ios]').hidden=!!installEvent||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ get('[data-ios]').hidden=!ios||!!installEvent||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  get('[data-update]').hidden=!reg?.waiting;
  notice.hidden=navigator.onLine&&!reg?.waiting;
  notice.textContent=!navigator.onLine?'Offline':'Update available';
