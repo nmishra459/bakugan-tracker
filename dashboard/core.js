@@ -609,16 +609,19 @@ window.bkDonutIcons = (g, pie, arc, key, artwork, animate, duration = 520, inlin
    const k=key(a); if(this._artKey!==k){this.innerHTML=artwork(a);this._artKey=k;}
   });
  } else imgs.attr('href',artwork);
+ const fits = a => a.endAngle - a.startAngle > .3;
  const place = (sel, a) => sel.attr('x', arc.centroid(a)[0] - 13).attr('y', arc.centroid(a)[1] - 13)
- .attr('opacity', a.endAngle - a.startAngle > .3 ? 1 : 0);
+ .attr('opacity', fits(a) ? 1 : 0);
  imgs.interrupt();
  imgs.each(function(a) {
-  const im = d3.select(this);
+  const im = d3.select(this), visible = fits(a);
+  // A slice whose destination cannot fit an icon must stay hidden throughout the transition.
+  if (!visible) im.attr('opacity',0);
   if (!animate || !this._cur) { place(im, a); this._cur = {startAngle:a.startAngle,endAngle:a.endAngle,padAngle:a.padAngle}; return; }
   const node = this, i = d3.interpolate(node._cur, {startAngle:a.startAngle,endAngle:a.endAngle,padAngle:a.padAngle});
   im.transition().duration(duration).ease(d3.easeCubicInOut).tween('pos', () => t => {
    const c = i(t), [x,y] = arc.centroid(c); node._cur = {...c};
-   im.attr('x',x-13).attr('y',y-13).attr('opacity',t===1 ? (c.endAngle-c.startAngle>.3?1:0) : Math.max(0,Math.min(1,(c.endAngle-c.startAngle-.2)*8)));
+   im.attr('x',x-13).attr('y',y-13).attr('opacity',visible && fits(c) ? (t===1 ? 1 : Math.min(1,(c.endAngle-c.startAngle-.3)*12)) : 0);
   });
  });
  return imgs;

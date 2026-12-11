@@ -84,7 +84,11 @@
 .bk-scase .bk-donut > svg > g > path.dim{opacity:.25}
 .bk-scase .bk-donut .bk-donut-icon.dim{filter:opacity(.25)}
 .bk-scase .bk-donut .bk-donut-icon *{pointer-events:none}
-.bk-sdot{width:14px;height:14px;border-radius:50%;justify-self:center;grid-row:1}
+.bk-support-row-icon{justify-self:center;grid-row:1}
+.bk-support-badge-disc{fill:#222936;stroke:#131923}
+.bk-support-badge-rim{stroke:#fff;stroke-opacity:.18}
+.bk.light .bk-support-badge-disc{fill:#f3f5f8;stroke:#aab4c2}
+.bk.light .bk-support-badge-rim{stroke:#64748b;stroke-opacity:.25}
 .bk-sside .bk-row .bk-bar{grid-column:2/-1;grid-row:2;height:8px}
 .bk-scase .bk-row.on span:first-of-type{color:var(--fg);font-weight:600}
 .bk-scase .bk-rows.picked .bk-row:not(.on){opacity:.5}
