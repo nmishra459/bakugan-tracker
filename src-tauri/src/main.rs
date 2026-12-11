@@ -21,6 +21,16 @@ fn collection_put_photo(app: AppHandle, sha: String, mime: String, data: Vec<u8>
 #[tauri::command]
 fn collection_get_photo(app: AppHandle, sha: String) -> Result<Option<(String, Vec<u8>)>, String> { storage(&app)?.photo(&sha) }
 
+// The icon is generated from the same local artwork as the footer. Accept only a fixed-size RGBA image.
+#[tauri::command]
+fn desktop_set_icon(window: tauri::WebviewWindow, rgba: Vec<u8>) -> Result<(), String> {
+    const SIDE: u32 = 64;
+    if rgba.len() != (SIDE * SIDE * 4) as usize {
+        return Err("Invalid window icon dimensions".into());
+    }
+    window.set_icon(tauri::image::Image::new_owned(rgba, SIDE, SIDE)).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn desktop_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
@@ -58,9 +68,9 @@ fn main() {
         let builder = if option_env!("BK_UPDATER_ENABLED") == Some("1") {
             builder.plugin(tauri_plugin_updater::Builder::new().build())
         } else { builder };
-        builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_version, desktop_check_update, desktop_install_update, desktop_updates_enabled])
+        builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_set_icon, desktop_version, desktop_check_update, desktop_install_update, desktop_updates_enabled])
     };
     #[cfg(not(windows))]
-    let builder = builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_version]);
+    let builder = builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_set_icon, desktop_version]);
     builder.run(tauri::generate_context!()).expect("error starting Bakugan Tracker");
 }

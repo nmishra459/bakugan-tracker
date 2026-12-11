@@ -23,7 +23,7 @@
 .bk-local-edit .bk-ed-in:focus{border-color:var(--mut);background:color-mix(in srgb,var(--fg) 5%,transparent)}
 .bk-local-edit .bk-ed-del{align-items:center;justify-content:center}
 
-.bk-ed-history{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}.bk-ed-history:disabled{opacity:.4;cursor:default}
+.bk-ed-history{display:inline-grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);cursor:pointer}.bk-ed-history svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bk-ed-history:not(:disabled):hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}.bk-ed-history:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.bk-ed-history:disabled{opacity:.4;cursor:default}
 
 .bk-ed-footer-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0}
 .bk-ed-footer-row .bk-ed-foot{margin:0 2px}

@@ -28,13 +28,14 @@ const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const E = {tab: 'priced', q: '', msg: null};
 const local = window.bkCollectionPersistence;
 let localBusy = false;
+let paintHistory = ()=>{};
 const localRow = (t,id) => bkBackup.export().datasets[t.id].values.find((r,i)=>i>0&&String(r[0])===String(id));
 const localWrite = async (op, expected) => {
  if(localBusy)throw Error('Another change is saving. Retry.');
  if(!local?.ready())throw Error('Local collection storage is unavailable.');
- localBusy=true;
+ localBusy=true;paintHistory();
  try {await local.edit([op],expected);say('Saved locally.');}
- finally {localBusy=false;dash.draw('editor');}
+ finally {localBusy=false;paintHistory();dash.draw('editor');}
 };
 let mcpP = null;
 const call = async (tool, input) => {
@@ -289,9 +290,13 @@ sync.addEventListener('click', () => resync(null, 0));
 const open = mk('a', 'bk-ed-open', 'Sheet ↗'); open.href = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/edit'; open.target = '_blank'; open.rel = 'noopener';
 bar.append(seg, qi, add, sync, open);
 if(local){
- const undo=mk('button','bk-ed-history','Undo'),redo=mk('button','bk-ed-history','Redo');
- undo.type=redo.type='button';
- const paint=()=>{undo.disabled=!local.canUndo();redo.disabled=!local.canRedo();};
+ const historyButton=(label,path)=>{
+  const b=mk('button','bk-ed-history');b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+path+'"/></svg>';return b;
+ };
+ const undo=historyButton('Undo','M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12'),redo=historyButton('Redo','m15 5 5 5-5 5m5-5H10a6 6 0 0 0 0 12');
+ const paint=()=>{undo.disabled=localBusy||!local.canUndo();redo.disabled=localBusy||!local.canRedo();};
+ paintHistory=paint;
  const travel=async dir=>{if(localBusy)return;localBusy=true;paint();try{await local[dir]();say(dir==='undo'?'Change undone.':'Change redone.');}catch(e){say(e.message,true);}finally{localBusy=false;paint();dash.draw('editor');}};
  undo.onclick=()=>travel('undo');redo.onclick=()=>travel('redo');
  bar.append(undo,redo);paint();window.addEventListener('bk:collection-refresh',paint);

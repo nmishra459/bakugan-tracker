@@ -108,7 +108,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     // Simulated IPC, not the Windows webview: seed the previous format in this origin,
     // then let the actual packaged adapter migrate it and reopen the new envelope.
     const migration=await browser.newContext({viewport:{width:1280,height:900}});
-    const native={envelope:null,photos:new Map(),fail:false};
+    const native={envelope:null,photos:new Map(),fail:false,icons:[]};
     try {
       const seed=await migration.newPage();
       await seed.goto(origin+'/');
@@ -137,6 +137,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
           if((native.envelope?.revision||0)!==args.expected)return false;
           native.envelope=args.next;return true;
         }
+        if(cmd==='desktop_set_icon'){assert.equal(args.rgba.length,64*64*4);native.icons.push(args.rgba);return null;}
         if(cmd==='desktop_version')return '0.1.0';
         if(cmd==='desktop_updates_enabled')return true;
         if(cmd==='desktop_check_update')return null;
@@ -165,11 +166,18 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       await trigger.click();
       const picker=p.getByRole('group',{name:'Footer Bakugan'});
       assert.equal(await picker.getByRole('button').count(),6);
+      const initialIcons=native.icons.length;
       await picker.getByRole('button',{name:'Ventus',exact:true}).click();
+      for(let i=0;i<100&&native.icons.length===initialIcons;i++)await p.waitForTimeout(50);
+      assert.ok(native.icons.length>initialIcons);
+      const ventusIcon=native.icons.at(-1);
       assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
+      const beforeReload=native.icons.length;
       await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
       await trigger.waitFor({state:'visible'});
+      for(let i=0;i<100&&native.icons.length===beforeReload;i++)await p.waitForTimeout(50);
+      assert.ok(native.icons.length>beforeReload);assert.deepEqual(native.icons.at(-1),ventusIcon);
       assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
 
     } finally {await migration.close();}

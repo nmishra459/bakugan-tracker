@@ -1,6 +1,24 @@
 /* Shared footer emblem picker; web and desktop use the same artwork and preference. */
 (function(){
  const key='bk-footer-bakugan';
+ // Only the browser tab and running native window are personalized; install assets stay fixed.
+ let iconRevision=0,nativeQueue=Promise.resolve();
+ function applyIcon(uri){
+  const revision=++iconRevision;
+  const link=document.querySelector('link[rel="icon"]');
+  if(link){link.type='image/svg+xml';link.href=uri;}
+  const invoke=window.bkPackagedDesktop&&window.__TAURI__?.core?.invoke;
+  if(!invoke)return;
+  nativeQueue=nativeQueue.then(async()=>{
+   if(revision!==iconRevision)return;
+   const image=new Image();image.src=uri;await image.decode();
+   if(revision!==iconRevision)return;
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,64,64);
+   const rgba=Array.from(ctx.getImageData(0,0,64,64).data);
+   await invoke('desktop_set_icon',{rgba});
+  }).catch(()=>{});
+ }
  function install(brand){
   if(brand.querySelector('.bk-footer-ball'))return true;
   const art=window.bkBallArt, old=brand.querySelector(':scope > img');
@@ -15,6 +33,7 @@
   const close=()=>{picker.hidden=true;trigger.setAttribute('aria-expanded','false');};
   const paint=()=>{
    logo.src=art.attrUri(selected);
+   applyIcon(logo.src);
    trigger.title='Choose footer Bakugan · '+selected;
    picker.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.attribute===selected)));
   };

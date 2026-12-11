@@ -62,9 +62,11 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await picker.getByRole('button',{name:'Darkus',exact:true}).click();
       assert.equal(await picker.isVisible(),false);
       assert.equal(await trigger.locator('img').getAttribute('src'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
+      assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
       await page.reload();
       await page.getByRole('button',{name:'Choose footer Bakugan'}).waitFor();
       assert.equal(await trigger.locator('img').getAttribute('src'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
+      assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });
@@ -291,9 +293,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   await t.test('favicon resolves and dense Support prices use non-overlapping strips', async () => {
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     const icon=await page.locator('link[rel=icon]').getAttribute('href');
-    const response=await page.request.get(new URL(icon,url).href);
-    assert.equal(response.status(),200);
-    assert.match(await response.text(),/<svg/);
+    assert.equal(icon,await page.evaluate(()=>bkBallArt.attrUri('Pyrus')));
+    assert.equal(await page.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel=icon]').href;await img.decode();return img.naturalWidth>0;}),true);
     await page.locator('#all-pieces [data-iside=support]').click();
     // Force the narrow strip layout regardless of current market price distribution.
     await page.setViewportSize({width:390,height:844});
@@ -845,13 +846,18 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page}=await open(browser,url,{width:1280,height:900});
     try{
       await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      await page.locator('.bk-tab[data-tab=config]').click();
+      const undo=page.locator('.bk-ed-bar').getByRole('button',{name:'Undo',exact:true}),redo=page.locator('.bk-ed-bar').getByRole('button',{name:'Redo',exact:true});
+      await undo.waitFor({state:'visible'});await redo.waitFor({state:'visible'});
+      assert.equal(await undo.locator('svg').count(),1);assert.equal(await redo.locator('svg').count(),1);
+      assert.equal(await undo.isDisabled(),true);assert.equal(await redo.isDisabled(),true);
       const original=await page.evaluate(()=>bkBackup.export());
       const row=original.datasets.priced.values[1].slice();row[5]='$987';
       const op={type:'update',dataset:'priced',id:row[0],row};
       await page.evaluate(op=>bkCollectionPersistence.edit([op]),op);
-      await page.evaluate(()=>bkCollectionPersistence.undo());
+      await undo.click();await page.waitForFunction(()=>bkCollectionPersistence.canRedo());
       assert.deepEqual((await page.evaluate(()=>bkBackup.export())).datasets,original.datasets);
-      await page.evaluate(()=>bkCollectionPersistence.redo());
+      await redo.click();await page.waitForFunction(()=>bkCollectionPersistence.canUndo()&&!bkCollectionPersistence.canRedo());
       assert.equal((await page.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$987');
       await page.evaluate(()=>bkCollectionPersistence.undo());
       await page.evaluate(op=>bkCollectionPersistence.edit([op]),op);
