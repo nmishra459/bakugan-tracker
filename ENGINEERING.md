@@ -128,7 +128,8 @@ dashboard/
   config.js         the Edit tab
   wishdata.js       Wishlist loaders and photo sizes
   wish.js           Wishlist shared state, category helpers and edit readiness
-  wish-edit.js      Wishlist photo uploads and collection mutations
+  wish-legacy.js    Legacy Google Sheets Wishlist persistence adapter
+  wish-edit.js      Local Wishlist photo uploads and collection mutations
   wish-gallery.js   Wishlist navigation, gallery reconciliation, layout and drag to reorder
   wish-viewer.js    Wishlist photo viewer and acquisition form
   search.js         universal search

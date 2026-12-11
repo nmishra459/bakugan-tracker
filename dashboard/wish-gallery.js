@@ -1,6 +1,6 @@
 {
 const {int,colorOf,enc,mk,safeImg,short,chipOf,W,dragOff,syncDrag,say,local,subOf,SUBS,S,catOf,catSlug,typeIcon} = window.bkWishShared;
-const {SHEET,WISH_TAB,localRows,localWish,call,vals,findRow,run,addPhotos} = window.bkWishEdit;
+const {localRows,localWish,run,addPhotos} = window.bkWishEdit;
 // ---- drawings ----
 const count = (name, field) => dash.draw(name, (el) => {
 const d = dash.data('wishCounts');
@@ -242,18 +242,7 @@ if(local){
  finally{W.moving=false;clearTimeout(W.moveT);}
  return;
 }
-const ids = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!A:A'})).map((r) => String(r && r[0] || '').trim());
-const at = (x) => (x ? ids.indexOf(x) : -1);
-const src = at(id); if (src < 1) throw {code: 'gone', message: 'That photo is no longer in the sheet'};
-let dest = at(next) > 0 ? at(next) : at(prev) > 0 ? at(prev) + 1 : -1;
-if (dest < 0) { const rows = all.filter((x) => x.section_id === sec && x.id !== id).map((x) => at(x.id)).filter((i) => i > 0); dest = rows.length ? Math.max(...rows) + 1 : src; }
-if (dest !== src && dest !== src + 1) await call('update_spreadsheet', {spreadsheetId: SHEET, requests: [{moveDimension: {source: {sheetId: WISH_TAB, dimension: 'ROWS', startIndex: src, endIndex: src + 1}, destinationIndex: dest}}]});
-if (recat || resec) {
-const row = await findRow(id);
-await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!B' + row + ':E' + row, values: [[target.section, target.group, target.kind === 'card' ? 'Card' : 'Figure', SUB === 'support' ? (cat || '') : p.tag]]});
-}
-dash.refresh('wishlist');
-say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'Miscellaneous') + '.' : resec ? 'Moved to ' + target.section + '.' : 'Order saved.');
+await window.bkWishLegacy.moveItem({id,next,prev,sec,target,all,p,SUB,cat,recat,resec});
 }).then(() => { if (!local && !(W.msg && W.msg.bad)) { W.moving=false; clearTimeout(W.moveT); dash.draw('wGallery'); } if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
 };
 // Avoid detaching nodes already at the correct position.
