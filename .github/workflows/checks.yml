@@ -30,7 +30,7 @@ jobs:
       - name: Check out pinned visual reference
         uses: actions/checkout@v4
         with:
-          ref: 65af3507e5a268b448b46a48916e3c21b52ce72b # Approved backup, icon labels, Showcase and flat Wishlist UI
+          ref: 7be5477cfae8a6ab0ed9e47969bfc14ec219874d # Reviewed mobile card viewport and read-only Edit indicator
           path: .visual-reference
       - name: Compare visual states
         env:
