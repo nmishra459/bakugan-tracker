@@ -52,18 +52,13 @@ window.bkCascade = (host) => { if (!host || !motion) return;
 host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-cas'); clearTimeout(host._cas); host._cas = setTimeout(() => host.classList.remove('bk-cas'), 900); };
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = window.BK_SUP.color;
-const typeUris = new Map();
-const typeUri = t => {
- if (!typeUris.has(t)) {
-  // Use the existing type silhouette on a contrasting badge, not the slice's own flat fill.
-  const color = TYPE_SW[t] || '#8b96ab';
-  const shape = art({type:t}).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')
-   .replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
-   .replace(/fill="rgba\(255,255,255,([.\d]+)\)"/g,'fill="#ffffff" fill-opacity="$1"');
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#222936" stroke="#131923" stroke-width="4"/><circle cx="50" cy="50" r="39" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g></svg>';
-  typeUris.set(t,'data:image/svg+xml;base64,'+btoa(svg));
- }
- return typeUris.get(t);
+// Inline SVG badges use the same procedural type shapes as the filters and inventory.
+const typeBadge = t => {
+ const color = TYPE_SW[t] || '#8b96ab';
+ const shape = art({type:t}).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')
+  .replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
+  .replace(/fill="rgba\(255,255,255,([.\d]+)\)"/g,'fill="#ffffff" fill-opacity="$1"');
+ return '<circle cx="50" cy="50" r="46" fill="#222936" stroke="#131923" stroke-width="4"/><circle cx="50" cy="50" r="39" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g>';
 };
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
 const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
@@ -463,7 +458,7 @@ achips.querySelectorAll('[data-apick]').forEach((b) => b.setAttribute('aria-pres
 achips.querySelectorAll('[data-mpick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mpick ? st.mpick.has(b.dataset.mpick) : !st.mpick.size)));
 box.querySelectorAll('.bk-fg').forEach((e) => e.classList.toggle('dim', !one && !!on && e.dataset.k !== on));
 box.querySelectorAll('.bk-fl').forEach((e) => e.classList.toggle('dim', !one && !!on && e.dataset.k !== on));
-g.selectAll('path,image').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== sel) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
+g.selectAll(':scope > path, :scope > .bk-donut-icon').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== sel) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
 rowsEl.querySelectorAll('.bk-row').forEach((r) => r.classList.toggle('on', r.dataset.k === sel));
 rowsEl.classList.toggle('picked', !!sel);
 show(one ? on : st.hover || st.focus);
@@ -630,13 +625,13 @@ if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnima
 // Donut and rows.
 const S = 240, R = S / 2 - 6, arc = d3.arc().innerRadius(R * .64).outerRadius(R).cornerRadius(4).padAngle(.012);
 const pie = d3.pie().sort(null).value((x) => x.value || .0001)(types);
-const paths = g.selectAll('path').data(pie, (d) => d.data.key);
+const paths = g.selectAll(':scope > path').data(pie, (d) => d.data.key);
 paths.exit().remove();
 const all = paths.enter().append('path').on('pointerenter', (e, d) => hl(d.data.key)).on('pointerleave', () => hl(null)).on('click', (e, d) => pick(d.data.key)).merge(paths);
 all.attr('fill', (d) => d.data.color);
 if (motion && st.drawn) all.transition().duration(520).ease(d3.easeCubicInOut).attrTween('d', function (d) { const p = this.__d || {startAngle: d.startAngle, endAngle: d.startAngle}; const it = d3.interpolate(p, d); this.__d = d; return (t) => arc(it(t)); });
 else all.attr('d', (d) => { return arc(d); }).each(function (d) { this.__d = d; });
-window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>typeUri(d.data.key),motion && st.drawn);
+window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>typeBadge(d.data.key),motion && st.drawn,520,true);
 st.drawn = true;
 const max = d3.max(types, (x) => x.value) || 1;
 rowsEl.replaceChildren(...types.map((x) => {
