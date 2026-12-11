@@ -30,7 +30,7 @@ jobs:
       - name: Check out pinned visual reference
         uses: actions/checkout@v4
         with:
-          ref: 7be5477cfae8a6ab0ed9e47969bfc14ec219874d # Reviewed mobile card viewport and read-only Edit indicator
+          ref: b59d9a47343ec9450a7857b5b58675e82a2a3626 # Reviewed developer credit and mobile tier scroll framing
           path: .visual-reference
       - name: Compare visual states
         env:
