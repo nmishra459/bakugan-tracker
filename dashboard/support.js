@@ -51,18 +51,15 @@ window.bkCascade = (host) => { if (!host || !motion) return;
 host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-cas'); clearTimeout(host._cas); host._cas = setTimeout(() => host.classList.remove('bk-cas'), 900); };
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = window.BK_SUP.color;
-const typeUris = new Map();
-const typeUri = t => {
- if (!typeUris.has(t)) {
-  // Use the existing type silhouette on a contrasting badge, not the slice's own flat fill.
-  const color = TYPE_SW[t] || '#8b96ab';
-  const shape = art({type:t}).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')
-   .replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
-   .replace(/fill="rgba\(255,255,255,([.\d]+)\)"/g,'fill="#ffffff" fill-opacity="$1"');
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#222936" stroke="#131923" stroke-width="4"/><circle cx="50" cy="50" r="39" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g></svg>';
-  typeUris.set(t,'data:image/svg+xml;base64,'+btoa(svg));
- }
- return typeUris.get(t);
+// Inline SVG badges use the same procedural type shapes as the filters and inventory.
+const typeShape = t => {
+ const color = TYPE_SW[t] || '#8b96ab';
+ return art({type:t}).replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
+  .replace(/fill="rgba\(255,255,255,([.\d]+)\)"/g,'fill="#ffffff" fill-opacity="$1"');
+};
+const typeBadge = t => {
+ const shape = typeShape(t).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+ return '<circle class="bk-support-badge-disc" cx="50" cy="50" r="46" stroke-width="4"/><circle class="bk-support-badge-rim" cx="50" cy="50" r="39" fill="none" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g>';
 };
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
 const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
@@ -84,5 +81,5 @@ const sum = (rs) => d3.sum(rs, (r) => r.value || 0);
 dash.draw('kSupport', (el) => { const rs = rowsOf(); el.classList.remove('dash-skeleton'); el.textContent = rs ? int(rs.length) : '—';
 // A category with no pieces yet (Mechtogans, say) keeps its filter hidden until one is added.
 if (rs) document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => { b.hidden = !rs.some((r) => r.type === (b.dataset.stype || b.dataset.ctype)); }); });
-window.bkSupportViews = Object.freeze({AC, METAL, TYPES, multi, metalIcon, paintIcons, PLURAL, SEAS, money, int, motion, art, TYPE_SW, typeUri, rowsOf, about, mk, token, order, sum});
+window.bkSupportViews = Object.freeze({AC, METAL, TYPES, multi, metalIcon, paintIcons, PLURAL, SEAS, money, int, motion, art, TYPE_SW, typeShape, typeBadge, rowsOf, about, mk, token, order, sum});
 }

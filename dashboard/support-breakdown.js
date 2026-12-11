@@ -1,5 +1,5 @@
 {
-const {AC, METAL, TYPES, PLURAL, money, motion, art, typeUri, rowsOf, mk, order, sum} = window.bkSupportViews;
+const {AC, METAL, TYPES, PLURAL, money, motion, art, typeShape, typeBadge, rowsOf, mk, order, sum} = window.bkSupportViews;
 
 // ---- Breakdown, Support side: the support pieces as bubbles, grouped by type, attribute or accent ----
 {
@@ -103,7 +103,7 @@ achips.querySelectorAll('[data-apick]').forEach((b) => b.setAttribute('aria-pres
 achips.querySelectorAll('[data-mpick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mpick ? st.mpick.has(b.dataset.mpick) : !st.mpick.size)));
 box.querySelectorAll('.bk-fg').forEach((e) => e.classList.toggle('dim', !one && !!on && e.dataset.k !== on));
 box.querySelectorAll('.bk-fl').forEach((e) => e.classList.toggle('dim', !one && !!on && e.dataset.k !== on));
-g.selectAll('path,image').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== sel) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
+g.selectAll(':scope > path, :scope > .bk-donut-icon').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== sel) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
 rowsEl.querySelectorAll('.bk-row').forEach((r) => r.classList.toggle('on', r.dataset.k === sel));
 rowsEl.classList.toggle('picked', !!sel);
 show(one ? on : st.hover || st.focus);
@@ -270,18 +270,18 @@ if (st.entering) { st.entering = false; requestAnimationFrame(() => requestAnima
 // Donut and rows.
 const S = 240, R = S / 2 - 6, arc = d3.arc().innerRadius(R * .64).outerRadius(R).cornerRadius(4).padAngle(.012);
 const pie = d3.pie().sort(null).value((x) => x.value || .0001)(types);
-const paths = g.selectAll('path').data(pie, (d) => d.data.key);
+const paths = g.selectAll(':scope > path').data(pie, (d) => d.data.key);
 paths.exit().remove();
 const all = paths.enter().append('path').on('pointerenter', (e, d) => hl(d.data.key)).on('pointerleave', () => hl(null)).on('click', (e, d) => pick(d.data.key)).merge(paths);
 all.attr('fill', (d) => d.data.color);
 if (motion && st.drawn) all.transition().duration(520).ease(d3.easeCubicInOut).attrTween('d', function (d) { const p = this.__d || {startAngle: d.startAngle, endAngle: d.startAngle}; const it = d3.interpolate(p, d); this.__d = d; return (t) => arc(it(t)); });
 else all.attr('d', (d) => { return arc(d); }).each(function (d) { this.__d = d; });
-window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>typeUri(d.data.key),motion && st.drawn);
+window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>typeBadge(d.data.key),motion && st.drawn,520,true);
 st.drawn = true;
 const max = d3.max(types, (x) => x.value) || 1;
 rowsEl.replaceChildren(...types.map((x) => {
 const row = document.createElement('div'); row.className = 'bk-row'; row.dataset.k = x.key;
-const dot = document.createElement('i'); dot.className = 'bk-sdot'; dot.style.background = x.color;
+const dot = document.createElement('i'); dot.className = 'bk-tsw bk-support-row-icon'; dot.setAttribute('aria-hidden','true'); dot.innerHTML = typeShape(x.key);
 const nm = document.createElement('span'); nm.textContent = x.name;
 const bar = document.createElement('div'); bar.className = 'bk-bar'; const fill = document.createElement('i'); fill.style.width = (x.value / max * 100).toFixed(1) + '%'; fill.style.background = x.color; bar.append(fill);
 const n = document.createElement('span'); n.className = 'n'; const b = document.createElement('b'); b.textContent = money(x.value); n.append(b, document.createTextNode(' · ' + x.rs.length));
