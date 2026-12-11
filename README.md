@@ -1,17 +1,12 @@
-<div align="center">
-  <img src="./favicon.svg" width="72" height="72" alt="Bakugan Tracker icon">
-  <h1>Bakugan Tracker</h1>
-  <p>Developed by <strong>Poptrop459</strong></p>
-  <p>
-    <a href="https://nmishra459.github.io/bakugan-tracker/">Open Web App</a> ·
-    <a href="https://github.com/nmishra459/bakugan-tracker/releases/latest/download/Bakugan-Tracker-standard-x64-setup.exe">Download for Windows (.exe)</a> ·
-    <a href="https://github.com/nmishra459/bakugan-tracker/releases/latest">Releases</a>
-  </p>
-  <p>
-    <a href="https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml"><img src="https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml/badge.svg?branch=main" alt="Collection checks"></a>
-    <a href="https://github.com/nmishra459/bakugan-tracker/releases/latest"><img src="https://img.shields.io/github/v/release/nmishra459/bakugan-tracker" alt="Latest release"></a>
-  </p>
-</div>
+<h1 align="left"><img src="./favicon.svg" width="32" height="32" alt=""> Bakugan Tracker</h1>
+
+Developed by **Poptrop459**
+
+[![Open web app](https://img.shields.io/badge/Open_web_app-242b36?style=flat-square&logo=googlechrome&logoColor=white)](https://nmishra459.github.io/bakugan-tracker/)
+[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-2563a6?style=flat-square&logo=windows&logoColor=white)](https://github.com/nmishra459/bakugan-tracker/releases/latest/download/Bakugan-Tracker-standard-x64-setup.exe)
+[![Latest release](https://img.shields.io/github/v/release/nmishra459/bakugan-tracker?style=flat-square&label=Release&color=586474)](https://github.com/nmishra459/bakugan-tracker/releases/latest)
+
+[![Collection checks](https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/nmishra459/bakugan-tracker/actions/workflows/checks.yml)
 
 A visual inventory of my Bakugan collection, covering B1, B2, BakuTech, Support pieces and Wishlist entries. Explore collection values, compare variants and interact with procedurally generated Bakugan artwork in the browser or Windows app.
 
