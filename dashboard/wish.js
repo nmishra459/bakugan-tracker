@@ -327,7 +327,7 @@ else blocks.push('w-' + s.section_id + ':' + items.map((p) => p.id).join(','));
 items.forEach((p) => look.push([p.id, p.status, p.name, p.image, SUB === 'support' ? '' : p.tag].join('|'))); });
 return SUB + '#' + W.canEdit + '#' + blocks.sort().join(';') + '#' + look.sort().join(';'); };
 const sig = sigOf();
-if (el._sig === sig && el.childElementCount) { W.moving = false; return; }
+if (el._sig === sig && el.childElementCount) return;
 // While a drag's save is on its way, the screen already shows the result; older data mustn't redraw over it.
 if (W.moving) return;
 const out = []; let lastGroup = null;
@@ -364,7 +364,7 @@ if (got) t.append(mk('span', 'bk-wgot', p.name || 'Got'));
 else if (p.name) t.append(mk('span', 'bk-wcap', p.name));
 else if (p.tag && cat === undefined) t.append(mk('span', 'bk-wtag', p.tag));
 if (p.name) t.setAttribute('aria-label', p.name + (got ? ', got' : ''));
-t.addEventListener('click', (ev) => { if (Date.now() - W.dragEnd < 350) return; window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: s.section_id, cat, id: p.id, y: ev.clientY}})); });
+t.addEventListener('click', (ev) => { if (Date.now() - W.dragEnd < 350) return; const parent = t.closest('.bk-wgrid'); if (!parent) return; window.dispatchEvent(new CustomEvent('bk:wopen', {detail: {sec: parent.dataset.sec, cat: parent.dataset.cat, id: p.id, y: ev.clientY}})); });
 grid.append(t);
 });
 sec.append(head, grid.childElementCount || W.canEdit ? grid : mk('p', 'bk-wnone', 'No photos'));
@@ -414,7 +414,7 @@ const sib = (n) => (n && n.dataset && n.dataset.id) || null;
 const next = sib(ev.item.nextElementSibling), prev = sib(ev.item.previousElementSibling);
 const ss = dash.data('wishSections').data || [], target = ss.find((x) => x.section_id === sec);
 const all = dash.data('wishlist').data || [], p = all.find((x) => x.id === id);
-if (!p || !target) { W.moving = false; return; }
+if (!p || !target) { W.moving = false; clearTimeout(W.moveT); const root=to.closest('.bk-wsv'); if(root)root._sig=''; dash.draw('wGallery'); return; }
 const SUB = to.closest('.bk-wsv').dataset.sub;
 const recat = SUB === 'support' && cat !== undefined && (cat || '') !== catOf(p), resec = target.section !== p.section;
 run(recat || resec ? 'Moving' : 'Saving order', async () => {
@@ -425,7 +425,8 @@ if(local){
  try{
   await local.edit([localWish(p,{1:target.section,2:target.group,3:target.kind==='card'?'Card':'Figure',4:SUB==='support'?(cat||''):p.tag}),{dataset:'wishlist',type:'move',id,before}],W.dragRevision);
   say('Order saved.');
- }finally{W.moving=false;clearTimeout(W.moveT);const g=document.getElementById('wish-gallery');if(g)g.querySelectorAll('.bk-wsv').forEach(v=>v._sig='');}
+ }catch(e){const root=to.closest('.bk-wsv');if(root)root._sig='';throw e;}
+ finally{W.moving=false;clearTimeout(W.moveT);}
  return;
 }
 const ids = vals(await call('get_values', {spreadsheetId: SHEET, range: 'Wishlist!A:A'})).map((r) => String(r && r[0] || '').trim());
@@ -440,7 +441,7 @@ await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!B' + row + '
 }
 dash.refresh('wishlist');
 say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'Uncategorized') + '.' : resec ? 'Moved to ' + target.section + '.' : 'Order saved.');
-}).then(() => { if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
+}).then(() => { if (!local && !(W.msg && W.msg.bad)) { W.moving=false; clearTimeout(W.moveT); dash.draw('wGallery'); } if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
 };
 function clearSortables(root){
 for(let i=sortables.length-1;i>=0;i--){const x=sortables[i];if(!x.el?.isConnected||root.contains(x.el)){sortables.splice(i,1);if(x.el)try{x.destroy();}catch(e){console.warn('Wishlist drag cleanup',e);}}}
@@ -452,7 +453,7 @@ group: 'w-' + root.dataset.sub, draggable: '.bk-wtile', disabled: dragOff(), ani
 forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, ghostClass: 'bk-wdrag-ghost', chosenClass: 'bk-wdrag-chosen', dragClass: 'bk-wdrag',
 onStart: () => { if(local)W.dragRevision=local.revision(); W.dragging = true; root.classList.add('dragging'); root.querySelectorAll('.bk-wtile').forEach((k) => { k.style.marginLeft = k.style.marginRight = ''; }); root.querySelectorAll('.bk-wgrid').forEach((g) => { g._dirty = true; }); },
 onEnd: (ev) => { W.dragging = false; W.dragEnd = Date.now(); root.classList.remove('dragging');
-if (ev.from === ev.to && ev.oldIndex === ev.newIndex) { wLayout(root); return; }
+if (ev.from === ev.to && ev.oldIndex === ev.newIndex) { wLayout(root); dash.draw('wGallery'); return; }
 if (root.dataset.sub === 'support') { const secs = [...root.querySelectorAll('.bk-wsec')], order = ['', ...S.types].map((c) => 'w-sup-' + catSlug(c));
 secs.forEach((x) => x.classList.toggle('bk-wempty', !x.querySelector('.bk-wtile')));
 const want = secs.slice().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
@@ -462,7 +463,8 @@ wLayout(root);
 const blocks = [...root.querySelectorAll('.bk-wsec')].map((x) => x.id + ':' + [...x.querySelectorAll('.bk-wtile')].map((t) => t.dataset.id).join(','));
 const old = root._sig || ''; const parts = old.split('#'); if (parts.length === 4) root._sig = [parts[0], parts[1], blocks.sort().join(';'), parts[3]].join('#');
 W.moving = true; clearTimeout(W.moveT); W.moveT = setTimeout(() => { if (W.moving) { W.moving = false; root._sig = ''; galleryView(root, root.dataset.sub); } }, 20000);
-moveItem(ev); }
+// Let Sortable finish its own drop cleanup before saving or scheduling redraws.
+queueMicrotask(() => moveItem(ev)); }
 })));
 }
 // Tiles keep the size the grid would give them, but a section's rows are evened out and centred
@@ -470,7 +472,7 @@ moveItem(ev); }
 function wLayout(root) {
 (root || document).querySelectorAll('.bk-wgrid').forEach((g) => {
 const W = g.parentElement ? g.parentElement.clientWidth : 0; if (!W) return;
-const kids=[...g.children].filter(k=>!k.hidden); if(!kids.length)return;
+const kids=[...g.children].filter(k=>!k.hidden); if(!kids.length){g.style.maxWidth='';g.classList.remove('bal');g._ln=0;return;}
 if (g._lw === W && g._ln === kids.length && !g._dirty) return; g._lw = W; g._ln = kids.length; g._dirty = false;
 const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 12, min = parseFloat(cs.getPropertyValue('--min')) || 160;
 const cols = Math.max(1, Math.floor((W + gap) / (min + gap))), tw = Math.floor((W - (cols - 1) * gap) / cols * 10) / 10 - 0.5;
