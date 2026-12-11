@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "a71eeb7f890456121957a384",
+  "version": "6e43729439f79adbefce57ec",
   "assets": [
     "dashboard/ball-art.js",
     "dashboard/breakdown.css",
@@ -52,13 +52,20 @@ const BK_OFFLINE = {
     "manifest.webmanifest",
     "standalone/archive.js",
     "standalone/backup.js",
+    "standalone/collection-editor.css",
+    "standalone/collection-editor.js",
+    "standalone/collection-store.js",
     "standalone/desktop-update.css",
     "standalone/desktop-update.js",
     "standalone/model.js",
+    "standalone/native-adapter.js",
     "standalone/offline.js",
     "standalone/photo-store.js",
     "standalone/runtime.js",
     "standalone/standalone.css",
+    "standalone/sync-ui.js",
+    "standalone/sync.js",
+    "standalone/web-footer.js",
     "vendor/d3.v7.9.0.min.js"
   ]
 };

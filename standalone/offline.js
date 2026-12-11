@@ -4,13 +4,13 @@ if(!('serviceWorker' in navigator)||window.bkPackagedDesktop)return;
 // The Add to Home Screen hint only applies to iPhone and iPad, which have no install prompt.
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let reg,installEvent,dialog,notice,busy=false,state={ready:false},failure='';
-const request=(type,onMessage)=>new Promise((resolve,reject)=>{
+const request=(type,onMessage,resources)=>new Promise((resolve,reject)=>{
  const worker=navigator.serviceWorker.controller||reg?.active;
  if(!worker){reject(Error('Offline cache is not ready yet.'));return;}
  const ch=new MessageChannel();
- const timer=setTimeout(()=>{ch.port1.close();reject(Error('Offline request timed out.'));},type==='download'?300000:30000);
+ const timer=setTimeout(()=>{ch.port1.close();reject(Error('Offline request timed out.'));},type==='download'||type==='prepare'?300000:30000);
  ch.port1.onmessage=e=>{const m=e.data;onMessage?.(m);if(m.done){clearTimeout(timer);ch.port1.close();m.error?reject(Error(m.error)):resolve(m);}};
- worker.postMessage({type},[ch.port2]);
+ worker.postMessage({type,resources},[ch.port2]);
 });
 const paint=()=>{
  if(!dialog)return;
@@ -26,7 +26,26 @@ const paint=()=>{
  notice.hidden=navigator.onLine&&!reg?.waiting;
  notice.textContent=!navigator.onLine?'Offline':'Update available';
 };
-const refresh=async()=>{try{state=await request('status');failure='';}catch(e){if(reg?.active)failure=e.message;}paint();};
+let preparing=null;
+const startupResources=()=>[
+ 'index.html', 'dashboard/index.html',
+ ...(window.bkStartupResources||[]),
+ ...window.bkModel.allNames.map(n=>'data/'+n+'.json'),
+ ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=icon][href],link[rel=manifest][href]')].map(el=>el.src||el.href),
+ ...performance.getEntriesByType('resource').map(entry=>entry.name)
+];
+const refresh=async()=>{
+ try{
+  if(!navigator.serviceWorker.controller&&!reg?.active)return;
+  if(window.bkStartupStats&&window.bkModel.allNames.every(n=>window.dash.data(n).status==='ok')){
+   if(!preparing)preparing=request('prepare',null,startupResources()).finally(()=>{preparing=null;});
+   state=await preparing;
+  }else {state=await request('status');state.ready=false;}
+  failure=state.ready?'':state.missing&&navigator.onLine?'Some app files could not be cached.':'';
+ }catch(e){state={ready:false};if(reg?.active)failure=e.message;}
+ paint();
+};
+window.addEventListener('bk:startup-complete',refresh);
 function setup(){
  const root=document.querySelector('.bk'),config=document.getElementById('config');
  if(!root||!config||dialog)return;

@@ -105,8 +105,7 @@ To run the collection checks locally (Node.js 22 and Python 3.12 are used in CI)
 ```bash
 npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3 playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0 sharp@0.34.5
 npx playwright install chromium
-node tools/pwa_icons.cjs
-python3 tools/offline_assets.py
+python3 tools/offline_assets.py --check
 node --test tests/*.test.cjs
 cargo test --manifest-path native-storage/Cargo.toml
 python3 tools/update_data.py --check
@@ -139,7 +138,7 @@ vendor/        Bundled dependencies
 
 The site works offline after one online visit and can be installed as an app. On iPhone or iPad, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome and choose Install app (or Add to Home screen) from the menu. Edit → Offline settings shows whether the app is ready offline and can download the published Wishlist and Card photos for offline viewing, or clear them.
 
-Online visits always load the current version and refresh the offline copy; offline visits use the last copy seen. Imported backup photos stay in IndexedDB. Browsers can clear cached data when storage runs low, so keep a ZIP backup. `tools/offline_assets.py` lists the files cached up front on the first visit; `tools/pwa_icons.cjs` regenerates the icons in `icons/` from `favicon.svg`.
+Online visits always load the current version and refresh the offline copy; offline visits use the last copy seen. Imported backup photos stay in IndexedDB. Browsers can clear cached data when storage runs low, so keep a ZIP backup. Regenerate the committed manifest with `python3 tools/offline_assets.py` after changing runtime assets. CI checks the committed manifest without regenerating it. The first visit also caches the actual startup dependencies before reporting offline readiness; `tools/pwa_icons.cjs` regenerates the icons in `icons/` from `favicon.svg`.
 
 ## In development
 

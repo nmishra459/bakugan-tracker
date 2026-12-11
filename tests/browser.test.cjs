@@ -10,12 +10,18 @@ try { ({chromium} = require('playwright')); } catch (e) {}
 const ROOT = path.join(__dirname, '..');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'};
 
-const serve = () => new Promise((res) => {
+const serve = (omitOfflineAssets = []) => new Promise((res) => {
   const s = http.createServer((req, rsp) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
     const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
-    rsp.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(rsp);
+    rsp.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'});
+    if (p === '/offline-assets.js' && omitOfflineAssets.length) {
+      const manifest=JSON.parse(fs.readFileSync(f,'utf8').replace(/^const BK_OFFLINE = /,'').replace(/;\s*$/,''));
+      manifest.assets=manifest.assets.filter(a=>!omitOfflineAssets.includes(a));
+      rsp.end('const BK_OFFLINE = '+JSON.stringify(manifest)+';');return;
+    }
+    fs.createReadStream(f).pipe(rsp);
   }).listen(0, '127.0.0.1', () => res(s));
 });
 
@@ -884,6 +890,42 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal(await dialog.locator('[data-connection]').textContent(),'Offline');
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
+  });
+
+  await t.test('first visit repairs an incomplete offline manifest before reporting ready',async()=>{
+    const omitted=['standalone/collection-store.js','standalone/web-footer.js','dashboard/wish.js'];
+    const stale=await serve(omitted);
+    const address='http://127.0.0.1:'+stale.address().port+'/';
+    let ctx;
+    try{
+      const opened=await open(browser,address,{width:1280,height:900});ctx=opened.ctx;
+      const {page,errors}=opened;
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      await page.waitForFunction(()=>document.querySelector('.bk-offline-dialog [data-shell]')?.textContent==='Available offline');
+      assert.ok(await page.evaluate(async omitted=>{
+        const keys=await caches.keys(), shell=keys.find(k=>k.includes(':shell:')), cache=await caches.open(shell);
+        return (await Promise.all(omitted.map(p=>cache.match(new URL(p,location.href).href)))).every(Boolean);
+      },omitted));
+      await page.locator('.bk-offline-dialog [data-close]').click();
+      await ctx.setOffline(true);
+      await page.reload();
+      await page.waitForFunction(()=>window.bkCollectionPersistence?.ready()&&window.bkStartupStats&&['all','support','wishlist'].every(n=>dash.data(n).status==='ok'));
+      await page.getByRole('button',{name:'Choose footer Bakugan'}).waitFor();
+      assert.deepEqual(errors,[]);
+      // A missing critical cached script must not be reported as offline-ready.
+      const status=await page.evaluate(async()=>{
+        const key=(await caches.keys()).find(k=>k.includes(':shell:'));
+        await (await caches.open(key)).delete(new URL('standalone/collection-store.js',location.href).href);
+        return new Promise(resolve=>{
+          const channel=new MessageChannel();
+          channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data);};
+          navigator.serviceWorker.controller.postMessage({type:'status'},[channel.port2]);
+        });
+      });
+      assert.equal(status.ready,false);
+      assert.ok(status.missing>0);
+    }finally{if(ctx)await ctx.close();stale.close();}
   });
 
   await t.test('offline collection edits persist across reload',async()=>{
