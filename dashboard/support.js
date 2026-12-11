@@ -30,8 +30,7 @@ const SEAS = ['New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'];
 const money = d3.format('$,.0f'), int = d3.format(',');
 const motion = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 let uid = 0;
-// One flat shape per type, in the attribute's colour (BakuNano are always dark grey); the accent metal as a stripe,
-// and a rivet in the corner for diecast.
+// One flat shape per type, in the attribute's colour (BakuNano are always dark grey); the accent metal as a stripe.
 const art = (r) => {
 const id = 'bksm' + (uid++), m = METAL[r.accent], color = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 const defs = m ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m[0]}"/><stop offset=".55" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></linearGradient></defs>` : '';
@@ -43,8 +42,7 @@ else if (r.type === 'Mobile Assault') b = `<path d="M4 66 L16 44 L84 44 L96 66 L
 else if (r.type === 'BakuNano') b = `<rect x="24" y="8" width="52" height="84" rx="26" fill="${color}" ${o}/><rect x="26" y="43" width="48" height="14" fill="${mt || 'rgba(255,255,255,.12)'}"/><rect x="24" y="8" width="52" height="84" rx="26" fill="none" ${o}/><path d="M50 18V36M50 64V82" ${l}/>`;
 else if (r.type === 'Mechtogan') b = `<path d="M14 34 L24 8 L38 26 L62 26 L76 8 L86 34 L88 66 L70 92 L30 92 L12 66Z" fill="${color}" ${o}/><path d="M26 46 L74 46 L68 60 L32 60Z" fill="${mt || 'rgba(255,255,255,.2)'}" ${l}/><path d="M50 26V40M38 76H62M24 8 L30 30M76 8 L70 30" ${l}/>`;
 else b = `<path d="M50 6 L88 18 L84 58 Q78 82 50 94 Q22 82 16 58 L12 18Z" fill="${color}" ${o}/><path d="M28 30 L50 46 L72 30M50 46V80" ${l}/>`;
-const dc = r.diecast ? `<circle cx="84" cy="84" r="8" fill="#d9dee6" stroke="${INK}" stroke-width="3"/><circle cx="84" cy="84" r="2.5" fill="#8d97a3"/>` : '';
-return `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}${b}${dc}</svg>`;
+return `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}${b}</svg>`;
 };
 window.bkSupportArt = art;
 // Cascade: the first rows of a list or table pop in one after another (later ones arrive together), used whenever a
@@ -129,7 +127,7 @@ const rs = shown().sort((a, b) => { const x = a[sortK], y = b[sortK]; const c = 
 ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.sk === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'));
 el.replaceChildren(...rs.map((r) => {
 const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
-w.append(mk('span', 'bk-snm', r.name)); if (r.diecast) w.append(mk('small', 'bk-sdc', 'Diecast')); nm.append(w);
+w.append(mk('span', 'bk-snm', r.name)); nm.append(w);
 const ty = mk('td'), tw0 = mk('span', 'bk-scell'), ti = mk('i', 'bk-tsw'); ti.innerHTML = art({type: r.type}).split('#8b96ab').join(TYPE_SW[r.type] || '#8b96ab').split('#4a505c').join(TYPE_SW[r.type] || '#8b96ab'); tw0.append(ti, mk('span', null, r.type)); ty.append(tw0);
 const at = mk('td'), aw = mk('span', 'bk-scell');
 if (r.attribute) { aw.append(window.bkAttrIcon ? window.bkAttrIcon(r.attribute, 16) : mk('i'), mk('span', null, r.attribute)); }
