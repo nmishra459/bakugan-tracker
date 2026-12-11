@@ -1007,9 +1007,8 @@ const rows = d.data.filter((r) => r.attribute === a), tot = ba.data.find((r) => 
 const card = document.createElement('article'); card.className = 'bk-champ'; card.style.setProperty('--c', C[a]); card.style.setProperty('--d', (ai * 90) + 'ms');
 const head = document.createElement('header');
 const orb = document.createElement('div'); orb.className = 'orb'; orb.style.setProperty('--fd', (-ai * .5) + 's');
-const champ = {finish: rows[0].finish, notes: rows[0].notes, group: a, bakugan: rows[0].bakugan, variant: [...window.bkSchema.attributes].indexOf(a)};
-// A one-off solid-gold piece is shown in its attribute's normal colours here.
-if (kind(champ) === 'metalgold') champ.finish = '';
+// Showcase headings represent attributes, not the finish of their highest-priced piece.
+const champ = attrBall(a);
 const b = cssBall(champ);
 const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + b.cls).trim(); ballEl.style.setProperty('--c', b.c); ballEl.style.background = ballBg(champ); orb.append(ballEl);
 const info = document.createElement('div');
