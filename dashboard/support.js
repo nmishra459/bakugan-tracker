@@ -53,7 +53,18 @@ host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-c
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = window.BK_SUP.color;
 const typeUris = new Map();
-const typeUri = t => { if (!typeUris.has(t)) { const svg = art({type:t}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').split('#8b96ab').join(TYPE_SW[t] || '#8b96ab').split('#4a505c').join(TYPE_SW[t] || '#4a505c'); typeUris.set(t,'data:image/svg+xml,'+encodeURIComponent(svg)); } return typeUris.get(t); };
+const typeUri = t => {
+ if (!typeUris.has(t)) {
+  // Use the existing type silhouette on a contrasting badge, not the slice's own flat fill.
+  const color = TYPE_SW[t] || '#8b96ab';
+  const shape = art({type:t}).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')
+   .replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
+   .replace(/fill="rgba\(255,255,255,([.\d]+)\)"/g,'fill="#ffffff" fill-opacity="$1"');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#222936" stroke="#131923" stroke-width="4"/><circle cx="50" cy="50" r="39" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g></svg>';
+  typeUris.set(t,'data:image/svg+xml;base64,'+btoa(svg));
+ }
+ return typeUris.get(t);
+};
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
 const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
 i.innerHTML = art({type: t}).split('#8b96ab').join(TYPE_SW[t]).split('#4a505c').join(TYPE_SW[t]);
