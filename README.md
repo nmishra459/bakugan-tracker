@@ -46,6 +46,8 @@ The artwork engine includes:
 
 See the [engineering guide](ENGINEERING.md) for the palette table, rendering architecture and implementation details.
 
+The footer Bakugan picker also personalizes the browser tab icon and running Windows window icon. The choice is saved locally; installer and mobile home-screen icons are unchanged.
+
 ## Local collection editing
 
 Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Use [the collection storage guide](ENGINEERING.md#shared-collection-storage) for persistence and migration details.
