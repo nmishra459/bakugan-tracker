@@ -19,3 +19,6 @@
 
 .bk-static.bk-local-edit .bk-wadd{display:inline-flex!important}
 .bk-local-edit .bk-wsec[tabindex]:focus-visible{outline:2px solid var(--c,var(--mut));outline-offset:3px}
+
+.bk-local-edit .bk-ed-in:focus{border-color:var(--mut);background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.bk-local-edit .bk-ed-del{align-items:center;justify-content:center}

@@ -443,7 +443,7 @@ say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'To sort') + '.' : resec ? 'Mov
 }).then(() => { if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
 };
 function wDrag(root) {
-sortables.splice(0).forEach((x) => x.destroy());
+for(let i=sortables.length-1;i>=0;i--){const x=sortables[i];if(!x.el?.isConnected||root.contains(x.el)){x.destroy();sortables.splice(i,1);}}
 if (!W.canEdit || !window.Sortable) return;
 root.querySelectorAll('.bk-wgrid').forEach((g) => sortables.push(window.Sortable.create(g, {
 group: 'w-' + root.dataset.sub, draggable: '.bk-wtile', disabled: dragOff(), animation: 180, easing: 'cubic-bezier(.2,.7,.2,1)', delay: 180, delayOnTouchOnly: true,

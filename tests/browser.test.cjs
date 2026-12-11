@@ -131,7 +131,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await ctx.close();
   });
 
-  await t.test('Wishlist shows its photos and switches subpages; Edit is look-only', async () => {
+  await t.test('Wishlist shows its photos and switches subpages; Edit is interactive', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
     await page.click('.bk-tab[data-tab=wishlist]');
     await page.waitForSelector('#wish-gallery .bk-wsv.on .bk-wtile img');
@@ -143,7 +143,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.click('.bk-tab[data-tab=config]');
     await page.waitForSelector('.bk-ed-t tbody tr');
     const ed = await page.evaluate(() => ({add: !!(document.querySelector('.bk-ed-add') || {}).offsetParent, del: [...document.querySelectorAll('.bk-ed-del')].some((b) => b.offsetParent), ro: [...document.querySelectorAll('input.bk-ed-in')].every((i) => i.readOnly)}));
-    assert.deepEqual(ed, {add: false, del: false, ro: true});
+    assert.deepEqual(ed, {add: true, del: true, ro: false});
     await page.click('.bk-tab[data-tab=collection]');
     await page.waitForTimeout(400);
     assert.deepEqual(errors, []);
@@ -630,27 +630,20 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
-  await t.test('Edit table rows open in the local editor with fixed values as lists',async()=>{
+  await t.test('Support accent changes inline and undo restores it',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
-      await page.waitForFunction(()=>window.bkCollectionPersistence?.ready()&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('support').status==='ok');
       await page.locator('.bk-tab[data-tab=config]').click();
-      assert.equal(await page.locator('.bk-edit-preview').isVisible(),false);
       await page.locator('.bk-ed [data-tab=support]').click();
-      await page.locator('.bk-ed tbody tr:not(.bk-ed-new)').nth(3).click();
-      await page.waitForSelector('.bk-record-dialog[open]');
-      const id=await page.locator('.bk-record-fields input').first().inputValue();
-      const row=await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id),id);
-      const accent=page.locator('.bk-record-fields label',{hasText:'Accent'}).locator('select');
-      assert.equal(await accent.inputValue(),row[5]);
-      assert.deepEqual(await accent.locator('option').allTextContents(),['—','Gold','Silver','Copper']);
-      await accent.selectOption(row[5]==='Gold'?'Silver':'Gold');
-      await page.getByRole('button',{name:'Save record'}).click();
-      await page.waitForFunction(()=>/saved/.test(document.querySelector('.bk-record-dialog [role=status]').textContent));
-      assert.notEqual(await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id)[5],id),row[5]);
-      await page.locator('.bk-record-dialog .bk-backup-actions button',{hasText:'Undo'}).click();
-      await page.waitForFunction(()=>/undone/.test(document.querySelector('.bk-record-dialog [role=status]').textContent));
-      assert.deepEqual(await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id),id),row);
+      const row=page.locator('.bk-ed tbody tr').nth(3),id=(await row.locator('td.n').textContent()).trim();
+      const before=await page.evaluate(id=>bkBackup.export().datasets.support.values.find(r=>r[0]===id),id);
+      await row.getByLabel('Accent',{exact:true}).click();
+      await page.getByRole('option',{name:before[5]==='Gold'?'Silver':'Gold',exact:true}).click();
+      await page.waitForFunction(({id,old})=>bkBackup.export().datasets.support.values.find(r=>r[0]===id)[5]!==old,{id,old:before[5]});
+      await page.locator('.bk-ed-bar').getByRole('button',{name:'Undo',exact:true}).click();
+      await page.waitForFunction(({id,old})=>bkBackup.export().datasets.support.values.find(r=>r[0]===id)[5]===old,{id,old:before[5]});
+      assert.equal(await page.locator('.bk-record-dialog:not(.bk-sync-dialog)').count(),0);
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });
@@ -675,24 +668,54 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.deepEqual((await page.evaluate(()=>bkBackup.export())).datasets,original.datasets);
     }finally{await ctx.close();}
   });
-  await t.test('local editor saves a price through the visible UI',async()=>{
+  await t.test('Inline price editing persists; Escape cancels; toolbar adds rows',async()=>{
     const {ctx,page}=await open(browser,url,{width:1280,height:900});
     try{
       await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
-      const before=await page.evaluate(()=>bkBackup.export());
-      const id=before.datasets.priced.values[1][0];
+      const id=await page.evaluate(()=>bkBackup.export().datasets.priced.values[1][0]);
       await page.locator('.bk-tab[data-tab=config]').click();
-      await page.getByRole('button',{name:'Edit records'}).click();
-      const dlg=page.locator('.bk-record-dialog');
-      await dlg.getByLabel('Record',{exact:true}).selectOption(id);
-      await dlg.getByLabel('Est. Value (USD)',{exact:true}).fill('$987');
-      await dlg.getByRole('button',{name:'Save record'}).click();
-      await dlg.getByRole('status').filter({hasText:'Record saved locally.'}).waitFor();
+      const price=page.locator('.bk-ed tbody tr').first().getByLabel('Value',{exact:true});
+      await price.fill('987');await price.press('Enter');
+      await page.waitForFunction(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id)[5]==='$987',id);
+      await price.fill('111');await price.press('Escape');
+      assert.equal(await page.evaluate(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id)[5],id),'$987');
+      await page.locator('.bk-ed-add').click();
+      const row=page.locator('.bk-ed-new');
+      await row.getByLabel('Bakugan',{exact:true}).fill('Inline test piece');
+      await row.getByLabel('Value',{exact:true}).fill('12');
+      await row.getByRole('button',{name:'Save',exact:true}).click();
+      await page.waitForFunction(()=>bkBackup.export().datasets.priced.values.some(r=>r[1]==='Inline test piece'));
       await page.reload();
       await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
-      assert.equal((await page.evaluate(()=>bkBackup.export())).datasets.priced.values[1][5],'$987');
+      assert.equal(await page.evaluate(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id)[5],id),'$987');
+      assert.ok(await page.evaluate(()=>bkBackup.export().datasets.priced.values.some(r=>r[1]==='Inline test piece')));
     }finally{await ctx.close();}
   });
+
+  await t.test('Wishlist accepts pasted images and persists local photo bytes',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('wishlist').status==='ok');
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      const section=page.locator('#wish-gallery .bk-wsv.on .bk-wsec').first();
+      const before=await page.evaluate(()=>bkBackup.export().datasets.wishlist.values.map(r=>r[0]));
+      await section.evaluate(async el=>{
+        const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
+        const g=canvas.getContext('2d');g.fillStyle='#a94235';g.fillRect(0,0,16,16);
+        const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));
+        const data=new DataTransfer();data.items.add(new File([blob],'paste.png',{type:'image/png'}));
+        el.focus();el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+      });
+      await page.waitForFunction(before=>bkBackup.export().datasets.wishlist.values.some(r=>!before.includes(r[0])),before);
+      const added=await page.evaluate(before=>bkBackup.export().datasets.wishlist.values.find(r=>!before.includes(r[0])),before);
+      assert.match(added[5],/^\/_blob\/[0-9a-f]{32}$/);
+      await page.reload();await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('wishlist').status==='ok');
+      await page.waitForFunction(ref=>bkPhotoUrl(ref).startsWith('blob:'),added[5]);
+      assert.ok(await page.locator('.bk-web-footer').isVisible());
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('undo and redo persist changes and invalidate redo on a new edit',async()=>{
     const {ctx,page}=await open(browser,url,{width:1280,height:900});
     try{

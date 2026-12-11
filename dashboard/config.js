@@ -193,13 +193,13 @@ if (col.opts) {
 // A dark, quiet picker (the browser's own dropdown can't be styled): a button that opens a small menu of options with their colour.
 el = mk('button', 'bk-ed-in bk-ed-pick' + (col.k === 'season' ? ' sea' : '')); el.type = 'button'; el.setAttribute('aria-haspopup', 'listbox'); el.setAttribute('aria-expanded', 'false');
 const paint = (v) => { el.replaceChildren(); if (v) { el.append(swatch(col.k, v), mk('span', null, shown(col.k, v))); el.title = v; } else { el.append(mk('span', 'none', '—')); el.title = ''; } el.dataset.val = v; };
-paint(col.opts.includes(val) ? val : '');
+paint(val || '');
 el.addEventListener('click', () => openMenu(el, col, el.dataset.val, (v) => { if (v === el.dataset.val) return; paint(v); onCommit(v, el); }));
 }
 else {
 el = mk('input', 'bk-ed-in'); el.type = 'text'; el.value = val; el.spellcheck = false; el.autocomplete = 'off';
 if (col.k === 'value') { el.inputMode = 'decimal'; el.classList.add('num'); }
-el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); if (e.key === 'Escape') { el.value = el.dataset.orig; el.blur(); } });
+el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !el.closest('.bk-ed-new')) el.blur(); if (e.key === 'Escape' && !el.closest('.bk-ed-new')) { el.value = el.dataset.orig; el.blur(); } });
 el.addEventListener('change', () => { if (el.value !== el.dataset.orig) onCommit(el.value, el); });
 }
 el.dataset.orig = val; el.setAttribute('aria-label', col.label);
@@ -246,7 +246,7 @@ if (odd) { tr.classList.add('bk-ed-odd'); tr.title = 'Not a standard B2 size: ch
 cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
 const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
 if (c.bool) td.className = 'tick';
-const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(local)f.dataset.revision=String(local.revision());td.append(f);tr.append(td); });
+const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(local){f.dataset.revision=String(local.revision());f.addEventListener('focus',()=>{if(Number(f.dataset.revision)!==local.revision()&&f.value===f.dataset.orig)dash.draw('editor');});}td.append(f);tr.append(td); });
 const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + nameOf(r));
 // Delete asks once: the × turns into "Delete" for a few seconds.
 let tm = 0;
@@ -271,7 +271,7 @@ dash.draw('editor', {
 mount: (el) => {
 warm();
 // Rows aren't rebuilt while a cell is being edited; they catch up when it's left.
-el.addEventListener('focusout', () => setTimeout(() => { if (!el.contains(document.activeElement) && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
+el.addEventListener('focusout', () => setTimeout(() => { if (!editing() && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
 // While this tab is open, pick up edits made in the Sheet every minute (just the tab on show).
 const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !pg.classList.contains('bk-off') && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
 // The bar and table frame are built once and kept, so search keeps its focus and nothing flickers.
@@ -291,7 +291,7 @@ bar.append(seg, qi, add, sync, open);
 if(local){
  const undo=mk('button','bk-ed-sync','Undo'),redo=mk('button','bk-ed-sync','Redo');
  undo.type=redo.type='button';
- const paint=()=>{undo.disabled=!local.canUndo()||localBusy;redo.disabled=!local.canRedo()||localBusy;};
+ const paint=()=>{undo.disabled=!local.canUndo();redo.disabled=!local.canRedo();};
  const travel=async dir=>{if(localBusy)return;localBusy=true;paint();try{await local[dir]();say(dir==='undo'?'Change undone.':'Change redone.');}catch(e){say(e.message,true);}finally{localBusy=false;paint();dash.draw('editor');}};
  undo.onclick=()=>travel('undo');redo.onclick=()=>travel('redo');
  bar.append(undo,redo);paint();window.addEventListener('bk:collection-refresh',paint);
@@ -311,6 +311,7 @@ const tr = mk('tr', 'bk-ed-new'), vals = t.support ? {name: '', type: 'Trap', at
 tr.append(mk('td', 'n', 'New'));
 cols.forEach((c) => { const td = mk('td', c.k === 'season' ? 'sea' : c.bool ? 'tick' : null), f = field(c, c.opts ? vals[c.k] || '' : c.bool ? false : '', (v) => { vals[c.k] = v; }); if (!c.opts) f.addEventListener('input', () => { vals[c.k] = f.value; }); td.append(f); tr.append(td); });
 const td = mk('td', 'x'), ok = mk('button', 'bk-ed-save', 'Save'), no = mk('button', 'bk-ed-cancel', '×'); ok.type = no.type = 'button'; no.setAttribute('aria-label', 'Cancel');
+tr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();if(!ok.disabled)addRow(t,vals,ok,tr);}if(e.key==='Escape'){e.preventDefault();setAdding(false);}});
 ok.addEventListener('click', () => addRow(t, vals, ok, tr)); no.addEventListener('click', () => setAdding(false));
 td.append(ok, no); tr.append(td);
 const tb = tbl.querySelector('tbody'); if (tb) tb.prepend(tr); newTr = tr;
@@ -328,7 +329,7 @@ TABS.forEach((x, i) => { const b = ui.tabBtns[i], dd = dash.data(x.id); b.setAtt
 ui.syncTxt.textContent = TABS.some((x) => dash.data(x.id).refreshing) ? 'Syncing…' : 'Sync';
 if (E.msg) { ui.msg.textContent = E.msg.text; ui.msg.classList.toggle('bad', E.msg.bad); ui.msg.hidden = false; }
 // Don't swap rows out from under a cell someone is typing in.
-if (editing() && ui.tab === t.id && !localBusy) { el.dataset.stale = '1'; return; }
+if (editing() && ui.tab === t.id) { el.dataset.stale = '1'; return; }
 if (d.status === 'ok') {
 const key = keyOf(d)+(local?'|'+local.revision():'');
 if (!cache[t.id] || cache[t.id].key !== key) cache[t.id] = {key, ...buildBody(t, d)};
