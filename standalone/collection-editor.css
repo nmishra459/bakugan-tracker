@@ -22,3 +22,5 @@
 
 .bk-local-edit .bk-ed-in:focus{border-color:var(--mut);background:color-mix(in srgb,var(--fg) 5%,transparent)}
 .bk-local-edit .bk-ed-del{align-items:center;justify-content:center}
+
+.bk-ed-history{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}.bk-ed-history:disabled{opacity:.4;cursor:default}

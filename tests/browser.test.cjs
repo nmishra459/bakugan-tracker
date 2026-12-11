@@ -692,6 +692,26 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('Removing a wishlist photo keeps remaining gallery visible without reload',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('wishlist').status==='ok');
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      const tiles=page.locator('#wish-gallery .bk-wsv.on .bk-wtile');
+      await tiles.first().waitFor();
+      const before=await tiles.count(),id=await tiles.first().getAttribute('data-id');
+      assert.ok(before>1);
+      await tiles.first().click();
+      await page.locator('.bk-wv.open').getByRole('button',{name:'Remove',exact:true}).click();
+      await page.locator('.bk-wv.open').getByRole('button',{name:'Tap again to remove',exact:true}).click();
+      await page.waitForFunction(id=>!bkBackup.export().datasets.wishlist.values.some(r=>r[0]===id),id);
+      await page.waitForFunction(n=>document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile').length===n,before-1);
+      assert.ok(await tiles.first().isVisible());
+      await page.waitForFunction(()=>!document.querySelector('.bk-wv.open'));
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Wishlist accepts pasted images and persists local photo bytes',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
