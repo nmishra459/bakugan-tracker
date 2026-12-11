@@ -76,7 +76,16 @@ test('collection sync between two devices', {skip: !chromium && !process.env.CI 
     await dialog.locator('[name=password]').fill('correct horse');
     const close = await dialog.getByRole('button',{name:'Close sync'}).evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector('svg').getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<1&&Math.abs(a.y+a.height/2-b.y-b.height/2)<1;});
     assert.ok(close,'close icon is centered');
-    await dialog.getByRole('button', {name: 'Sign in'}).click();
+    const primary = dialog.getByRole('button', {name: 'Sign in'});
+    for (const light of [false,true]) {
+      await page.evaluate(light=>document.querySelector('.bk').classList.toggle('light',light),light);
+      const colors=await primary.evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,fg:s.color};});
+      assert.notEqual(colors.bg,'rgba(0, 0, 0, 0)','primary action must have a visible background');
+      assert.notEqual(colors.bg,'transparent');
+      assert.notEqual(colors.bg,colors.fg,'primary action text must contrast with its background');
+    }
+    await page.evaluate(()=>document.querySelector('.bk').classList.remove('light'));
+    await primary.click();
     await page.waitForFunction(() => /Signed in/.test(document.querySelector('.bk-sync-dialog [role=status]').textContent));
     assert.equal(await dialog.locator('form').isVisible(),false);
     assert.equal(await dialog.locator('.bk-sync-account').isVisible(),true);
