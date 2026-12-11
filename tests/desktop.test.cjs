@@ -173,6 +173,8 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       const ventusIcon=native.icons.at(-1);
       assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
+      assert.equal(await p.locator('.bk-update-meta > .bk-update-credit + .bk-legal-open').count(),1);
+      assert.equal(await p.locator('.bk').evaluate(el=>getComputedStyle(el).paddingBottom),'12px');
       await p.getByRole('button',{name:'License and third-party notices'}).click();
       const legal=p.getByRole('dialog',{name:'License & notices'});
       await legal.locator('pre').filter({hasText:'Personal Use License'}).waitFor();

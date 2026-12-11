@@ -56,6 +56,10 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     try{
       const button=page.getByRole('button',{name:'License and third-party notices'});
+      await button.waitFor({state:'visible'});
+      assert.equal(await page.locator('.bk-update-meta > .bk-update-credit + .bk-legal-open').count(),1);
+      assert.equal(await button.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+      assert.equal(await page.locator('.bk').evaluate(el=>getComputedStyle(el).paddingBottom),'12px');
       await button.click();
       const dialog=page.getByRole('dialog',{name:'License & notices'});
       await dialog.locator('pre').filter({hasText:'Personal Use License'}).waitFor();

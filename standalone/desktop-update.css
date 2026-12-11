@@ -16,11 +16,13 @@ body:has(.bk.light) .bk-desktop-update{--footer-bg:#f0f2f5;--footer-line:#cfd5df
 .bk-update-brand{flex-wrap:nowrap}
 .bk-update-identity{display:grid;gap:3px;min-width:0}
 .bk-update-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bk-update-meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;font-size:11px;line-height:1.35;color:var(--footer-muted)}
 .bk-update-credit{font-size:11px;line-height:1.35;color:var(--footer-muted)}
 /* Avoid duplicate credits when the production desktop footer is visible. */
 body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 
 /* Both platforms follow the same content edges as every dashboard page. */
+.bk:has(.bk-web-footer){padding-bottom:12px}
 .bk .bk-web-footer{background:transparent;color:var(--fg);border-color:var(--line);padding:18px 0 4px;margin:28px 0 0;--footer-muted:var(--mut);--footer-line:var(--line)}
 
 /* The footer emblem doubles as a compact, local-only customization control. */
@@ -37,6 +39,8 @@ body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 .bk .bk-native-footer .bk-update-actions[hidden]{display:none}
 .bk .bk-native-footer .bk-update-actions{justify-content:flex-end}
 
-.bk-desktop-update button.bk-legal-open{justify-self:start;min-height:0;padding:0;border:0;border-radius:2px;font-size:11px;color:var(--footer-muted);text-decoration:underline;text-underline-offset:2px}
+.bk-desktop-update button.bk-legal-open{display:inline-flex;min-height:0;padding:0 0 0 8px;border:0;border-left:1px solid var(--footer-line);border-radius:0;font-size:inherit;line-height:inherit;color:inherit;text-decoration:none;text-underline-offset:2px}
+.bk-desktop-update button.bk-legal-open:hover:not(:disabled),.bk-desktop-update button.bk-legal-open:focus-visible{background:none;color:var(--footer-fg);border-color:var(--footer-line);text-decoration:underline}
+.bk .bk-desktop-update button.bk-legal-open:hover:not(:disabled),.bk .bk-desktop-update button.bk-legal-open:focus-visible{color:var(--fg)}
 .bk .bk-legal-dialog{box-sizing:border-box;width:min(680px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:var(--panel,#141b28);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:20px;font:14px system-ui;line-height:1.5}
 .bk-legal-dialog::backdrop{background:#0009}.bk-legal-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}.bk-legal-dialog h2{font-size:18px;margin:0}.bk-legal-dialog label{display:block;font-size:12px;margin:12px 0 4px}.bk-legal-dialog select{width:100%;background:var(--panel,#141b28);color:var(--fg);border:1px solid var(--line);padding:8px;border-radius:6px}.bk-legal-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:36vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.5 monospace}.bk-legal-dialog p[role=status]:empty{display:none}

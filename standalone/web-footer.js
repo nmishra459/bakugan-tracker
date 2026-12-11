@@ -31,7 +31,9 @@
   const load=async()=>{const id=++request;body.textContent='';status.textContent='Loading…';try{const r=await fetch(select.value);if(!r.ok)throw Error('Unavailable');const text=await r.text();if(id===request){body.textContent=text;status.textContent='';}}catch(_){if(id===request)status.textContent='Document unavailable. Try again when online or consult the included license files.';}};
   select.addEventListener('change',load);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>button.focus());
   button.onclick=()=>{dialog.showModal();load();};
-  brand.querySelector('.bk-update-identity').append(button);host.append(dialog);
+  const credit=brand.querySelector('.bk-update-credit');
+  const meta=document.createElement('div');meta.className='bk-update-meta';
+  credit.replaceWith(meta);meta.append(credit,button);host.append(dialog);
  }
  function install(brand){
   if(brand.querySelector('.bk-footer-ball'))return true;
