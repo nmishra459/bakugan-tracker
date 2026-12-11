@@ -300,7 +300,11 @@ const msg = mk('p', 'bk-ed-msg'); msg.setAttribute('role', 'status'); msg.hidden
 const wrap = mk('div', 'bk-ed-wrap'), tbl = mk('table', 'bk-ed-t');
 wrap.append(tbl);
 const foot = mk('p', 'bk-ed-foot');
-el.replaceChildren(bar, msg, wrap, foot);
+const footerRow = mk('div', 'bk-ed-footer-row');
+const settings = el.closest('#config')?.querySelector('.bk-collection-settings');
+footerRow.append(foot);
+if (settings) footerRow.append(settings);
+el.replaceChildren(bar, msg, wrap, footerRow);
 // Adding puts one blank row at the top of the table; Save or × takes it away.
 let newTr = null;
 setAdding = (on) => {
