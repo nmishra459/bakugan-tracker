@@ -32,7 +32,6 @@ const subBtns = [...document.querySelectorAll('[data-wsub]')];
 const paintSub = () => subBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wsub === W.sub)));
 paintSub();
 // Switching fades the gallery out and the new subpage in, in place; nothing else on the dashboard redraws.
-let subT = 0;
 // Switching subpages works like the Champions views: all three are drawn and share one spot; the picked one
 // fades in while the others fade out in place. The inactive ones are lifted out of the flow, so the page takes
 // the height of the one on show.
