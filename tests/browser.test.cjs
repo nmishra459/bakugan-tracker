@@ -46,6 +46,23 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     });
   }
 
+  await t.test('Footer Bakugan picker uses six B2 emblems and remembers selection',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      const trigger=page.getByRole('button',{name:'Choose footer Bakugan'});
+      await trigger.click();
+      const picker=page.getByRole('group',{name:'Footer Bakugan'});
+      assert.equal(await picker.getByRole('button').count(),6);
+      await picker.getByRole('button',{name:'Darkus',exact:true}).click();
+      assert.equal(await picker.isVisible(),false);
+      assert.equal(await trigger.locator('img').getAttribute('src'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
+      await page.reload();
+      await page.getByRole('button',{name:'Choose footer Bakugan'}).waitFor();
+      assert.equal(await trigger.locator('img').getAttribute('src'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Special treatment palettes retain their variant colors and opacity', async () => {
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try {
