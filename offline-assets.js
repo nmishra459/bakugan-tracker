@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "bfd233ce8f4369d8c3554c73",
+  "version": "80e885a2be1a2b6de9d70fff",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -67,6 +67,7 @@ const BK_OFFLINE = {
     "standalone/offline.js",
     "standalone/photo-store.js",
     "standalone/runtime.js",
+    "standalone/settings-dialogs.css",
     "standalone/standalone.css",
     "standalone/sync-ui.js",
     "standalone/sync.js",

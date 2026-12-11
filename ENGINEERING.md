@@ -34,7 +34,7 @@ Download each tab of the sheet as CSV (File > Download > Comma-separated values)
 python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 ```
 
-This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json`, `data/support.json` and `data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit the snapshots to main to update GitHub Pages and trigger a new desktop release after Collection checks pass.
+This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json`, `data/support.json` and `data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit snapshots to update GitHub Pages; bump the application version when publishing a new desktop release.
 
 Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
 
@@ -129,7 +129,7 @@ dashboard/
 index.html          the static site: loads d3, the runtime stand-in and the page above
 standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
-                    IndexedDB), desktop-update.js/.css (desktop version and update controls), and page chrome
+                    IndexedDB), desktop-update.js (native update controls), desktop-update.css (shared footer), settings-dialogs.css (sync/offline dialogs), and page chrome
 src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
 tools/              CSV importer, desktop asset staging, installer artwork, signing and release manifest utilities
@@ -164,7 +164,7 @@ The persistence contract in standalone/collection-store.js is independent of the
 
 The web adapter stores the envelope and photo map in one IndexedDB transaction in the existing bk-photos database. Imported photo blobs are written before the commit and referenced by SHA-256. Old localStorage backups are migrated only after validation and a successful commit. Existing JSON and ZIP exports keep their formats. UI preferences remain localStorage-based and are rolled back on rejected writes. Unreferenced blobs are retained for now so an older open window can still export its own revision; later garbage collection must account for active readers.
 
-An older window must reload before changing a newer revision. The same adapter interface backs the browser (IndexedDB), the Windows app (SQLite, see below) and optional cross-device sync (see `SYNC.md`). The published dataset remains the initial source. On the static site, the Edit tab's rows open in a local record editor whose fixed-value columns (attribute, season, accent, type, kind, status) are picked from the schema's lists; edits are saved to this browser or app only, with undo and redo for the current session.
+An older window must reload before changing a newer revision. The same adapter interface backs the browser (IndexedDB), the Windows app (SQLite, see below) and optional cross-device sync (see `SYNC.md`). The published dataset remains the initial source. On the static site, the Edit tab supports inline editing with fixed-value columns (attribute, season, accent, type, kind, status) picked from the schema's lists; edits are saved to this browser or app only, with undo and redo for the current session.
 
 ### Desktop integration
 
