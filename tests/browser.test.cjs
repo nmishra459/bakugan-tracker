@@ -19,8 +19,8 @@ const serve = () => new Promise((res) => {
   }).listen(0, '127.0.0.1', () => res(s));
 });
 
-const open = async (browser, url, viewport, reducedMotion = 'reduce') => {
-  const ctx = await browser.newContext({viewport, reducedMotion});
+const open = async (browser, url, viewport, reducedMotion = 'reduce', extra = {}) => {
+  const ctx = await browser.newContext({viewport, reducedMotion, ...extra});
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -278,7 +278,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const candidate=JSON.parse(JSON.stringify(original));
     candidate.datasets.wishlist.values[1][6]='Got';
     candidate.datasets.support.values[1][7]='$123';
-    const dialog=page.locator('.bk-backup-dialog');
+    const dialog=page.locator('.bk-backup-dialog:not(.bk-offline-dialog):not(.bk-sync-dialog)');
     const show=()=>page.getByRole('button',{name:'Collection backup'}).click();
     const choose=async b=>dialog.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(b))});
     await show();await choose(candidate);
@@ -307,7 +307,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   });
 
   await t.test('portable archive: photos restore into this browser and failures change nothing', async()=>{
-    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'reduce',{serviceWorkers:'block'});
     const ready=()=>page.waitForFunction(()=>window.bkBackup&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
     await ready();
     const exportNow=()=>page.evaluate(()=>window.bkBackup.export());
@@ -355,7 +355,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     for(const bad of [dupe,noid])await assert.rejects(page.evaluate(b=>window.bkBackup.restore(b),bad));
     assert.deepEqual(await stamp(),before);
     // The dialog: a malformed file is reported, a good archive previews, and closing it changes nothing.
-    const dialog=page.locator('.bk-backup-dialog');
+    const dialog=page.locator('.bk-backup-dialog:not(.bk-offline-dialog):not(.bk-sync-dialog)');
     await page.getByRole('button',{name:'Collection backup'}).click();
     await dialog.locator('input[type=file]').setInputFiles({name:'broken.zip',mimeType:'application/zip',buffer:Buffer.from('PK\x03\x04 this is not really a zip')});
     await page.waitForFunction(()=>/Damaged archive/.test(document.querySelector('.bk-backup-dialog [data-status]').textContent));
@@ -429,7 +429,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const original=await page.evaluate(()=>window.bkBackup.export());
     const old=require('./fixtures/support-legacy.json');
     const historical={...original,datasets:{...original.datasets,support:old}};
-    const dialog=page.locator('.bk-backup-dialog');
+    const dialog=page.locator('.bk-backup-dialog:not(.bk-offline-dialog):not(.bk-sync-dialog)');
     await page.getByRole('button',{name:'Collection backup'}).click();
     await dialog.locator('input[type=file]').setInputFiles({name:'historical.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(historical))});
     await dialog.locator('[data-preview] table').waitFor();
@@ -713,4 +713,58 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.equal(await page.evaluate(()=>bkCollectionPersistence.canUndo()),false);
     }finally{await ctx.close();}
   });
+  await t.test('offline app reloads with collection and downloaded photos',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+      const before=await page.evaluate(()=>bkBackup.export());
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      const dialog=page.locator('.bk-offline-dialog');
+      await page.waitForFunction(()=>document.querySelector('.bk-offline-dialog [data-shell]')?.textContent==='Available offline');
+      await dialog.locator('[data-download]').click();
+      await page.waitForFunction(()=>{const el=document.querySelector('.bk-offline-dialog [data-photos]');const m=/^(\d+) \/ (\d+)/.exec(el?.textContent||'');return m&&Number(m[1])>0&&m[1]===m[2];},null,{timeout:90000});
+      await dialog.locator('[data-close]').click();
+      await page.locator('.bk-tab[data-tab=collection]').click();
+      await ctx.setOffline(true);
+      await page.reload();
+      await page.waitForFunction(()=>['all','support','wishlist'].every(n=>window.dash?.data(n).status==='ok'));
+      assert.deepEqual(await page.evaluate(()=>bkBackup.export()),before);
+      await page.locator('#bk-findbtn').click();
+      await page.locator('#bk-find-q').fill('dragonoid');
+      await page.locator('#bk-find-list [role=option]').first().waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      await page.waitForSelector('#wish-gallery .bk-wsv.on .bk-wtile img');
+      await page.waitForFunction(()=>[...document.querySelectorAll('#wish-gallery .bk-wsv.on .bk-wtile img')].slice(0,4).every(i=>i.complete&&i.naturalWidth>0));
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      assert.equal(await dialog.locator('[data-connection]').textContent(),'Offline');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
+  await t.test('offline collection edits persist across reload',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    const ready=()=>page.waitForFunction(()=>window.bkCollectionPersistence?.ready()&&['priced','b1','bakutech','support','wishlist'].every(n=>window.dash.data(n).status==='ok'));
+    try{
+      await ready();
+      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      await page.waitForFunction(()=>document.querySelector('.bk-offline-dialog [data-shell]')?.textContent==='Available offline');
+      await page.locator('.bk-offline-dialog [data-close]').click();
+      await ctx.setOffline(true);
+      const id=await page.evaluate(async()=>{
+        const row=bkBackup.export().datasets.priced.values[1].slice();
+        row[5]='$1234';
+        await bkCollectionPersistence.edit([{type:'update',dataset:'priced',id:row[0],row}]);
+        return row[0];
+      });
+      await page.reload();await ready();
+      assert.equal(await page.evaluate(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id)[5],id),'$1234');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
 });

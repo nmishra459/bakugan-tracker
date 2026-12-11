@@ -49,3 +49,7 @@ html:has(.bk.light)::-webkit-scrollbar-thumb{background:#aab0ba}
 .bk-static .bk-edit-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;color:var(--mut);font-size:12px}
 .bk-edit-preview svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .bk-edit-soon{padding:3px 8px;border:1px solid var(--line);border-radius:6px;color:var(--fg);font-size:11px;font-weight:600}
+.bk-offline-settings{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.bk-offline-settings h3{margin:0;font-size:15px}.bk-offline-settings p{margin:5px 0 0;color:var(--mut);font-size:12px}.bk-offline-settings button{width:auto!important;min-width:max-content;padding:0 10px!important;font-size:12px}
+.bk-offline-notice{font-size:11px;color:var(--mut);white-space:nowrap}.bk-offline-dialog dl{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:13px;margin:0 0 18px}.bk-offline-dialog dd{margin:0;text-align:right}.bk-offline-dialog dt{color:var(--mut)}.bk-offline-dialog progress{width:100%;margin:0 0 12px;accent-color:var(--fg)}
+@media(max-width:600px){.bk-offline-settings{align-items:flex-start;flex-direction:column}.bk-offline-notice{position:fixed;bottom:env(safe-area-inset-bottom,0px);right:10px;background:var(--panel);padding:4px 8px;border-radius:6px;z-index:39}}

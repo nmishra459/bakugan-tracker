@@ -1,0 +1,66 @@
+(function(){
+'use strict';
+if(!('serviceWorker' in navigator)||window.bkPackagedDesktop)return;
+// The Add to Home Screen hint only applies to iPhone and iPad, which have no install prompt.
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let reg,installEvent,dialog,notice,busy=false,state={ready:false},failure='';
+const request=(type,onMessage)=>new Promise((resolve,reject)=>{
+ const worker=navigator.serviceWorker.controller||reg?.active;
+ if(!worker){reject(Error('Offline cache is not ready yet.'));return;}
+ const ch=new MessageChannel();
+ const timer=setTimeout(()=>{ch.port1.close();reject(Error('Offline request timed out.'));},type==='download'?300000:30000);
+ ch.port1.onmessage=e=>{const m=e.data;onMessage?.(m);if(m.done){clearTimeout(timer);ch.port1.close();m.error?reject(Error(m.error)):resolve(m);}};
+ worker.postMessage({type},[ch.port2]);
+});
+const paint=()=>{
+ if(!dialog)return;
+ const get=s=>dialog.querySelector(s);
+ get('[data-connection]').textContent=navigator.onLine?'Online':'Offline';
+ get('[data-shell]').textContent=state.ready?'Available offline':failure?'Unavailable':'Preparing offline cache…';
+ get('[data-photos]').textContent=state.ready?state.saved+' / '+state.total+' · '+(state.bytes/1048576).toFixed(1)+' MB':'Preparing…';
+ get('[data-download]').disabled=busy||!state.ready||!navigator.onLine||state.saved===state.total;
+ get('[data-clear]').disabled=busy||!state.ready||!state.saved;
+ get('[data-install]').hidden=!installEvent;
+ get('[data-ios]').hidden=!ios||!!installEvent||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ get('[data-update]').hidden=!reg?.waiting;
+ notice.hidden=navigator.onLine&&!reg?.waiting;
+ notice.textContent=!navigator.onLine?'Offline':'Update available';
+};
+const refresh=async()=>{try{state=await request('status');failure='';}catch(e){if(reg?.active)failure=e.message;}paint();};
+function setup(){
+ const root=document.querySelector('.bk'),config=document.getElementById('config');
+ if(!root||!config||dialog)return;
+ const row=document.createElement('section');row.className='bk-offline-settings';
+ row.innerHTML='<div><h3>Offline &amp; installation</h3><p>Manage downloaded photos and install the app.</p></div><button type="button" class="bk-findbtn" data-offline-open>Offline settings</button>';
+ config.append(row);
+ notice=document.createElement('span');notice.className='bk-offline-notice';notice.hidden=true;root.querySelector('.bk-topr')?.append(notice);
+ dialog=document.createElement('dialog');dialog.className='bk-backup-dialog bk-offline-dialog';dialog.setAttribute('aria-labelledby','bk-offline-title');
+ dialog.innerHTML='<header class="bk-backup-head"><h2 id="bk-offline-title">Offline</h2><button type="button" data-close aria-label="Close">×</button></header><dl><dt>Connection</dt><dd data-connection></dd><dt>App &amp; collection</dt><dd data-shell></dd><dt>Published photos</dt><dd data-photos></dd></dl><progress hidden></progress><div class="bk-backup-actions"><button type="button" data-download>Download photos</button><button type="button" data-clear>Clear photo cache</button><button type="button" data-install hidden>Install app</button></div><p data-ios>On iPhone, use Share → Add to Home Screen.</p><p data-update hidden>An update is ready. Close all open app tabs or windows, then reopen.</p><p role="status" data-status></p>';
+ root.append(dialog);
+ const get=s=>dialog.querySelector(s),status=get('[data-status]'),progress=get('progress');
+ row.querySelector('button').onclick=()=>{dialog.showModal();refresh();};
+ get('[data-close]').onclick=()=>dialog.close();
+ get('[data-install]').onclick=async()=>{if(!installEvent)return;const p=installEvent;installEvent=null;try{await p.prompt();}catch(e){status.textContent=String(e);}paint();};
+ const operate=async type=>{
+  if(busy)return;busy=true;status.textContent='';progress.hidden=type!=='download';progress.value=0;paint();
+  let warning='';
+  try{state=await request(type,m=>{if(m.progress){progress.max=m.total||1;progress.value=m.completed;status.textContent=m.completed+' / '+m.total+' photos';}if(m.warning)warning=m.warning;});
+   status.textContent=warning||(type==='clear'?'Published photo cache cleared.':'Downloaded '+state.saved+' of '+state.total+' photos.');
+  }catch(e){status.textContent=e.message;await refresh();}
+  finally{busy=false;progress.hidden=true;paint();}
+ };
+ get('[data-download]').onclick=()=>operate('download');
+ get('[data-clear]').onclick=()=>operate('clear');
+ paint();refresh();
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;paint();});
+window.addEventListener('appinstalled',()=>{installEvent=null;paint();});
+window.addEventListener('online',()=>{refresh();reg?.update().catch(()=>{});});window.addEventListener('offline',paint);
+navigator.serviceWorker.addEventListener('controllerchange',refresh);
+const observer=new MutationObserver(()=>{if(document.querySelector('.bk')&&document.getElementById('config')){observer.disconnect();setup();}});
+observer.observe(document.getElementById('dash-root'),{childList:true,subtree:true});setup();
+navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(async r=>{
+ reg=r;r.addEventListener('updatefound',()=>{const worker=r.installing;worker?.addEventListener('statechange',()=>{paint();if(worker.state==='activated')refresh();});});
+ await navigator.serviceWorker.ready;refresh();paint();
+}).catch(e=>{failure=e.message;paint();if(dialog)dialog.querySelector('[data-status]').textContent='Offline unavailable: '+e.message;});
+})();

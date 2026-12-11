@@ -1,0 +1,27 @@
+"""Generate a content-addressed service-worker shell inventory."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+root = Path(__file__).resolve().parents[1]
+paths = {root / "index.html", root / "favicon.svg", root / "manifest.webmanifest"}
+for directory in ("dashboard", "standalone", "vendor"):
+    paths.update(p for p in (root / directory).rglob("*") if p.is_file() and p.suffix in {".js", ".css", ".html", ".woff2", ".png"})
+paths.update((root / "data").glob("*.json"))
+paths.update((root / "icons").glob("*.png"))
+ordered = sorted(paths)
+digest = hashlib.sha256()
+for p in [*ordered, root / "sw.js"]:
+    # Include all runtime asset bytes, not timestamps or Git metadata.
+    digest.update(p.relative_to(root).as_posix().encode())
+    digest.update(b"\0")
+    digest.update(p.read_bytes())
+    digest.update(b"\0")
+result = "const BK_OFFLINE = " + json.dumps({"version": digest.hexdigest()[:24], "assets": [p.relative_to(root).as_posix() for p in ordered]}, indent=2) + ";\n"
+target = root / "offline-assets.js"
+if "--check" in sys.argv:
+    if target.read_text() != result:
+        sys.exit("Offline inventory is stale: run python3 tools/offline_assets.py")
+else:
+    target.write_text(result)
