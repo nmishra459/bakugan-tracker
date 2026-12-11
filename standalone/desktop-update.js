@@ -3,7 +3,7 @@
   const invoke = window.__TAURI__?.core?.invoke;
   if (!window.bkPackagedDesktop || !invoke) return;
   const panel = document.createElement('aside');
-  panel.className = 'bk-desktop-update';
+  panel.className = 'bk-desktop-update bk-web-footer bk-native-footer';
   panel.setAttribute('aria-label', 'Desktop updates');
   const brand = document.createElement('div'); brand.className = 'bk-update-brand';
   const logo = document.createElement('img'); logo.src = 'favicon.svg'; logo.alt = ''; logo.width = 24; logo.height = 24;
@@ -23,10 +23,17 @@
   const later = document.createElement('button');
   later.type = 'button'; later.textContent = 'Later'; later.hidden = true;
   actions.append(status, check, install, later); panel.append(brand, actions);
-  panel.hidden = true;
-  document.body.append(panel);
-  const mountPicker=()=>window.bkInstallFooterPicker?.(brand);
-  if(!mountPicker())window.dash?.onData(mountPicker);
+  actions.hidden = true;
+  const mount=()=>{
+    const footer=document.querySelector('.bk-developer-credit');
+    if(footer&&!panel.isConnected)footer.replaceWith(panel);
+    if(panel.isConnected)window.bkInstallFooterPicker?.(brand);
+    return panel.isConnected&&!!brand.querySelector('.bk-footer-ball');
+  };
+  const observer=new MutationObserver(()=>{if(mount())observer.disconnect();});
+  observer.observe(document.getElementById('dash-root'),{childList:true,subtree:true});
+  window.dash?.onData(()=>{if(mount())observer.disconnect();});
+  if(mount())observer.disconnect();
   let current = '', candidate = null, busy = false;
   const show = (message) => { version.textContent = current ? 'v' + current : ''; status.textContent = message; };
   const setBusy = value => { busy = value; check.disabled = value; install.disabled = value; later.disabled = value; };
@@ -53,7 +60,7 @@
   invoke('desktop_version').then(v => { current = v; show(''); }).catch(() => {});
   invoke('desktop_updates_enabled').then(enabled => {
     if (!enabled) return;
-    panel.hidden = false;
+    actions.hidden = false;
     setTimeout(() => checkNow(), 5000);
   }).catch(() => {});
 })();
