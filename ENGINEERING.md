@@ -108,7 +108,13 @@ dashboard/
   mold.js           mold names ("Blue Neo Dragonoid (Diecast)" is a Neo Dragonoid)
   ball-art.js       procedural SVG artwork, palettes, cached images and opening geometry
   filters.js        shared inventory and Showcase filter state and controls
-  core.js           loaders, calcs, Breakdown, Showcase and Inventory
+  core.js           shared collection view dependencies, filters, counters and CSV export
+  breakdown-field.js interactive Bakugan cluster layout and zoom
+  breakdown-summary.js attribute, season, price and mold side panels; shared donut icons
+  price-spread.js    price scatter/strips and deferred rendering helper
+  inventory-tiers.js tier list rendering and retained chips
+  inventory-table.js inventory table sorting and rendering
+  showcase.js        ranking and showcase cards
   facts.js          per-piece rank, tier and copies for the cards
   card.js           the trading card (and Brawl state)
   rows.js           evens out rows of cards and centres them
