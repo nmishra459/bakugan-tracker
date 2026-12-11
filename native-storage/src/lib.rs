@@ -57,5 +57,45 @@ mod tests{
  use super::*;use serde_json::json;
  fn envelope(n:u64)->Value{json!({"schema":1,"revision":n,"backup":null,"photoMap":{}})}
  #[test] fn atomic_revisions(){let mut db=Store::open(":memory:").unwrap();assert!(db.read().unwrap().is_none());assert!(db.compare_and_swap(0,&envelope(1)).unwrap());assert!(!db.compare_and_swap(0,&envelope(1)).unwrap());assert_eq!(db.read().unwrap(),Some(envelope(1)));assert!(db.compare_and_swap(1,&envelope(2)).unwrap());}
+ fn hex(data:&[u8])->String{use sha2::{Digest,Sha256};format!("{:x}",Sha256::digest(data))}
+ fn backup()->Value{json!({"format":"bakugan-tracker","version":2,"datasets":{}})}
+ #[test] fn photos_are_checked_against_their_hash_and_type(){
+  let db=Store::open(":memory:").unwrap();let data=b"not really a png";let sha=hex(data);
+  assert!(db.put_photo(&sha,"image/png",data).is_ok());
+  assert!(db.put_photo(&sha,"image/png",data).is_ok(),"storing the same photo twice is harmless");
+  assert!(db.put_photo(&"0".repeat(64),"image/png",data).is_err());
+  assert!(db.put_photo(&sha,"text/html",data).is_err());
+  assert_eq!(db.photo(&sha).unwrap(),Some(("image/png".to_string(),data.to_vec())));
+  assert_eq!(db.photo(&"f".repeat(64)).unwrap(),None);
+ }
+ #[test] fn a_collection_can_reference_only_stored_photos(){
+  let mut db=Store::open(":memory:").unwrap();let data=b"photo";let sha=hex(data);
+  let mut e=envelope(1);e["backup"]=backup();e["photoMap"]=json!({"w1":{"sha256":sha,"type":"image/webp"}});
+  assert!(db.compare_and_swap(0,&e).is_err());
+  db.put_photo(&sha,"image/png",data).unwrap();
+  assert!(db.compare_and_swap(0,&e).is_err(),"a stored photo of another type is not the same photo");
+  db.put_photo(&sha,"image/webp",data).ok();
+  let mut db2=Store::open(":memory:").unwrap();db2.put_photo(&sha,"image/webp",data).unwrap();
+  assert!(db2.compare_and_swap(0,&e).unwrap());
+ }
+ #[test] fn envelopes_must_be_the_next_revision_and_a_valid_backup(){
+  let mut db=Store::open(":memory:").unwrap();
+  assert!(db.compare_and_swap(0,&envelope(2)).is_err());
+  let mut e=envelope(1);e["backup"]=json!({"format":"other","version":2,"datasets":{}});
+  assert!(db.compare_and_swap(0,&e).is_err());
+  e["backup"]=backup();assert!(db.compare_and_swap(0,&e).unwrap());
+  assert!(db.compare_and_swap(1,&envelope(2)).unwrap(),"returning to published data stores no backup");
+  assert_eq!(db.read().unwrap(),Some(envelope(2)));
+  let mut big=envelope(3);big["backup"]=backup();big["backup"]["datasets"]=json!({"pad":"x".repeat(21*1024*1024)});
+  assert!(db.compare_and_swap(2,&big).is_err());
+  assert!(db.compare_and_swap(u64::MAX,&envelope(0)).is_err());
+ }
+ #[test] fn the_collection_survives_reopening_the_file(){
+  let dir=std::env::temp_dir().join(format!("bk-store-{}",std::process::id()));std::fs::create_dir_all(&dir).unwrap();
+  let file=dir.join("collection.sqlite3");let _=std::fs::remove_file(&file);
+  {let mut db=Store::open(&file).unwrap();assert!(db.compare_and_swap(0,&envelope(1)).unwrap());}
+  {let mut db=Store::open(&file).unwrap();assert_eq!(db.read().unwrap(),Some(envelope(1)));assert!(!db.compare_and_swap(0,&envelope(1)).unwrap());}
+  let _=std::fs::remove_dir_all(&dir);
+ }
  #[test] fn invalid_reference_does_not_commit(){let mut db=Store::open(":memory:").unwrap();let mut e=envelope(1);e["photoMap"]=json!({"x":{"sha256":"missing","type":"image/png"}});assert!(db.compare_and_swap(0,&e).is_err());assert!(db.read().unwrap().is_none());}
 }
