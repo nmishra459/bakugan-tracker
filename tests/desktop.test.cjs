@@ -173,6 +173,10 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       const ventusIcon=native.icons.at(-1);
       assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
+      await p.getByRole('button',{name:'License and third-party notices'}).click();
+      const legal=p.getByRole('dialog',{name:'License & notices'});
+      await legal.locator('pre').filter({hasText:'Personal Use License'}).waitFor();
+      await legal.getByRole('button',{name:'Close license'}).click();
       const beforeReload=native.icons.length;
       await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
       await trigger.waitFor({state:'visible'});

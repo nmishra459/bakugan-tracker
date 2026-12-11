@@ -22,3 +22,5 @@ Development-only dependencies and tools are governed by their own licenses; they
 ## Franchise and user content
 
 Bakugan and related names, marks and designs belong to their respective rights holders. Bakugan Tracker is an unofficial fan project and is not affiliated with, sponsored by or endorsed by those rights holders. Bundled photos and other third-party content are not relicensed by this project. Users retain their rights in their own content. The provenance and distribution rights of bundled third-party images must be reviewed before public distribution.
+
+The current photo inventory is recorded in [PHOTO-RIGHTS.csv](PHOTO-RIGHTS.csv). Each row starts as unverified unless documentary evidence is supplied. Do not interpret a photo's presence in the repository as permission to redistribute it. Replace or remove images lacking appropriate rights before broad distribution; review any franchise rights separately.

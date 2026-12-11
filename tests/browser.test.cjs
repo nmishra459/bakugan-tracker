@@ -52,6 +52,27 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     });
   }
 
+  await t.test('License notice is accessible and available offline',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
+    try{
+      const button=page.getByRole('button',{name:'License and third-party notices'});
+      await button.click();
+      const dialog=page.getByRole('dialog',{name:'License & notices'});
+      await dialog.locator('pre').filter({hasText:'Personal Use License'}).waitFor();
+      await dialog.locator('select').selectOption('vendor/LICENSE-d3.txt');
+      await dialog.locator('pre').filter({hasText:'Mike Bostock'}).waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await dialog.isVisible(),false);
+      await page.locator('.bk-tab[data-tab=config]').click();
+      await page.locator('[data-offline-open]').click();
+      await page.waitForFunction(()=>document.querySelector('.bk-offline-dialog [data-shell]')?.textContent==='Available offline');
+      await page.locator('.bk-offline-dialog [data-close]').click();
+      await ctx.setOffline(true);await page.reload();await button.click();
+      await dialog.locator('pre').filter({hasText:'Personal Use License'}).waitFor();
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Footer Bakugan picker uses six B2 emblems and remembers selection',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
