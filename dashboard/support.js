@@ -53,12 +53,14 @@ host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-c
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = window.BK_SUP.color;
 // Inline SVG badges use the same procedural type shapes as the filters and inventory.
-const typeBadge = t => {
+const typeShape = t => {
  const color = TYPE_SW[t] || '#8b96ab';
- const shape = art({type:t}).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')
-  .replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
+ return art({type:t}).replaceAll('#8b96ab',color).replaceAll('#4a505c',color)
   .replace(/fill="rgba\(255,255,255,([.\d]+)\)"/g,'fill="#ffffff" fill-opacity="$1"');
- return '<circle cx="50" cy="50" r="46" fill="#222936" stroke="#131923" stroke-width="4"/><circle cx="50" cy="50" r="39" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g>';
+};
+const typeBadge = t => {
+ const shape = typeShape(t).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+ return '<circle class="bk-support-badge-disc" cx="50" cy="50" r="46" stroke-width="4"/><circle class="bk-support-badge-rim" cx="50" cy="50" r="39" fill="none" stroke-width="2"/><g transform="translate(14 14) scale(.72)">'+shape+'</g>';
 };
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
 const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
@@ -636,7 +638,7 @@ st.drawn = true;
 const max = d3.max(types, (x) => x.value) || 1;
 rowsEl.replaceChildren(...types.map((x) => {
 const row = document.createElement('div'); row.className = 'bk-row'; row.dataset.k = x.key;
-const dot = document.createElement('i'); dot.className = 'bk-sdot'; dot.style.background = x.color;
+const dot = document.createElement('i'); dot.className = 'bk-tsw bk-support-row-icon'; dot.setAttribute('aria-hidden','true'); dot.innerHTML = typeShape(x.key);
 const nm = document.createElement('span'); nm.textContent = x.name;
 const bar = document.createElement('div'); bar.className = 'bk-bar'; const fill = document.createElement('i'); fill.style.width = (x.value / max * 100).toFixed(1) + '%'; fill.style.background = x.color; bar.append(fill);
 const n = document.createElement('span'); n.className = 'n'; const b = document.createElement('b'); b.textContent = money(x.value); n.append(b, document.createTextNode(' · ' + x.rs.length));

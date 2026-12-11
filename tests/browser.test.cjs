@@ -208,8 +208,39 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       assert.ok(checks.every(({type,...c})=>Object.values(c).every(Boolean)));
       assert.equal(await icons.count(),await chart.locator('svg > g > path').count()-await icons.locator('g > path').count());
       assert.equal(await chart.locator('image').count(),0);
+      const rows=page.locator('.bk-scase .bk-rows .bk-row');
+      assert.equal(await rows.locator('.bk-support-row-icon svg').count(),checks.length);
+      const disc=chart.locator('.bk-support-badge-disc').first();
+      const dark=await disc.evaluate(el=>getComputedStyle(el).fill);
+      await page.locator('#bk-theme').click();
+      await page.waitForFunction(()=>document.querySelector('.bk').classList.contains('light'));
+      assert.notEqual(await disc.evaluate(el=>getComputedStyle(el).fill),dark);
+      await page.locator('#bk-theme').click();
       await page.locator('.bk-smodes [data-sm="all"]').click();
       assert.equal(await icons.count(),checks.length);
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
+  await t.test('Donut icons never flash for undersized slices during view switches',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      await page.evaluate(()=>{
+        window.__donutFlashes=[];
+        const sample=()=>{
+          for(const icon of document.querySelectorAll('.bk-donut-icon')){
+            const d=icon.__data__;
+            if(d&&d.endAngle-d.startAngle<=.3&&+icon.getAttribute('opacity')>0)window.__donutFlashes.push(d.data.key||d.data.attribute);
+          }
+          requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      });
+      for(const kind of ['support','bakugan','support','bakugan']){
+        await page.locator('.bk-ksw [data-k="'+kind+'"]').click();
+        await page.waitForTimeout(650);
+      }
+      assert.deepEqual(await page.evaluate(()=>window.__donutFlashes),[]);
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });
