@@ -80,6 +80,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   await t.test('Footer Bakugan picker uses six B2 emblems and remembers selection',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{
+      await page.waitForFunction(v=>document.querySelector('.bk-web-footer .bk-update-version')?.textContent==='v'+v,require('../package.json').version);
       const trigger=page.getByRole('button',{name:'Choose footer Bakugan'});
       await trigger.click();
       const picker=page.getByRole('group',{name:'Footer Bakugan'});

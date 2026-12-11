@@ -72,7 +72,9 @@
   if(document.querySelector('.bk-web-footer'))return true;
   if(!footer||!window.bkBallArt)return false;
   footer.className='bk-desktop-update bk-web-footer';
-  footer.innerHTML='<div class="bk-update-brand"><img src="favicon.svg" width="24" height="24" alt=""><div class="bk-update-identity"><div class="bk-update-heading"><strong>Bakugan Tracker</strong><span class="bk-update-version">Web</span></div><span class="bk-update-credit">Developed by Poptrop459</span></div></div>';
+  footer.innerHTML='<div class="bk-update-brand"><img src="favicon.svg" width="24" height="24" alt=""><div class="bk-update-identity"><div class="bk-update-heading"><strong>Bakugan Tracker</strong><span class="bk-update-version"></span></div><span class="bk-update-credit">Developed by Poptrop459</span></div></div>';
+  const version=footer.querySelector('.bk-update-version');
+  fetch('version.json').then(r=>{if(!r.ok)throw Error('Version unavailable');return r.json();}).then(v=>{if(/^\d+\.\d+\.\d+$/.test(v.version))version.textContent='v'+v.version;}).catch(()=>{});
   install(footer.querySelector('.bk-update-brand'));return true;
  };
  const observer=new MutationObserver(()=>{if(mount())observer.disconnect();});

@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "2d2ddee5a97885434d828de9",
+  "version": "0384f470fa47dfda86d4f074",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -72,6 +72,7 @@ const BK_OFFLINE = {
     "standalone/sync.js",
     "standalone/web-footer.js",
     "vendor/LICENSE-d3.txt",
-    "vendor/d3.v7.9.0.min.js"
+    "vendor/d3.v7.9.0.min.js",
+    "version.json"
   ]
 };

@@ -138,7 +138,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
           native.envelope=args.next;return true;
         }
         if(cmd==='desktop_set_icon'){assert.equal(args.rgba.length,64*64*4);native.icons.push(args.rgba);return null;}
-        if(cmd==='desktop_version')return '0.1.0';
+        if(cmd==='desktop_version')return require('../package.json').version;
         if(cmd==='desktop_updates_enabled')return true;
         if(cmd==='desktop_check_update')return null;
         throw Error('Unexpected IPC: '+cmd);
