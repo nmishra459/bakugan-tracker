@@ -20,7 +20,7 @@ const chipOf = (sec) => /Gate Cards$/.test(sec) ? {group: 'Gate', sym: '◆'} : 
 const W = window.bkW = window.bkW || {canEdit: false, busy: false, msg: null};
 // Photos can't be dragged while a save is running.
 const dragOff = () => !!W.busy;
-const syncDrag = () => (window.bkWSorts || []).forEach((x) => x.option('disabled', dragOff()));
+const syncDrag = () => (window.bkWSorts || []).forEach((x) => {if(x.el?.isConnected)x.option('disabled', dragOff());});
 const say = (text, bad) => { W.msg = text ? {text, bad: !!bad, at: Date.now()} : null; dash.draw('wToast'); };
 // Photos can't be dragged while a save is running.
 const redrawAll = () => { syncDrag(); dash.draw('wGallery'); dash.draw('wViewer'); };
@@ -388,10 +388,12 @@ if (s.group !== lastGroup) { lastGroup = s.group; if (s.group !== 'Figures') out
 out.push(block(s, 'w-' + s.section_id, s.section, col.get(s.section_id), items));
 });
 if (!out.length) out.push(mk('p', 'bk-wnone', 'Nothing on this list yet'));
+clearSortables(el);
 el.replaceChildren(...out);
 el._sig = sig;
 wLayout(el);
 wDrag(el);
+if(local)requestAnimationFrame(()=>wLayout(el));
 }
 function galleryDraw(el) {
 const d = dash.data('wishlist'), ss = dash.data('wishSections');
@@ -442,8 +444,10 @@ dash.refresh('wishlist');
 say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'To sort') + '.' : resec ? 'Moved to ' + target.section + '.' : 'Order saved.');
 }).then(() => { if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
 };
+function clearSortables(root){
+for(let i=sortables.length-1;i>=0;i--){const x=sortables[i];if(!x.el?.isConnected||root.contains(x.el)){sortables.splice(i,1);if(x.el)try{x.destroy();}catch(e){console.warn('Wishlist drag cleanup',e);}}}
+}
 function wDrag(root) {
-for(let i=sortables.length-1;i>=0;i--){const x=sortables[i];if(!x.el?.isConnected||root.contains(x.el)){x.destroy();sortables.splice(i,1);}}
 if (!W.canEdit || !window.Sortable) return;
 root.querySelectorAll('.bk-wgrid').forEach((g) => sortables.push(window.Sortable.create(g, {
 group: 'w-' + root.dataset.sub, draggable: '.bk-wtile', disabled: dragOff(), animation: 180, easing: 'cubic-bezier(.2,.7,.2,1)', delay: 180, delayOnTouchOnly: true,

@@ -289,7 +289,7 @@ sync.addEventListener('click', () => resync(null, 0));
 const open = mk('a', 'bk-ed-open', 'Sheet ↗'); open.href = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/edit'; open.target = '_blank'; open.rel = 'noopener';
 bar.append(seg, qi, add, sync, open);
 if(local){
- const undo=mk('button','bk-ed-sync','Undo'),redo=mk('button','bk-ed-sync','Redo');
+ const undo=mk('button','bk-ed-history','Undo'),redo=mk('button','bk-ed-history','Redo');
  undo.type=redo.type='button';
  const paint=()=>{undo.disabled=!local.canUndo();redo.disabled=!local.canRedo();};
  const travel=async dir=>{if(localBusy)return;localBusy=true;paint();try{await local[dir]();say(dir==='undo'?'Change undone.':'Change redone.');}catch(e){say(e.message,true);}finally{localBusy=false;paint();dash.draw('editor');}};
