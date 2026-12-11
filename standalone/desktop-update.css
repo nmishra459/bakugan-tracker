@@ -20,7 +20,7 @@ body:has(.bk.light) .bk-desktop-update{--footer-bg:#f0f2f5;--footer-line:#cfd5df
 /* Avoid duplicate credits when the production desktop footer is visible. */
 body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 
-/* Web branding follows the same content edges as every dashboard page. */
+/* Both platforms follow the same content edges as every dashboard page. */
 .bk .bk-web-footer{background:transparent;color:var(--fg);border-color:var(--line);padding:18px 0 4px;margin:28px 0 0;--footer-muted:var(--mut);--footer-line:var(--line)}
 
 /* The footer emblem doubles as a compact, local-only customization control. */
@@ -33,3 +33,6 @@ body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 .bk-desktop-update .bk-footer-picker button[aria-pressed=true]{border-color:var(--mut,var(--footer-muted));background:color-mix(in srgb,var(--fg,var(--footer-fg)) 8%,transparent)}
 @keyframes bk-footer-picker-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.bk-desktop-update .bk-footer-picker{animation:none}.bk-desktop-update button.bk-footer-ball{transition:none}}
+
+.bk .bk-native-footer .bk-update-actions[hidden]{display:none}
+.bk .bk-native-footer .bk-update-actions{justify-content:flex-end}
