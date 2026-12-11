@@ -505,8 +505,10 @@ function wLayout(root) {
 (root || document).querySelectorAll('.bk-wgrid').forEach((g) => {
 const W = g.parentElement ? g.parentElement.clientWidth : 0; if (!W) return;
 const kids=[...g.children].filter(k=>!k.hidden); if(!kids.length){g.style.maxWidth='';g.classList.remove('bal');g._ln=0;return;}
-if (g._lw === W && g._ln === kids.length && !g._dirty) return; g._lw = W; g._ln = kids.length; g._dirty = false;
 const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 12, min = parseFloat(cs.getPropertyValue('--min')) || 160;
+// Photo-size switches change the grid metrics without changing its parent width or item count.
+if (g._lw === W && g._ln === kids.length && g._lmin === min && g._lgap === gap && !g._dirty) return;
+g._lw = W; g._ln = kids.length; g._lmin = min; g._lgap = gap; g._dirty = false;
 const cols = Math.max(1, Math.floor((W + gap) / (min + gap))), tw = Math.floor((W - (cols - 1) * gap) / cols * 10) / 10 - 0.5;
 const n = kids.length, rows = Math.ceil(n / cols), per = Math.max(1, Math.ceil(n / rows));
 g.style.setProperty('--tw', tw + 'px');

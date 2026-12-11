@@ -100,3 +100,7 @@
 @keyframes bk-settings-backdrop-enter{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.bk :is(.bk-sync-dialog,.bk-offline-dialog)[open],.bk :is(.bk-sync-dialog,.bk-offline-dialog)[open]::backdrop{animation:none}}
 @media(max-width:340px){.bk :is(.bk-sync-dialog,.bk-offline-dialog) .bk-backup-actions{grid-template-columns:1fr}}
+
+/* Add piece should sit alongside the other editor controls, not overpower them. */
+.bk #config .bk-ed-add{background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg);border:1px solid var(--line);font-weight:500;transition:background .16s,border-color .16s}
+.bk #config .bk-ed-add:hover:not(:disabled){background:color-mix(in srgb,var(--fg) 13%,transparent);border-color:var(--mut)}

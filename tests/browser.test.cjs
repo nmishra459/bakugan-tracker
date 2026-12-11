@@ -148,6 +148,32 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await ctx.close();
   });
 
+  await t.test('Wishlist photo size switches resize existing tiles across subpages',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      for(const sub of ['bakugan','support','cards']){
+        await page.locator('[data-wsub='+sub+']').click();
+        const tile=page.locator('#wish-gallery .bk-wsv.on .bk-wtile').first();
+        await tile.waitFor({state:'visible'});
+        await tile.evaluate(el=>{window.__sizeTile=el;});
+        const widths=[];
+        for(const size of ['s','m','l']){
+          await page.locator('[data-wsize='+size+']').click();
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+          widths.push((await tile.boundingBox()).width);
+          assert.equal(await tile.evaluate(el=>el===window.__sizeTile),true);
+          assert.equal(await page.locator('[data-wsize='+size+']').getAttribute('aria-pressed'),'true');
+        }
+        assert.ok(widths[0]<widths[1]&&widths[1]<widths[2],sub+': '+widths.join(','));
+      }
+      await page.reload();
+      await page.locator('.bk-tab[data-tab=wishlist]').click();
+      assert.equal(await page.locator('[data-wsize=l]').getAttribute('aria-pressed'),'true');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Wishlist shows its photos and switches subpages; Edit is interactive', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
     await page.click('.bk-tab[data-tab=wishlist]');
