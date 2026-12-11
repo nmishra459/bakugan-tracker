@@ -28,13 +28,14 @@ const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const E = {tab: 'priced', q: '', msg: null};
 const local = window.bkCollectionPersistence;
 let localBusy = false;
+let paintHistory = ()=>{};
 const localRow = (t,id) => bkBackup.export().datasets[t.id].values.find((r,i)=>i>0&&String(r[0])===String(id));
 const localWrite = async (op, expected) => {
  if(localBusy)throw Error('Another change is saving. Retry.');
  if(!local?.ready())throw Error('Local collection storage is unavailable.');
- localBusy=true;
+ localBusy=true;paintHistory();
  try {await local.edit([op],expected);say('Saved locally.');}
- finally {localBusy=false;dash.draw('editor');}
+ finally {localBusy=false;paintHistory();dash.draw('editor');}
 };
 let mcpP = null;
 const call = async (tool, input) => {
@@ -295,6 +296,7 @@ if(local){
  };
  const undo=historyButton('Undo','M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12'),redo=historyButton('Redo','m15 5 5 5-5 5m5-5H10a6 6 0 0 0 0 12');
  const paint=()=>{undo.disabled=localBusy||!local.canUndo();redo.disabled=localBusy||!local.canRedo();};
+ paintHistory=paint;
  const travel=async dir=>{if(localBusy)return;localBusy=true;paint();try{await local[dir]();say(dir==='undo'?'Change undone.':'Change redone.');}catch(e){say(e.message,true);}finally{localBusy=false;paint();dash.draw('editor');}};
  undo.onclick=()=>travel('undo');redo.onclick=()=>travel('redo');
  bar.append(undo,redo);paint();window.addEventListener('bk:collection-refresh',paint);

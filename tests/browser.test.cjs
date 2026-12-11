@@ -847,7 +847,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     try{
       await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
       await page.locator('.bk-tab[data-tab=config]').click();
-      const undo=page.getByRole('button',{name:'Undo',exact:true}),redo=page.getByRole('button',{name:'Redo',exact:true});
+      const undo=page.locator('.bk-ed-bar').getByRole('button',{name:'Undo',exact:true}),redo=page.locator('.bk-ed-bar').getByRole('button',{name:'Redo',exact:true});
+      await undo.waitFor({state:'visible'});await redo.waitFor({state:'visible'});
       assert.equal(await undo.locator('svg').count(),1);assert.equal(await redo.locator('svg').count(),1);
       assert.equal(await undo.isDisabled(),true);assert.equal(await redo.isDisabled(),true);
       const original=await page.evaluate(()=>bkBackup.export());
