@@ -29,6 +29,7 @@ const paint=()=>{
 let preparing=null;
 const startupResources=()=>[
  'index.html', 'dashboard/index.html',
+ ...(window.bkStartupResources||[]),
  ...window.bkModel.allNames.map(n=>'data/'+n+'.json'),
  ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=icon][href],link[rel=manifest][href]')].map(el=>el.src||el.href),
  ...performance.getEntriesByType('resource').map(entry=>entry.name)
@@ -39,7 +40,7 @@ const refresh=async()=>{
   if(window.bkStartupStats&&window.bkModel.allNames.every(n=>window.dash.data(n).status==='ok')){
    if(!preparing)preparing=request('prepare',null,startupResources()).finally(()=>{preparing=null;});
    state=await preparing;
-  }else state=await request('status');
+  }else {state=await request('status');state.ready=false;}
   failure=state.ready?'':state.missing&&navigator.onLine?'Some app files could not be cached.':'';
  }catch(e){state={ready:false};if(reg?.active)failure=e.message;}
  paint();
