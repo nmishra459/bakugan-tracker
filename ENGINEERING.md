@@ -144,7 +144,8 @@ dashboard/
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
 index.html          the static site: loads d3, the runtime stand-in and the page above
-standalone/         runtime.js (a small stand-in for the dashboard runtime), model.js (validation, backups, migrations),
+standalone/         runtime.js (collection persistence and runtime integration), runtime-data.js (loaders and calculations),
+                    runtime-draw.js (render scheduling), runtime-page.js (page assembly and startup), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
                     IndexedDB), desktop-update.js (native update controls), desktop-update.css (shared footer), settings-dialogs.css (sync/offline dialogs), and page chrome
 src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
