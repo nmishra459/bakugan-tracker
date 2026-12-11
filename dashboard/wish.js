@@ -125,7 +125,7 @@ const row = await findRow(p.id);
 await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!E' + row, values: [[cat]]});
 window.dispatchEvent(new CustomEvent('bk:wclose'));
 dash.refresh('wishlist');
-say(cat ? 'Filed under ' + S.plural[cat] + '.' : 'Moved to Uncategorized.');
+say(cat ? 'Filed under ' + S.plural[cat] + '.' : 'Moved to Miscellaneous.');
 });
 
 const nameItem = (p, name) => run('Saving name', async () => {
@@ -278,7 +278,7 @@ const row = mk('div', 'bk-wcrow');
 const items = wl.status === 'ok' ? wl.data.filter((p) => secs.some((s) => s.section_id === p.section_id) && p.status !== 'Got') : [];
 [...S.types, ''].forEach((c) => {
 const n = items.filter((p) => catOf(p) === c).length; if (!n && !W.canEdit) return;
-const label = c ? S.plural[c] : 'Uncategorized';
+const label = c ? S.plural[c] : 'Miscellaneous';
 const b = mk('button', 'bk-wchip' + (c ? ' sym' : '')); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label + ', ' + n + ' wanted');
 b.style.setProperty('--c', c ? S.color[c] : 'var(--mut)');
 if (c) b.append(typeIcon(c), mk('b', null, int(n))); else b.append(label + ' ', mk('b', null, int(n)));
@@ -373,11 +373,11 @@ return sec;
 secs.forEach((s) => {
 const items = d.data.filter((p) => p.section_id === s.section_id);
 if (SUB === 'support') {
-// Support photos are grouped by their set category; ones without one wait under To sort.
+// Support photos are grouped by their set category; ones without one appear under Miscellaneous.
 // Keep empty support categories visible as permanent drop targets.
-['', ...S.types].forEach((c) => {
+[...S.types, ''].forEach((c) => {
 const its = items.filter((p) => catOf(p) === c);
-const b = () => block(s, 'w-sup-' + catSlug(c), c ? S.plural[c] : 'Uncategorized', c ? S.color[c] : 'var(--mut)', its, c, c ? typeIcon(c) : null);
+const b = () => block(s, 'w-sup-' + catSlug(c), c ? S.plural[c] : 'Miscellaneous', c ? S.color[c] : 'var(--mut)', its, c, c ? typeIcon(c) : null);
 if (its.length || W.canEdit) { const e = b(); e.classList.toggle('bk-wempty', !its.length); out.push(e); }
 });
 return;
@@ -440,7 +440,7 @@ const row = await findRow(id);
 await call('update_values', {spreadsheetId: SHEET, range: 'Wishlist!B' + row + ':E' + row, values: [[target.section, target.group, target.kind === 'card' ? 'Card' : 'Figure', SUB === 'support' ? (cat || '') : p.tag]]});
 }
 dash.refresh('wishlist');
-say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'Uncategorized') + '.' : resec ? 'Moved to ' + target.section + '.' : 'Order saved.');
+say(recat ? 'Moved to ' + (cat ? S.plural[cat] : 'Miscellaneous') + '.' : resec ? 'Moved to ' + target.section + '.' : 'Order saved.');
 }).then(() => { if (!local && !(W.msg && W.msg.bad)) { W.moving=false; clearTimeout(W.moveT); dash.draw('wGallery'); } if (W.msg && W.msg.bad) { W.moving = false; const g = document.getElementById('wish-gallery'); if (g) { g.querySelectorAll('.bk-wsv').forEach((v) => { v._sig = ''; }); galleryDraw(g); } } });
 };
 function clearSortables(root){
@@ -454,7 +454,7 @@ forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, ghostClass: 'bk
 onStart: () => { if(local)W.dragRevision=local.revision(); W.dragging = true; root.classList.add('dragging'); root.querySelectorAll('.bk-wtile').forEach((k) => { k.style.marginLeft = k.style.marginRight = ''; }); root.querySelectorAll('.bk-wgrid').forEach((g) => { g._dirty = true; }); },
 onEnd: (ev) => { W.dragging = false; W.dragEnd = Date.now(); root.classList.remove('dragging');
 if (ev.from === ev.to && ev.oldIndex === ev.newIndex) { wLayout(root); dash.draw('wGallery'); return; }
-if (root.dataset.sub === 'support') { const secs = [...root.querySelectorAll('.bk-wsec')], order = ['', ...S.types].map((c) => 'w-sup-' + catSlug(c));
+if (root.dataset.sub === 'support') { const secs = [...root.querySelectorAll('.bk-wsec')], order = [...S.types, ''].map((c) => 'w-sup-' + catSlug(c));
 secs.forEach((x) => x.classList.toggle('bk-wempty', !x.querySelector('.bk-wtile')));
 const want = secs.slice().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 if (want.some((x, i) => x !== secs[i])) want.forEach((x) => root.append(x)); }
@@ -528,7 +528,7 @@ const back = mk('div', 'bk-wv-back'); back.addEventListener('click', () => { if 
 const box = mk('div', 'bk-wv-box' + (st.fresh ? ' fresh' : '') + (st.mode === 'got' ? ' form' : ''));
 box.style.setProperty('--c', colorOf(secs).get(st.sec) || 'var(--aq)');
 box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.section + ' photo viewer');
-const top = mk('div', 'bk-wv-top'); const cap = mk('div'); cap.append(mk('b', null, SUPSEC.test(p.section) ? (catOf(p) ? S.plural[catOf(p)] : 'Uncategorized') : p.section), mk('span', null, (i + 1) + ' / ' + items.length));
+const top = mk('div', 'bk-wv-top'); const cap = mk('div'); cap.append(mk('b', null, SUPSEC.test(p.section) ? (catOf(p) ? S.plural[catOf(p)] : 'Miscellaneous') : p.section), mk('span', null, (i + 1) + ' / ' + items.length));
 const x = mk('button', 'bk-wv-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', st.close);
 top.append(cap, x);
 const stage = mk('div', 'bk-wv-stage' + (p.kind === 'card' ? ' card' : '')); const img = mk('img'); img.alt = p.section + ' photo ' + (i + 1);
