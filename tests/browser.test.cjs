@@ -150,6 +150,24 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     } finally {await ctx.close();}
   });
 
+  await t.test('Support donut uses the shared category icon placement',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.locator('.bk-ksw [data-k="support"]').click();
+      const chart=page.locator('.bk-scase .bk-donut');
+      await chart.locator('image').first().waitFor({state:'attached'});
+      const checks=await chart.evaluate(el=>[...el.querySelectorAll('image')].map(im=>{
+        const d=im.__data__,arc=d3.arc().innerRadius(114*.64).outerRadius(114),[x,y]=arc.centroid(d);
+        return {size:im.getAttribute('width')==='26'&&im.getAttribute('height')==='26',center:Math.abs(+im.getAttribute('x')+13-x)<.01&&Math.abs(+im.getAttribute('y')+13-y)<.01,visible:+im.getAttribute('opacity')===(d.endAngle-d.startAngle>.3?1:0),art:decodeURIComponent(im.getAttribute('href')).includes('<svg xmlns="http://www.w3.org/2000/svg"'),passive:getComputedStyle(im).pointerEvents==='none'};
+      }));
+      assert.ok(checks.length>0&&checks.every(c=>Object.values(c).every(Boolean)));
+      assert.equal(await chart.locator('image').count(),await chart.locator('g > path').count());
+      await page.locator('.bk-smodes [data-sm="all"]').click();
+      assert.equal(await chart.locator('image').count(),await chart.locator('g > path').count());
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Support breakdown zooms into one group and hides the others', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
     await page.click('#display-case .bk-ksw button:nth-child(2)');

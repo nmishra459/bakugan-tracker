@@ -80,7 +80,9 @@
 .bk-stip{position:absolute;left:0;top:0;z-index:5;pointer-events:none;margin-top:-8px;translate:-50% -100%;white-space:nowrap;font-size:12px;color:var(--mut);padding:5px 9px;border-radius:6px;background:var(--raise,#0f1626);border:1px solid var(--line)}
 .bk-stip b{color:var(--fg);font-weight:600}
 .bk-scase .bk-donut path{cursor:pointer;transition:opacity .3s,transform .3s}
+.bk-scase .bk-donut image{transition:transform .3s,filter .3s}
 .bk-scase .bk-donut path.dim{opacity:.25}
+.bk-scase .bk-donut image.dim{filter:opacity(.25)}
 .bk-sdot{width:14px;height:14px;border-radius:50%;justify-self:center;grid-row:1}
 .bk-sside .bk-row .bk-bar{grid-column:2/-1;grid-row:2;height:8px}
 .bk-scase .bk-row.on span:first-of-type{color:var(--fg);font-weight:600}

@@ -52,6 +52,8 @@ window.bkCascade = (host) => { if (!host || !motion) return;
 host.classList.remove('bk-cas'); void host.offsetWidth; host.classList.add('bk-cas'); clearTimeout(host._cas); host._cas = setTimeout(() => host.classList.remove('bk-cas'), 900); };
 // Type filters show each type's shape in its donut colour instead of words.
 const TYPE_SW = window.BK_SUP.color;
+const typeUris = new Map();
+const typeUri = t => { if (!typeUris.has(t)) { const svg = art({type:t}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').split('#8b96ab').join(TYPE_SW[t] || '#8b96ab').split('#4a505c').join(TYPE_SW[t] || '#4a505c'); typeUris.set(t,'data:image/svg+xml,'+encodeURIComponent(svg)); } return typeUris.get(t); };
 document.querySelectorAll('.bk-af[data-stype]:not([data-stype=""]),.bk-af[data-ctype]:not([data-ctype=""])').forEach((b) => {
 const t = b.dataset.stype || b.dataset.ctype, i = document.createElement('i'); i.className = 'bk-tsw';
 i.innerHTML = art({type: t}).split('#8b96ab').join(TYPE_SW[t]).split('#4a505c').join(TYPE_SW[t]);
@@ -450,7 +452,7 @@ achips.querySelectorAll('[data-apick]').forEach((b) => b.setAttribute('aria-pres
 achips.querySelectorAll('[data-mpick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mpick ? st.mpick.has(b.dataset.mpick) : !st.mpick.size)));
 box.querySelectorAll('.bk-fg').forEach((e) => e.classList.toggle('dim', !one && !!on && e.dataset.k !== on));
 box.querySelectorAll('.bk-fl').forEach((e) => e.classList.toggle('dim', !one && !!on && e.dataset.k !== on));
-g.selectAll('path').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== sel) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
+g.selectAll('path,image').classed('dim', (d) => !!on && d.data.key !== on).attr('transform', (d) => { if (d.data.key !== sel) return null; const [x, y] = d3.arc().innerRadius(0).outerRadius(1).centroid(d); return `translate(${(x * 6).toFixed(1)},${(y * 6).toFixed(1)})`; });
 rowsEl.querySelectorAll('.bk-row').forEach((r) => r.classList.toggle('on', r.dataset.k === sel));
 rowsEl.classList.toggle('picked', !!sel);
 show(one ? on : st.hover || st.focus);
@@ -621,8 +623,9 @@ const paths = g.selectAll('path').data(pie, (d) => d.data.key);
 paths.exit().remove();
 const all = paths.enter().append('path').on('pointerenter', (e, d) => hl(d.data.key)).on('pointerleave', () => hl(null)).on('click', (e, d) => pick(d.data.key)).merge(paths);
 all.attr('fill', (d) => d.data.color);
-if (motion && st.drawn) all.transition().duration(500).attrTween('d', function (d) { const p = this.__d || {startAngle: d.startAngle, endAngle: d.startAngle}; const it = d3.interpolate(p, d); this.__d = d; return (t) => arc(it(t)); });
+if (motion && st.drawn) all.transition().duration(520).ease(d3.easeCubicInOut).attrTween('d', function (d) { const p = this.__d || {startAngle: d.startAngle, endAngle: d.startAngle}; const it = d3.interpolate(p, d); this.__d = d; return (t) => arc(it(t)); });
 else all.attr('d', (d) => { return arc(d); }).each(function (d) { this.__d = d; });
+window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>typeUri(d.data.key),motion && st.drawn);
 st.drawn = true;
 const max = d3.max(types, (x) => x.value) || 1;
 rowsEl.replaceChildren(...types.map((x) => {
