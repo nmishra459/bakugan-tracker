@@ -48,3 +48,7 @@
 .bk :is(.bk-icon-switch,.bk-icon-save,.bk-snap,.bk-export,.bk-themebtn,.bk-findbtn,.bk-fmode button,.bk-af):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 /* Viewer actions inherit the same flat control treatment as the rest of the site. */
 .bk .bk-wv button,.bk .bk-wv button:hover,.bk .bk-wv button:active,.bk .bk-wv button:focus{box-shadow:none!important}
+
+/* Shared developer credit, visible on every dashboard page. */
+.bk-developer-credit{text-align:center;margin:24px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--mut)}
+.bk-developer-credit strong{font-weight:600;color:var(--fg)}
