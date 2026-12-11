@@ -120,7 +120,10 @@ dashboard/
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
   champs.js         Showcase: switching between per-attribute and the overall shelf
-  support.js        Support pieces: their shapes, the header figure, their Breakdown and Showcase views, and the Inventory's Support side
+  support.js        shared Support artwork, icons, filters and counters
+  support-inventory.js Support inventory, price spread, tiers and CSV export
+  support-showcase.js Support ranking cards and shelf
+  support-breakdown.js Support clusters, donut and interaction
   reveal.js         sections fade in as they scroll into view
   config.js         the Edit tab
   wishdata.js       Wishlist loaders and photo sizes

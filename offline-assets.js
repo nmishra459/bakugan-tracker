@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "d327a17ce8fecd79c0cc7582",
+  "version": "7a417def1fe897e1b321fcc1",
   "assets": [
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -42,7 +42,10 @@ const BK_OFFLINE = {
     "dashboard/snap.js",
     "dashboard/sortable.js",
     "dashboard/style.css",
+    "dashboard/support-breakdown.js",
+    "dashboard/support-inventory.js",
     "dashboard/support-layout.js",
+    "dashboard/support-showcase.js",
     "dashboard/support.css",
     "dashboard/support.js",
     "dashboard/surface-editor.css",
