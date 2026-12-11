@@ -599,6 +599,25 @@ return b;
 }));
 });
 
+// Shared donut artwork: keyed icons use the same centroid, size and visibility on both charts.
+window.bkDonutIcons = (g, pie, arc, key, uri, animate, duration = 520) => {
+ const imgs = g.selectAll('image').data(pie, key).join('image')
+ .attr('href', uri).attr('width', 26).attr('height', 26).style('pointer-events', 'none').raise();
+ const place = (sel, a) => sel.attr('x', arc.centroid(a)[0] - 13).attr('y', arc.centroid(a)[1] - 13)
+ .attr('opacity', a.endAngle - a.startAngle > .3 ? 1 : 0);
+ imgs.interrupt();
+ imgs.each(function(a) {
+  const im = d3.select(this);
+  if (!animate || !this._cur) { place(im, a); this._cur = {startAngle:a.startAngle,endAngle:a.endAngle,padAngle:a.padAngle}; return; }
+  const node = this, i = d3.interpolate(node._cur, {startAngle:a.startAngle,endAngle:a.endAngle,padAngle:a.padAngle});
+  im.transition().duration(duration).ease(d3.easeCubicInOut).tween('pos', () => t => {
+   const c = i(t), [x,y] = arc.centroid(c); node._cur = {...c};
+   im.attr('x',x-13).attr('y',y-13).attr('opacity',t===1 ? (c.endAngle-c.startAngle>.3?1:0) : Math.max(0,Math.min(1,(c.endAngle-c.startAngle-.2)*8)));
+  });
+ });
+ return imgs;
+};
+
 dash.draw('donut', {
 mount: () => ({p: false}),
 update: (el, st) => {
@@ -623,22 +642,14 @@ const paths = g.selectAll('path').data(pie, (a) => a.data.attribute).join('path'
 .on('pointerenter', (ev, a) => window.dispatchEvent(new CustomEvent('bk:attrhl', {detail: a.data.attribute})))
 .on('pointerleave', () => window.dispatchEvent(new CustomEvent('bk:attrhl', {detail: null})))
 .on('click', (ev, a) => window.dispatchEvent(new CustomEvent('bk:attrzoom', {detail: a.data.attribute})));
-const imgs = g.selectAll('image').data(pie, (a) => a.data.attribute).join('image')
-.attr('href', (a) => attrUri(a.data.attribute)).attr('width', 26).attr('height', 26).style('pointer-events', 'none');
-const place = (sel2, get) => sel2.attr('x', (a) => arc.centroid(get(a))[0] - 13).attr('y', (a) => arc.centroid(get(a))[1] - 13)
-.attr('opacity', (a) => (get(a).endAngle - get(a).startAngle > .3 ? 1 : 0));
 if (animate) {
-paths.transition().duration(520).ease(d3.easeCubicInOut).attrTween('d', function (a) {
-const i = d3.interpolate(this._cur || a, {startAngle: a.startAngle, endAngle: a.endAngle, padAngle: a.padAngle}); this._cur = i(1);
-return (t) => arc(i(t)); });
-imgs.transition().duration(520).ease(d3.easeCubicInOut).tween('pos', function (a) {
-const i = d3.interpolate(this._cur || a, {startAngle: a.startAngle, endAngle: a.endAngle, padAngle: a.padAngle}); this._cur = i(1);
-const im = d3.select(this);
-return (t) => { const c = i(t), [x, y] = arc.centroid(c); im.attr('x', x - 13).attr('y', y - 13).attr('opacity', Math.max(0, Math.min(1, (c.endAngle - c.startAngle - .2) * 8))); }; });
+ paths.transition().duration(520).ease(d3.easeCubicInOut).attrTween('d', function (a) {
+ const i = d3.interpolate(this._cur || a, {startAngle: a.startAngle, endAngle: a.endAngle, padAngle: a.padAngle}); this._cur = i(1);
+ return (t) => arc(i(t)); });
 } else {
-paths.attr('d', arc).each(function (a) { this._cur = {startAngle: a.startAngle, endAngle: a.endAngle, padAngle: a.padAngle}; });
-place(imgs, (a) => a); imgs.each(function (a) { this._cur = {startAngle: a.startAngle, endAngle: a.endAngle, padAngle: a.padAngle}; });
+ paths.attr('d', arc).each(function (a) { this._cur = {startAngle: a.startAngle, endAngle: a.endAngle, padAngle: a.padAngle}; });
 }
+window.bkDonutIcons(g,pie,arc,a=>a.data.attribute,a=>attrUri(a.data.attribute),animate);
 st.p = true;
 const single = sel.size === 1 ? [...sel][0] : null;
 delete st.v.dataset.source; delete st.v.dataset.field; delete st.v.dataset.row;
