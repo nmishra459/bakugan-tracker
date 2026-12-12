@@ -172,7 +172,9 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       for(let i=0;i<100&&native.icons.length===initialIcons;i++)await p.waitForTimeout(50);
       assert.ok(native.icons.length>initialIcons);
       const ventusIcon=native.icons.at(-1);
-      assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+      await p.waitForFunction(()=>!document.querySelector('.bk-footer-ball-outgoing'));
+      assert.equal(await trigger.locator('img').count(),1);
+      assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
       assert.equal(await p.locator('.bk-update-meta > .bk-update-credit + .bk-legal-open').count(),1);
       assert.equal(await p.locator('.bk').evaluate(el=>getComputedStyle(el).paddingBottom),'12px');
@@ -189,7 +191,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       await trigger.waitFor({state:'visible'});
       for(let i=0;i<100&&native.icons.length===beforeReload;i++)await p.waitForTimeout(50);
       assert.ok(native.icons.length>beforeReload);assert.deepEqual(native.icons.at(-1),ventusIcon);
-      assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+      assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
 
     } finally {await migration.close();}
   });
