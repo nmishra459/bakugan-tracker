@@ -172,7 +172,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       for(let i=0;i<100&&native.icons.length===initialIcons;i++)await p.waitForTimeout(50);
       assert.ok(native.icons.length>initialIcons);
       const ventusIcon=native.icons.at(-1);
-      await p.waitForFunction(()=>!document.querySelector('.bk-footer-ball-outgoing'));
+      await wait(()=>!document.querySelector('.bk-footer-ball-outgoing'));
       assert.equal(await trigger.locator('img').count(),1);
       assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
