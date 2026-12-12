@@ -13,8 +13,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3 playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0 sharp@0.34.5
-      - run: npx playwright install --with-deps chromium || npx playwright install --with-deps chromium
+      - run: npm ci --prefix tests --no-audit --no-fund
+      - working-directory: tests
+        run: npx playwright install --with-deps chromium || npx playwright install --with-deps chromium
       - name: Validate PowerShell scripts without executing them
         shell: pwsh
         run: |
@@ -31,7 +32,7 @@ jobs:
           if ($failed) { throw 'PowerShell syntax validation failed.' }
       - run: python3 tools/offline_assets.py --check
       - run: node --test tests/*.test.cjs
-      - run: cargo test --manifest-path native-storage/Cargo.toml
+      - run: cargo test --locked --manifest-path native-storage/Cargo.toml
       - run: python3 tools/update_data.py --check
       - name: Measure full-fidelity rendering performance
         run: node tests/performance.cjs

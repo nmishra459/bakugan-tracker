@@ -173,6 +173,10 @@ Every push runs **Collection checks**: the unit and browser tests, `update_data.
 
 See [desktop documentation](DESKTOP.md) for the release lifecycle, signing credentials, installer editions and update behavior. The public download URL always points to the latest release rather than a temporary CI artifact.
 
+### Dependencies
+
+Installs are reproducible. `package-lock.json` pins the Tauri CLI (`@tauri-apps/cli` is an exact version in `package.json`), and `src-tauri/Cargo.lock` and `native-storage/Cargo.lock` pin the Rust crates. Desktop workflows use `npm ci`; the storage tests use `cargo test --locked`. The tools the tests and `tools/pwa_icons.cjs` need (Playwright, pngjs, pixelmatch, sharp, PGlite) live in `tests/package.json` with their own lockfile, install with `npm ci --prefix tests`, and are never installed by desktop builds. Update a lock deliberately in its own commit; keep the CLI and `tauri` crate on the same minor version. `node tools/version.cjs patch|minor|major|--sync` keeps `package-lock.json` in step with the application version.
+
 ### Performance measurements
 
 Run `node tests/performance.cjs` after installing Playwright and Chromium. The benchmark measures startup, warm compact-tier filter changes, full-transition frame gaps, artwork cache usage, and search query time. Reports are uploaded by CI as `performance-results/report.json`. It checks that all matching pieces remain rendered and reuse their nodes; timings are informational until repeated runs establish a reliable baseline. No fixed animation count or FPS-driven visual degradation is used.
