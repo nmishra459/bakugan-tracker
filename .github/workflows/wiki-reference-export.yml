@@ -21,9 +21,10 @@ jobs:
           7z x /tmp/wiki.7z -o/tmp/wiki-archive
       - name: Extract matching physical game sections
         run: |
-          XML=$(find /tmp/wiki-archive -type f -name '*.xml' | head -n 1)
-          test -n "$XML"
-          python tools/fetch_wiki_reference.py "$XML"
+          find /tmp/wiki-archive -type f -printf "%s %p\n"
+          mapfile -d '' XML < <(find /tmp/wiki-archive -type f -name '*.xml' -print0 | sort -z)
+          test "${#XML[@]}" -gt 0
+          python tools/fetch_wiki_reference.py "${XML[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
