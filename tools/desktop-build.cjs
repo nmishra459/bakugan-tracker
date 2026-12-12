@@ -29,5 +29,5 @@ fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</body>','<script sr
 fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('<script src="runtime/runtime.js">','<script src="runtime/native-adapter.js"></script>\n<script src="runtime/runtime.js">'));
 // The installed app already holds everything offline, so it leaves out the web app's install manifest, icons and
 // service worker.
-fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/<meta name="apple-mobile-web-app-capable"[^>]*>\n?|<link rel="(?:apple-touch-icon|manifest)"[^>]*>\n?|<script src="standalone\/offline\.js"><\/script>\n?/g,''));
+fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/<meta name="apple-mobile-web-app-capable"[^>]*>\n?|<link rel="(?:apple-touch-icon|manifest)"[^>]*>\n?|<script src="runtime\/offline\.js"><\/script>\n?/g,''));
 console.log('Desktop assets staged at '+out);
