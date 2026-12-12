@@ -1,4 +1,4 @@
-<h1 align="left"><img src="./favicon.svg" width="32" height="32" alt=""> Bakugan Tracker</h1>
+<h1 align="left"><img src="./web/favicon.svg" width="32" height="32" alt=""> Bakugan Tracker</h1>
 
 Developed by **Pop459**
 
@@ -12,7 +12,7 @@ A collection and wishlist tracker for B1, B2, BakuTech and Support pieces, with 
 
 ## License
 
-Copyright © 2026 Nishant Mishra (Pop459). Free for personal, noncommercial use under the [personal use license](LICENSE). Original protected software and covered contributions are not licensed for redistribution or reuse in other products. All bundled photographs (including Wishlist and card photos), user content, and third-party materials are excluded from the proprietary license and remain subject to their respective rights. See [third-party notices](THIRD-PARTY-NOTICES.md).
+Copyright © 2026 Nishant Mishra (Pop459). Free for personal, noncommercial use under the [personal use license](LICENSE). Original protected software and covered contributions are not licensed for redistribution or reuse in other products. All bundled photographs (including Wishlist and card photos), user content, and third-party materials are excluded from the proprietary license and remain subject to their respective rights. See [third-party notices](legal/THIRD-PARTY-NOTICES.md).
 
 Bakugan Tracker is an unofficial fan project, not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Bakugan names, marks and franchise designs belong to their respective owners.
 
@@ -94,10 +94,11 @@ The web and desktop apps share the dashboard implementation.
 
 ## Development
 
-Serve the repository over HTTP:
+Build and serve the web application:
 
 ```bash
-python3 -m http.server 8000
+node tools/web-build.cjs
+python3 -m http.server 8000 --directory web-dist
 ```
 
 Open `http://localhost:8000`. Opening the HTML directly from disk will not load the data correctly.
@@ -125,15 +126,16 @@ CI also measures performance and compares screenshots across screen sizes and th
 
 ```text
 docs/          Engineering, desktop and sync guides
-dashboard/     Dashboard, artwork, visualizations and interface
-standalone/    Static runtime, editing, sync, backups and desktop integration
+web/dashboard/ Dashboard, artwork, visualizations and interface
+web/runtime/   Static runtime, editing, sync, backups and desktop integration
 src-tauri/     Native Windows application
 native-storage/ SQLite collection storage
 sync/          Supabase database setup
-data/          Collection snapshots and Wishlist photos
+web/data/      Collection snapshots and Wishlist photos
 tools/         Data processing and build utilities
 tests/         Functional, browser, performance and visual checks
-vendor/        Bundled dependencies
+web/vendor/    Bundled dependencies
+legal/         Photo rights inventory and third-party notices
 ```
 
 ### Documentation
@@ -146,7 +148,7 @@ vendor/        Bundled dependencies
 
 The site works offline after one online visit and can be installed as an app. On iPhone or iPad, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome and choose Install app (or Add to Home screen) from the menu. Edit → Offline settings shows whether the app is ready offline and can download the published Wishlist and Card photos for offline viewing, or clear them.
 
-Online visits always load the current version and refresh the offline copy; offline visits use the last copy seen. Imported backup photos stay in IndexedDB. Browsers can clear cached data when storage runs low, so keep a ZIP backup. Regenerate the committed manifest with `python3 tools/offline_assets.py` after changing runtime assets. CI checks the committed manifest without regenerating it. The first visit also caches the actual startup dependencies before reporting offline readiness; `tools/pwa_icons.cjs` regenerates the icons in `icons/` from `favicon.svg`.
+Online visits always load the current version and refresh the offline copy; offline visits use the last copy seen. Imported backup photos stay in IndexedDB. Browsers can clear cached data when storage runs low, so keep a ZIP backup. Regenerate the committed manifest with `python3 tools/offline_assets.py` after changing runtime assets. CI checks the committed manifest without regenerating it. The first visit also caches the actual startup dependencies before reporting offline readiness; `tools/pwa_icons.cjs` regenerates the icons in `web/icons/` from `web/favicon.svg`.
 
 ## In development
 

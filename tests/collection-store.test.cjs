@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const store=require('../standalone/collection-store.js'),model=require('../standalone/model.js');
-const datasets=Object.fromEntries(model.allNames.map(n=>[n,require('../data/'+n+'.json')]));
+const store=require('../web/runtime/collection-store.js'),model=require('../web/runtime/model.js');
+const datasets=Object.fromEntries(model.allNames.map(n=>[n,require('../web/data/'+n+'.json')]));
 const backup=model.validateBackup({format:'bakugan-tracker',version:2,datasets,settings:{}});
 test('storage revisions are atomic and stale writes are rejected',async()=>{
  const adapter=store.memory(),a=store.create(adapter),b=store.create(adapter);

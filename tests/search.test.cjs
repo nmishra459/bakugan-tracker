@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {normalize,build,search,category}=require('../dashboard/search.js');
+const {normalize,build,search,category}=require('../web/dashboard/search.js');
 const index=build(
  [{id:'A1',bakugan:'Mercury Dragonoid',attribute:'Pyrus',finish:'Translucent',season:'Mechtanium Surge',notes:'Rare custom',value:350},{id:'A2',bakugan:'Dragonoid',attribute:'Darkus',season:'Battle Brawlers',value:12}],
  [{id:'S1',name:'JetKor',type:'Battle Gear',attribute:'Haos',season:'Gundalian Invaders',value:20}],

@@ -1,8 +1,8 @@
 {
   "framework": null,
-  "installCommand": "npm install --no-save --no-package-lock sharp@0.34.5",
-  "buildCommand": "node tools/pwa_icons.cjs && python3 tools/offline_assets.py",
-  "outputDirectory": ".",
+  "installCommand": "npm ci --prefix tests --no-audit --no-fund",
+  "buildCommand": "node tools/web-build.cjs",
+  "outputDirectory": "web-dist",
   "headers": [
     {
       "source": "/sw.js",
@@ -22,5 +22,8 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }

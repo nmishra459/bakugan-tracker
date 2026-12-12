@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const path = require('node:path');
-const schema = require('../dashboard/schema.js');
-const model = require('../standalone/model.js');
+const schema = require('../web/dashboard/schema.js');
+const model = require('../web/runtime/model.js');
 const cases = [
   ['Figures', 'Figure', true], ['Gate Cards', 'Card', true], ['Ability Cards', 'Card', true],
   [' Figures ', ' Figure ', true], ['Figures', 'Card', false], ['Gate Cards', 'Figure', false],
@@ -25,7 +25,7 @@ test('Wishlist group and kind agree in both validators', () => {
 });
 
 test('committed Wishlist remains valid under group validation', () => {
-  const snapshot = require('../data/wishlist.json');
+  const snapshot = require('../web/data/wishlist.json');
   assert.deepEqual(model.validate('wishlist', snapshot), snapshot);
   for (const kind of Object.values(schema.wishlistGroups)) assert.ok(schema.wishlistKinds.includes(kind));
 });

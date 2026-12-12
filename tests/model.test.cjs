@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const model = require('../standalone/model.js');
-const datasets = Object.fromEntries(model.names.map(n=>[n,JSON.parse(fs.readFileSync(path.join(__dirname,'../data',n+'.json'),'utf8'))]));
+const model = require('../web/runtime/model.js');
+const datasets = Object.fromEntries(model.names.map(n=>[n,JSON.parse(fs.readFileSync(path.join(__dirname,'../web/data',n+'.json'),'utf8'))]));
 const backup = () => ({format:'bakugan-tracker',version:1,datasets:JSON.parse(JSON.stringify(datasets)),settings:{'bk-theme':'dark'}});
 test('all committed snapshots validate',()=>{for(const n of model.names)assert.deepEqual(model.validate(n,datasets[n]),datasets[n]);});
 test('invalid backups never validate',()=>{
@@ -27,14 +27,14 @@ const copy=s.snapshots();copy.priced.values.pop();assert.deepEqual(s.snapshots()
 s.fail('support',Error('offline'));assert.equal(s.state('support').status,'error');
 });
 test('mold normalization and size classification',()=>{
-const window={bkSchema:require('../dashboard/schema.js')};const dash={loader(){},calc(){}};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/mold.js'),'utf8'),{window,dash});
+const window={bkSchema:require('../web/dashboard/schema.js')};const dash={loader(){},calc(){}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/dashboard/mold.js'),'utf8'),{window,dash});
 for(const [name,expected] of [['Blue Neo Dragonoid (Diecast)','Neo Dragonoid'],['Mercury Dragonoid?','Mercury Dragonoid'],['Helios MK2','Helios MK2'],['','']])assert.equal(window.bkMold(name),expected);
 assert.equal(window.bkSub({tab:'B1'}),'B1');assert.equal(window.bkSub({tab:'BakuTech',notes:'32mm'}),'32');assert.equal(window.bkSub({season:'Mechtanium Surge',bakugan:'Mercury Dragonoid'}),'A1');
 });
-test('dashboard scripts parse',()=>{for(const dir of ['dashboard','standalone'])for(const file of fs.readdirSync(path.join(__dirname,'..',dir)).filter(f=>f.endsWith('.js')))new vm.Script(fs.readFileSync(path.join(__dirname,'..',dir,file),'utf8'),{filename:file});});
+test('dashboard scripts parse',()=>{for(const dir of ['dashboard','runtime'])for(const file of fs.readdirSync(path.join(__dirname,'../web',dir)).filter(f=>f.endsWith('.js')))new vm.Script(fs.readFileSync(path.join(__dirname,'../web',dir,file),'utf8'),{filename:file});});
 
-const wishlist=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/wishlist.json'),'utf8'));
+const wishlist=JSON.parse(fs.readFileSync(path.join(__dirname,'../web/data/wishlist.json'),'utf8'));
 const v2=()=>({...backup(),version:2,datasets:{...backup().datasets,wishlist:JSON.parse(JSON.stringify(wishlist))}});
 test('v2 includes all wishlist and card records and a photo reference manifest',()=>{
 const b=model.validateBackup(v2());assert.equal(b.version,2);assert.deepEqual(b.datasets.wishlist,wishlist);
@@ -75,7 +75,7 @@ const source=JSON.parse(JSON.stringify(old));
 const b=backup();b.datasets.support=source;
 const checked=model.validateBackup(b);
 assert.deepEqual(source,old,'input must not mutate');
-assert.deepEqual(checked.datasets.support.values[0],require('../dashboard/schema.js').headers.support);
+assert.deepEqual(checked.datasets.support.values[0],require('../web/dashboard/schema.js').headers.support);
 for(let i=1;i<old.values.length;i++){
 const r=old.values[i],n=checked.datasets.support.values[i];
 assert.deepEqual(n.slice(0,6),r.slice(0,6));assert.equal(n[6],r[7]);

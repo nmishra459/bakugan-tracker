@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {execFileSync, spawnSync} = require('node:child_process');
-const schema = require('../dashboard/schema.js');
-const model = require('../standalone/model.js');
+const schema = require('../web/dashboard/schema.js');
+const model = require('../web/runtime/model.js');
 
 const ROOT = path.join(__dirname, '..');
-const src = fs.readFileSync(path.join(ROOT, 'dashboard/schema.js'), 'utf8');
+const src = fs.readFileSync(path.join(ROOT, 'web/dashboard/schema.js'), 'utf8');
 const py = (code, env = {}) => execFileSync('python3', ['-I', '-c', code], {cwd: ROOT, encoding: 'utf8', env: {...process.env, ...env}});
 const IMPORT = 'import sys; sys.path.insert(0, "tools"); import update_data as u\n';
 
@@ -29,7 +29,7 @@ test('the schema agrees with itself and with the standalone model', () => {
   }
   assert.deepEqual(Object.keys(schema.supportSeasons).sort(), schema.support.map((r) => r[0]).sort());
   for (const name of ['priced', 'b1', 'bakutech', 'support', 'wishlist']) {
-    const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', name + '.json'), 'utf8')).values;
+    const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/data', name + '.json'), 'utf8')).values;
     assert.deepEqual(rows[0], [...schema.headers[name]], name + ' snapshot header');
   }
   assert.deepEqual(JSON.parse(py(IMPORT + 'import json; print(json.dumps(u.HEADERS))')), Object.fromEntries(['priced', 'b1', 'bakutech', 'support', 'wishlist'].map((n) => [n, [...schema.headers[n]]])));
@@ -38,11 +38,11 @@ test('the schema agrees with itself and with the standalone model', () => {
 
 test('no dashboard script keeps its own copy of a schema list', () => {
   const lists = [/\['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus'\]/, /'Battle Brawlers', 'New Vestroia', 'Gundalian Invaders', 'Mechtanium Surge'/, /\['High', 'Normal', 'Low'\]/, /Trap: 'New Vestroia'/];
-  for (const f of fs.readdirSync(path.join(ROOT, 'dashboard')).filter((f) => f.endsWith('.js') && f !== 'schema.js')) {
-    const text = fs.readFileSync(path.join(ROOT, 'dashboard', f), 'utf8');
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/dashboard')).filter((f) => f.endsWith('.js') && f !== 'schema.js')) {
+    const text = fs.readFileSync(path.join(ROOT, 'web/dashboard', f), 'utf8');
     for (const re of lists) assert.ok(!re.test(text), `${f} repeats ${re}`);
   }
-  const html = fs.readFileSync(path.join(ROOT, 'dashboard/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'web/dashboard/index.html'), 'utf8');
   const order = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   for (const f of ['mold.js', 'core.js', 'config.js', 'card.js', 'wish.js', 'support.js']) {
     assert.ok(order.indexOf('schema.js') < order.indexOf(f), 'schema.js loads before ' + f);
@@ -52,14 +52,14 @@ test('no dashboard script keeps its own copy of a schema list', () => {
 // A scratch copy of the importer, its schema and the snapshots, so these tests never touch data/.
 const sandbox = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-import-'));
-  for (const d of ['tools', 'dashboard', 'data']) fs.mkdirSync(path.join(dir, d));
+  for (const d of ['tools', 'web/dashboard', 'web/data']) fs.mkdirSync(path.join(dir, d),{recursive:true});
   fs.copyFileSync(path.join(ROOT, 'tools/update_data.py'), path.join(dir, 'tools/update_data.py'));
-  fs.copyFileSync(path.join(ROOT, 'dashboard/schema.js'), path.join(dir, 'dashboard/schema.js'));
-  for (const n of ['priced', 'b1', 'bakutech', 'support', 'wishlist']) fs.copyFileSync(path.join(ROOT, 'data', n + '.json'), path.join(dir, 'data', n + '.json'));
+  fs.copyFileSync(path.join(ROOT, 'web/dashboard/schema.js'), path.join(dir, 'web/dashboard/schema.js'));
+  for (const n of ['priced', 'b1', 'bakutech', 'support', 'wishlist']) fs.copyFileSync(path.join(ROOT, 'web/data', n + '.json'), path.join(dir, 'web/data', n + '.json'));
   return dir;
 };
 const csv = (rows) => rows.map((r) => r.map((c) => /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n') + '\n';
-const snapshot = (dir) => Object.fromEntries(fs.readdirSync(path.join(dir, 'data')).map((f) => [f, fs.readFileSync(path.join(dir, 'data', f), 'utf8')]));
+const snapshot = (dir) => Object.fromEntries(fs.readdirSync(path.join(dir, 'web/data')).map((f) => [f, fs.readFileSync(path.join(dir, 'web/data', f), 'utf8')]));
 
 test('a batch with one bad CSV changes nothing', () => {
   const dir = sandbox(), before = snapshot(dir);
@@ -100,13 +100,13 @@ test('a clean batch writes every file and validates', () => {
   fs.writeFileSync(path.join(dir, 'support.csv'), csv(sup));
   const r = spawnSync('python3', ['-I', 'tools/update_data.py', 'support.csv'], {cwd: dir, encoding: 'utf8'});
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'data/support.json'), 'utf8')).values, sup);
-  assert.deepEqual(fs.readdirSync(path.join(dir, 'data')).sort(), ['b1.json', 'bakutech.json', 'priced.json', 'support.json', 'wishlist.json']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'web/data/support.json'), 'utf8')).values, sup);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'web/data')).sort(), ['b1.json', 'bakutech.json', 'priced.json', 'support.json', 'wishlist.json']);
   assert.equal(spawnSync('python3', ['-I', 'tools/update_data.py', '--check'], {cwd: dir}).status, 0);
 });
 
 test('every JSON snapshot has the exact importer format', () => {
-  const code = IMPORT + "import pathlib, json\nfor p in pathlib.Path('data').glob('*.json'):\n    raw = p.read_bytes()\n    assert raw == u.serialize(json.loads(raw)['values']).encode('utf-8'), str(p)\n";
+  const code = IMPORT + "import pathlib, json\nfor p in pathlib.Path('web/data').glob('*.json'):\n    raw = p.read_bytes()\n    assert raw == u.serialize(json.loads(raw)['values']).encode('utf-8'), str(p)\n";
   py(code);
 });
 
@@ -119,7 +119,7 @@ test('Wishlist CSV round-trips without changing rows or their order', () => {
     const r = spawnSync('python3', ['-I', 'tools/update_data.py', 'Wishlist.csv'], {cwd: dir, encoding: 'utf8'});
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(snapshot(dir), before);
-    const p = path.join(dir, 'data/wishlist.json');
+    const p = path.join(dir, 'web/data/wishlist.json');
     fs.writeFileSync(p, JSON.stringify({values: rows}, null, 2));
     const bad = spawnSync('python3', ['-I', 'tools/update_data.py', '--check'], {cwd: dir, encoding: 'utf8'});
     assert.equal(bad.status, 1);

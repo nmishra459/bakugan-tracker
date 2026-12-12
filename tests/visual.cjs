@@ -3,6 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{PNG}=require('pngjs'),pixelmatch=require('pixelmatch');
 const ROOT=path.resolve(__dirname,'..'),REF=path.resolve(process.env.BK_VISUAL_REFERENCE||'');
+const {webFile}=require('./web-root.cjs');
 const OUT=path.resolve(process.env.BK_VISUAL_OUTPUT||'visual-results');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
 function serve(root){
@@ -10,8 +11,8 @@ function serve(root){
  const server=http.createServer((req,res)=>{
   const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/+/,'')||'index.html';
   // Freeze inventory and photos to the reference so regular inventory updates do not invalidate UI baselines.
-  const base=rel.startsWith('data/')?REF:root, file=path.resolve(base,rel);
-  if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
+  const base=rel.startsWith('data/')?REF:root, file=webFile(base,rel);
+  if(!file){res.writeHead(404);res.end();return;}
   res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
  }).listen(0,'127.0.0.1',()=>resolve({server,url:'http://127.0.0.1:'+server.address().port+'/'}));
  });
@@ -97,7 +98,7 @@ async function capture(browser,url,kind){
 }
 const results=[];
 (async()=>{
- assert.ok(process.env.BK_VISUAL_REFERENCE&&fs.existsSync(path.join(REF,'index.html')),'Set BK_VISUAL_REFERENCE to the checked-out reference revision');
+ assert.ok(process.env.BK_VISUAL_REFERENCE&&webFile(REF,'index.html'),'Set BK_VISUAL_REFERENCE to the checked-out reference revision');
  for(const dir of ['reference','actual','diff'])fs.mkdirSync(path.join(OUT,dir),{recursive:true});
  const a=await serve(REF),b=await serve(ROOT);let browser;
  try{

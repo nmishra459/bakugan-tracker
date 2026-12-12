@@ -4,22 +4,23 @@ Technical reference for Bakugan Tracker. For downloads and the feature overview,
 
 ## Running the static site
 
-Serve the repo folder over HTTP and open it:
+Stage the web application and serve it over HTTP:
 
 ```
-python3 -m http.server 8000
+node tools/web-build.cjs
+python3 -m http.server 8000 --directory web-dist
 # then open http://localhost:8000
 ```
 
-Opening `index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), at https://nmishra459.github.io/bakugan-tracker/.
+Opening `web/index.html` straight from disk won't work, since browsers block the data files over `file://`. It also runs on GitHub Pages (Settings → Pages → Source → GitHub Actions), at https://nmishra459.github.io/bakugan-tracker/.
 
-The static site reads the bundled snapshot in `data/`. Collection, Wishlist and Edit share the same implementation as the Windows app. Collection records and Wishlist entries can be edited locally; the published snapshot remains unchanged. Optional cross-device sync is documented in [SYNC.md](SYNC.md). The separate live dashboard runtime can connect to the Google Sheet.
+The static site reads the bundled snapshot in `web/data/`. Collection, Wishlist and Edit share the same implementation as the Windows app. Collection records and Wishlist entries can be edited locally; the published snapshot remains unchanged. Optional cross-device sync is documented in [SYNC.md](SYNC.md). The separate live dashboard runtime can connect to the Google Sheet.
 
 ### Backup and restore (static site)
 
 **Backup** in the top bar opens three tiles: **JSON**, **ZIP + photos** and **Import**.
 
-- **JSON**: the four collection datasets, the Wishlist (including Cards) and dashboard preferences. Photos are listed by ID and still come from the published `data/photos/`.
+- **JSON**: the four collection datasets, the Wishlist (including Cards) and dashboard preferences. Photos are listed by ID and still come from the published `web/data/photos/`.
 - **ZIP with photos**: the same `backup.json`, a `photos.json` manifest and every Wishlist photo this browser can read. Identical photos are stored once (by SHA-256). Restoring a ZIP keeps its photos in this browser (IndexedDB), so they show even if the published copies change or go away.
 
 Choose either file to restore. Before anything changes the dialog shows added, removed and changed rows per dataset, how many photos the archive carries, and how many unknown settings it will skip. Every part is checked first: dataset headers, IDs and values; settings (only known preferences; caches and reserved keys are never restored); and for a ZIP, file names, sizes, file count, checksums, image types and the manifest. If any check or write fails, nothing changes. Version 1 backups still restore and keep the current Wishlist, and backups made before the Support tab lost its Diecast column are converted on restore (a ticked box becomes "Diecast" in the piece's notes).
@@ -34,11 +35,11 @@ Download each tab of the sheet as CSV (File > Download > Comma-separated values)
 python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 ```
 
-This rewrites `data/priced.json`, `data/b1.json`, `data/bakutech.json`, `data/support.json` and `data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit snapshots to update GitHub Pages; bump the application version when publishing a new desktop release.
+This rewrites `web/data/priced.json`, `web/data/b1.json`, `web/data/bakutech.json`, `web/data/support.json` and `web/data/wishlist.json`, in one compact line each so a changed cell is a one-line diff. Always update snapshots this way; `--check` rejects files in any other format. Every file is checked before any is written, and the batch is applied whole or not at all: if one file fails to validate or to write, every snapshot stays as it was. `python3 tools/update_data.py --check` validates the committed snapshots. Commit snapshots to update GitHub Pages; bump the application version when publishing a new desktop release.
 
-Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
+Attributes, seasons, accents, Support categories and their seasons, sheet headers and Wishlist kinds and statuses are defined once, in `web/dashboard/schema.js`. The page reads it as a script; the importer reads the JSON between its `/*SCHEMA*/` and `/*END*/` markers without running JavaScript.
 
-The wishlist is `data/wishlist.json` (the Wishlist tab) with its photos in `data/photos/`, one file per photo, named by the dashboard's photo id.
+The wishlist is `web/data/wishlist.json` (the Wishlist tab) with its photos in `web/data/photos/`, one file per photo, named by the dashboard's photo id.
 
 ## What's on the page
 
@@ -98,7 +99,7 @@ Colors depend on the season the mold debuted in:
 ## Files
 
 ```
-dashboard/
+web/dashboard/
   index.html        the page markup; loads the files below in order
   style.css         dark theme styles
   light.css         light theme overrides (scoped to .bk.light)
@@ -144,26 +145,26 @@ dashboard/
   meta.json         dashboard title
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
-index.html          the static site: loads d3, the runtime stand-in and the page above
-standalone/         runtime.js (collection persistence and runtime integration), runtime-data.js (loaders and calculations),
+web/index.html      the static site: loads d3, the runtime stand-in and the page above
+web/runtime/        runtime.js (collection persistence and runtime integration), runtime-data.js (loaders and calculations),
                     runtime-draw.js (render scheduling), runtime-page.js (page assembly and startup), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
                     IndexedDB), desktop-update.js (native update controls), desktop-update.css (shared footer), settings-dialogs.css (sync/offline dialogs), and page chrome
 src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, docs/DESKTOP.md explains it
-data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
+web/data/           snapshot of the sheet tabs, in the same shape the Google Sheets API returns
 tools/              CSV importer, desktop asset staging, installer artwork, signing and release manifest utilities
 tests/              node --test tests/*.test.cjs (the browser tests need Playwright and Chromium);
                     visual.cjs compares screenshots with a pinned reference, performance.cjs measures timings
-vendor/             d3 7.9.0 (ISC license)
+web/vendor/         d3 7.9.0 (ISC license)
 ```
 
 The sheet also has a **Seasons** tab mapping each mold to the season it debuted in; the B2 tab's Season column looks it up.
 
-`dashboard/index.html` runs inside a dashboard runtime that supplies `dash` (data loading, calcs, drawings), `d3`, and a `runtime` object for connector, user, asset and download access. `standalone/runtime.js` provides the same `dash` calls for the static site, reading `data/` instead. In the live dashboard the datasets read the sheet through the Google Sheets connector with the viewer's own Google access.
+`web/dashboard/index.html` runs inside a dashboard runtime that supplies `dash` (data loading, calcs, drawings), `d3`, and a `runtime` object for connector, user, asset and download access. `web/runtime/runtime.js` provides the same `dash` calls for the static site, reading `web/data/` instead. In the live dashboard the datasets read the sheet through the Google Sheets connector with the viewer's own Google access.
 
 ### Stylesheet structure
 
-Dashboard stylesheets load in the order declared in `dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) and `search.css` follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
+Dashboard stylesheets load in the order declared in `web/dashboard/index.html`. The original stylesheet is split at top-level section boundaries, preserving the cascade. `style.css` holds foundations, followed by `piece-card.css`, `navigation-wishlist.css`, `filters-shared-ui.css`, `breakdown.css`, `surface-editor.css`, `support.css` and `compact-wishlist.css`. Theme and small layout overrides (`light.css`, `extra.css`) and `search.css` follow these files. Keep relative asset paths and stylesheet order intact when moving rules.
 
 Universal search (`/` or Ctrl/Cmd+K) indexes owned Bakugan, Support and Wishlist entries including cards. Search names, attributes, finishes, seasons, notes, IDs and Wishlist categories; results open the existing piece or photo viewer. Unnamed photos are indexed by their recorded category and ID, not inferred from their image.
 
@@ -183,7 +184,7 @@ Run `node tests/performance.cjs` after installing Playwright and Chromium. The b
 
 ## Shared collection storage
 
-The persistence contract in standalone/collection-store.js is independent of the rendering layer and storage engine. An adapter implements read() and atomic compareAndSwap(expectedRevision, nextEnvelope). The envelope has schema 1, a monotonic revision, a validated portable version-2 backup (or null for published defaults), and a content-addressed photo map. Reset increments the revision rather than deleting it, so older writers cannot resurrect deleted data.
+The persistence contract in web/runtime/collection-store.js is independent of the rendering layer and storage engine. An adapter implements read() and atomic compareAndSwap(expectedRevision, nextEnvelope). The envelope has schema 1, a monotonic revision, a validated portable version-2 backup (or null for published defaults), and a content-addressed photo map. Reset increments the revision rather than deleting it, so older writers cannot resurrect deleted data.
 
 The web adapter stores the envelope and photo map in one IndexedDB transaction in the existing bk-photos database. Imported photo blobs are written before the commit and referenced by SHA-256. Old localStorage backups are migrated only after validation and a successful commit. Existing JSON and ZIP exports keep their formats. UI preferences remain localStorage-based and are rolled back on rejected writes. Unreferenced blobs are retained for now so an older open window can still export its own revision; later garbage collection must account for active readers.
 
@@ -197,7 +198,7 @@ The desktop staging script inserts native-adapter.js before runtime.js. Tauri ex
 
 The nine-dot toggle turns Inventory tiers into strips of 15px balls with band headers (range, count, share, value, median) and no names or prices. It is hidden at 600px and below. The choice is stored in `bk-tier-compact`, set aside on phones and restored on desktop.
 
-Motion is FLIP on the real ball nodes (`dashboard/pieces.js`); only `transform` and `opacity` animate:
+Motion is FLIP on the real ball nodes (`web/dashboard/pieces.js`); only `transform` and `opacity` animate:
 
 1. Read every laid-out ball once.
 2. Toggle the layout and read again.
@@ -219,6 +220,10 @@ Rules that must not regress:
 - Use one task per branch from the latest `main`; direct changes to `main` require owner approval. Do not open pull requests, issues or comments unless requested.
 - Run the checks documented in the README before pushing. For visible changes, capture desktop and mobile screenshots in both themes.
 - Use flat solid colours, clear control symbols, balanced grids and in-place transitions. Preserve reduced-motion support and avoid dropped frames.
-- Runtime modules in `standalone/` receive what they depend on as arguments (`bkCreateRuntimeData(modelApi, schedule)`, `bkCreateDrawScheduler(readData)`, `bkStartDashboard({…, datasetNames})`), so each can be tested on its own in `tests/runtime-modules.test.cjs`. Dashboard scripts share state only through named `window.bk*` objects such as `bkDom` and `bkBallArt`, never through top-level bindings.
+- Runtime modules in `web/runtime/` receive what they depend on as arguments (`bkCreateRuntimeData(modelApi, schedule)`, `bkCreateDrawScheduler(readData)`, `bkStartDashboard({…, datasetNames})`), so each can be tested on its own in `tests/runtime-modules.test.cjs`. Dashboard scripts share state only through named `window.bk*` objects such as `bkDom` and `bkBallArt`, never through top-level bindings.
 - A drawing is mounted once per element. Listeners it attaches to `window` or `document` use an `AbortController` signal that its `unmount` aborts; observers and timers are released there too.
 - Update published snapshots through `tools/update_data.py`; local edits and sync must not change the published data. Preserve the centralized schema and legacy backup migration, including conversion of the former Support Diecast column into notes.
+
+### Web deployment
+
+`web/` contains the deployable application sources. `node tools/web-build.cjs` stages them in `web-dist/` together with the root license, release history, and `legal/`. The production Pages job publishes that directory after Collection checks succeed on main. Set the repository Pages source to GitHub Actions before merging the layout migration. The published site URL, service-worker scope, storage identifiers and photo URLs remain unchanged. Vercel is for manual previews only; its output directory is `web-dist/`.

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),pkgPath=path.join(root,'package.json'),publicPath=path.join(root,'version.json'),lockPath=path.join(root,'package-lock.json');
+const root=path.resolve(__dirname,'..'),pkgPath=path.join(root,'package.json'),publicPath=path.join(root,'web/version.json'),lockPath=path.join(root,'package-lock.json');
 const pkg=JSON.parse(fs.readFileSync(pkgPath,'utf8'));
 const valid=v=>typeof v==='string'&&/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v);
 if(!valid(pkg.version))throw Error('Invalid package version');

@@ -20,15 +20,15 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 test('the staged desktop build lists every runtime asset and nothing else', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'tools/desktop-build.cjs')], {stdio: 'pipe'});
-  assert.equal((fs.readFileSync(path.join(ROOT,'desktop-dist/index.html'),'utf8').match(/href="standalone\/desktop-update\.css"/g)||[]).length,1);
-  for (const p of ['standalone/runtime.js', 'standalone/runtime-data.js', 'standalone/runtime-draw.js', 'standalone/runtime-page.js', 'standalone/settings-dialogs.css','CHANGELOG.md','LICENSE', 'THIRD-PARTY-NOTICES.md', 'vendor/LICENSE-d3.txt', 'dashboard/LICENSE-html-to-image.txt', 'dashboard/fonts/OFL-ChakraPetch.txt', 'dashboard/fonts/OFL-RussoOne.txt', 'index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/breakdown-field.js', 'desktop-scripts/breakdown-summary.js', 'desktop-scripts/price-spread.js', 'desktop-scripts/inventory-tiers.js', 'desktop-scripts/inventory-table.js', 'desktop-scripts/showcase.js', 'desktop-scripts/support-inventory.js', 'desktop-scripts/support-showcase.js', 'desktop-scripts/support-breakdown.js', 'desktop-scripts/wish.js', 'desktop-scripts/wish-legacy.js', 'desktop-scripts/wish-edit.js', 'desktop-scripts/wish-gallery.js', 'desktop-scripts/wish-viewer.js', 'desktop-scripts/wish-data.js', 'desktop-scripts/champions.js', 'desktop-scripts/snapshot-export.js', 'desktop-scripts/dom.js', 'desktop-scripts/card-motion.js', 'desktop-scripts/card.js', 'desktop-scripts/card-extras.js', 'desktop-scripts/config-fields.js', 'desktop-scripts/config-legacy.js', 'desktop-scripts/config.js', 'desktop-scripts/mode.js', 'standalone/archive.js', 'vendor', 'data/wishlist.json']) {
+  assert.equal((fs.readFileSync(path.join(ROOT,'desktop-dist/index.html'),'utf8').match(/href="runtime\/desktop-update\.css"/g)||[]).length,1);
+  for (const p of ['runtime/runtime.js', 'runtime/runtime-data.js', 'runtime/runtime-draw.js', 'runtime/runtime-page.js', 'runtime/settings-dialogs.css','CHANGELOG.md','LICENSE', 'legal/THIRD-PARTY-NOTICES.md', 'vendor/LICENSE-d3.txt', 'dashboard/LICENSE-html-to-image.txt', 'dashboard/fonts/OFL-ChakraPetch.txt', 'dashboard/fonts/OFL-RussoOne.txt', 'index.html', 'favicon.svg', 'dashboard/index.html', 'dashboard/schema.js', 'desktop-scripts/breakdown-field.js', 'desktop-scripts/breakdown-summary.js', 'desktop-scripts/price-spread.js', 'desktop-scripts/inventory-tiers.js', 'desktop-scripts/inventory-table.js', 'desktop-scripts/showcase.js', 'desktop-scripts/support-inventory.js', 'desktop-scripts/support-showcase.js', 'desktop-scripts/support-breakdown.js', 'desktop-scripts/wish.js', 'desktop-scripts/wish-legacy.js', 'desktop-scripts/wish-edit.js', 'desktop-scripts/wish-gallery.js', 'desktop-scripts/wish-viewer.js', 'desktop-scripts/wish-data.js', 'desktop-scripts/champions.js', 'desktop-scripts/snapshot-export.js', 'desktop-scripts/dom.js', 'desktop-scripts/card-motion.js', 'desktop-scripts/card.js', 'desktop-scripts/card-extras.js', 'desktop-scripts/config-fields.js', 'desktop-scripts/config-legacy.js', 'desktop-scripts/config.js', 'desktop-scripts/mode.js', 'runtime/archive.js', 'vendor', 'data/wishlist.json']) {
     assert.ok(fs.existsSync(path.join(DIST, p)), p);
   }
   for (const p of ['tests', 'tools', 'src-tauri', 'node_modules', '.github']) assert.ok(!fs.existsSync(path.join(DIST, p)), p + ' is not shipped');
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   assert.match(html, /<title>Bakugan Tracker<\/title>/);
   assert.equal(fs.readFileSync(path.join(DIST,'favicon.svg'),'utf8'),fs.readFileSync(path.join(ROOT,'src-tauri/app-icon.svg'),'utf8'));
-  assert.doesNotMatch(html, /standalone\/desktop\.(?:js|css)/);
+  assert.doesNotMatch(html, /runtime\/desktop\.(?:js|css)/);
   assert.match(html, /desktop-scripts\/mode\.js/);
   const dashboard=fs.readFileSync(path.join(DIST,'dashboard/index.html'),'utf8');
   for(const [,name] of dashboard.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(fs.existsSync(path.join(DIST,'desktop-scripts',name)),name);
@@ -172,7 +172,9 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       for(let i=0;i<100&&native.icons.length===initialIcons;i++)await p.waitForTimeout(50);
       assert.ok(native.icons.length>initialIcons);
       const ventusIcon=native.icons.at(-1);
-      assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+      await wait(()=>!document.querySelector('.bk-footer-ball-outgoing'));
+      assert.equal(await trigger.locator('img').count(),1);
+      assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
       assert.equal(await p.locator('.bk-update-meta > .bk-update-credit + .bk-legal-open').count(),1);
       assert.equal(await p.locator('.bk').evaluate(el=>getComputedStyle(el).paddingBottom),'12px');
@@ -189,7 +191,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       await trigger.waitFor({state:'visible'});
       for(let i=0;i<100&&native.icons.length===beforeReload;i++)await p.waitForTimeout(50);
       assert.ok(native.icons.length>beforeReload);assert.deepEqual(native.icons.at(-1),ventusIcon);
-      assert.equal(await trigger.locator('img').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+      assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
 
     } finally {await migration.close();}
   });

@@ -5,13 +5,14 @@ const path=require('node:path');
 const http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
+const {webFile}=require('./web-root.cjs');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'};
 const serve=()=>new Promise(resolve=>{
  const s=http.createServer((req,res)=>{
   let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   if(p.endsWith('/'))p+='index.html';
-  const file=path.resolve(root,'.'+p);
-  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
+  const file=webFile(root,p);
+  if(!file){res.writeHead(404);return res.end();}
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
  }).listen(0,'127.0.0.1',()=>resolve(s));
 });

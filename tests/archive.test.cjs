@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const model = require('../standalone/model.js');
-const archive = require('../standalone/archive.js');
+const model = require('../web/runtime/model.js');
+const archive = require('../web/runtime/archive.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '../web');
 const data = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', n + '.json'), 'utf8'));
 const backup = () => model.validateBackup({format: 'bakugan-tracker', version: 2, datasets: Object.fromEntries(model.allNames.map((n) => [n, data(n)])),
   settings: {'bk-theme': 'light', 'bk-tier-compact': '1'}});

@@ -9,12 +9,13 @@ const path = require('node:path');
 let chromium = null;
 try { ({chromium} = require('playwright')); } catch (e) {}
 const ROOT = path.join(__dirname, '..');
+const {webFile}=require('./web-root.cjs');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'};
 const serve = () => new Promise((res) => {
   const s = http.createServer((req, rsp) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
-    const f = path.join(ROOT, p);
-    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+    const f = webFile(ROOT,p);
+    if (!f) { rsp.writeHead(404); rsp.end(); return; }
     rsp.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(rsp);
   }).listen(0, '127.0.0.1', () => res(s));
 });
