@@ -12,9 +12,9 @@ const SCHEMA = /*SCHEMA*/{
   "supportSeasons": {"Trap": "New Vestroia", "Battle Gear": "Gundalian Invaders", "Mobile Assault": "Gundalian Invaders",
     "BakuNano": "Mechtanium Surge", "Battle Suit": "Mechtanium Surge", "Mechtogan": "Mechtanium Surge"},
   "headers": {
-    "priced": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Est. Value (USD)", "Season"],
-    "b1": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)"],
-    "bakutech": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)"],
+    "priced": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Est. Value (USD)", "Season", "G-Power"],
+    "b1": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)", "G-Power"],
+    "bakutech": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)", "G-Power"],
     "support": ["#", "Name", "Type", "Season", "Attribute", "Accent", "Est. Value (USD)", "Notes"],
     "wishlist": ["ID", "Section", "Group", "Kind", "Tag", "Photo", "Status", "Name"]
   },

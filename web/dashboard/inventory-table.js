@@ -20,7 +20,7 @@ const ths = el.closest('table') ? [...el.closest('table').querySelectorAll('thea
 const mark = () => ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.field === st.key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
 ths.forEach((th) => {
 th.tabIndex = 0; th.classList.add('sortable');
-const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' ? -1 : 1; } mark(); rerun(); };
+const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' || k === 'gPower' ? -1 : 1; } mark(); rerun(); };
 th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 });
 mark();
@@ -32,7 +32,7 @@ if (d.status !== 'ok') { if (d.status === 'error') el.replaceChildren(); return;
 const rows = d.data.filter(st.f.pass)
 .sort((x, y) => {
 const k = st.key;
-if (k === 'value') { if (x.value == null || y.value == null) return (x.value == null) - (y.value == null); return st.dir * (x.value - y.value) || x.bakugan.localeCompare(y.bakugan); }
+if (k === 'value' || k === 'gPower') { if (x[k] == null || y[k] == null) return (x[k] == null) - (y[k] == null); return st.dir * (x[k] - y[k]) || x.bakugan.localeCompare(y.bakugan); }
 const a = String((k === 'attribute' ? (x.attribute || 'zzz') : x[k]) || ''), b = String((k === 'attribute' ? (y.attribute || 'zzz') : y[k]) || '');
 if (!a !== !b) return !a - !b;
 return st.dir * a.localeCompare(b) || (y.value ?? -1) - (x.value ?? -1);
@@ -46,15 +46,15 @@ if (!prev || prev.rows.length !== rows.length || prev.filtered !== filtered || p
 const shown = rows.slice(0, st.limit);
 const more = [];
 if (rows.length > shown.length) {
-const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 4;
+const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 5;
 const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Show all ' + rows.length;
 b.addEventListener('click', (ev) => { ev.stopPropagation(); st.limit = Infinity; dash.draw('table'); });
 c.append(b); tr.append(c); more.push(tr);
 } else if (!rows.length) {
-const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 4; c.textContent = 'No pieces match.'; tr.append(c); more.push(tr);
+const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 5; c.textContent = 'No pieces match.'; tr.append(c); more.push(tr);
 }
 const sig = [st.f.sig(), st.key, st.dir].join('|');
-const body = sig + '#' + st.limit + '#' + [...st.open].join(',') + '#' + shown.map((r) => r.id + ':' + r.value + ':' + r.finish + ':' + r.notes).join('|');
+const body = sig + '#' + st.limit + '#' + [...st.open].join(',') + '#' + shown.map((r) => r.id + ':' + r.value + ':' + r.gPower + ':' + r.finish + ':' + r.notes).join('|');
 if (st.body === body && el.childElementCount) return;
 st.body = body;
 // Rows rise in only when the filters or sort change, never on a data refresh or a row opening.
@@ -68,7 +68,7 @@ const ic = attrIcon(r.group); ic.style.background = ballBg(r);
 at.append(ic, Object.assign(document.createElement('span'), {className: 'bk-atxt', textContent: r.attribute || (/rainbow/i.test(r.finish || '') ? 'Rainbow' : '—')}));
 const nm = td(r.bakugan);
 if (r.finish) nm.append(Object.assign(document.createElement('small'), {className: 'bk-ttr', textContent: r.finish}));
-tr.append(nm, at, td(r.finish), td(r.value == null ? '—' : money(r.value), 'num'));
+tr.append(nm, at, td(r.finish), td(r.gPower == null ? '—' : r.gPower + ' G', 'num'), td(r.value == null ? '—' : money(r.value), 'num'));
 if (r.notes) {
 tr.classList.add('has-notes');
 const ni = document.createElement('span'); ni.className = 'bk-nico'; ni.title = r.notes; ni.setAttribute('aria-label', 'Notes: ' + r.notes);

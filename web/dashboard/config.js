@@ -23,7 +23,7 @@ const STYPES = window.BK_SUP.types, ACCENTS = ['', ...window.bkSchema.accents];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'G', label: 'Value'}, {k: 'notes', c: 'H', label: 'Notes'}];
-const colsOf = (t) => (t.support ? SCOLS : COLS.filter((c) => !c.onlySeason || t.season));
+const colsOf = (t) => (t.support ? SCOLS : [...COLS.filter((c) => !c.onlySeason || t.season), ...(local ? [{k:'gPower', c:t.season?'H':'G', label:'G-Power'}] : [])]);
 const nameOf = (r) => r.bakugan || r.name || '';
 const {mk} = window.bkDom;
 const E = {tab: 'priced', q: '', msg: null};
@@ -57,7 +57,7 @@ if(local){
  const original=el.dataset.orig, expected=Number(el.dataset.revision);
  const current=localRow(t,id);
  if(!current){say('Record no longer exists.',true);return;}
- const next=current.slice();next[col.c.charCodeAt(0)-65]=cellOut(k,val);
+ const next=current.slice();while(next.length<window.bkSchema.headers[t.id].length)next.push('');next[col.c.charCodeAt(0)-65]=cellOut(k,val);
  el.classList.add('busy');
  return localWrite({type:'update',dataset:t.id,id:String(id),row:next},expected).then(()=>{
   el.dataset.orig=val;el.dataset.revision=String(local.revision());el.classList.add('ok');
@@ -108,7 +108,7 @@ const {field,closeMenu} = window.bkEditorFields;
 
 // ---- the table ----
 const cache = {}; // per tab: {key, tbody, rows: [{tr, text}]}
-const keyOf = (d) => d.data.map((r) => [r.row, r.num, r.bakugan, r.name, r.type, r.attribute, r.accent, r.diecast, r.finish, r.notes, r.value, r.season].join('\u0001')).join('\u0002');
+const keyOf = (d) => d.data.map((r) => [r.row, r.num, r.bakugan, r.name, r.type, r.attribute, r.accent, r.diecast, r.finish, r.notes, r.value, r.season, r.gPower].join('\u0001')).join('\u0002');
 let ui = null, setAdding = () => {};
 const applyFilter = () => {
 if (!ui) return;
@@ -141,8 +141,8 @@ const tr = mk('tr'); if(local)tr.dataset.revision=String(local.revision()); tr.a
 // A B2 row noting another size or line (a 36 mm BakuBlaster, say) is marked for a look rather than moved.
 const odd = t.id === 'priced' && /\b\d{2}\s?mm\b|bakublaster|bakutech/i.test([r.finish, r.notes].join(' '));
 if (odd) { tr.classList.add('bk-ed-odd'); tr.title = 'Not a standard B2 size: check where this belongs'; }
-cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
-const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
+cols.forEach((c) => { const td = mk('td', (c.k === 'value' || c.k === 'gPower') ? 'num' : c.k === 'season' ? 'sea' : null);
+const v = c.k === 'value' ? (r.value == null ? '' : ' c.bool ? !!r[c.k] : (r[c.k] || '');
 if (c.bool) td.className = 'tick';
 const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(local){f.dataset.revision=String(local.revision());f.addEventListener('focus',()=>{if(Number(f.dataset.revision)!==local.revision()&&f.value===f.dataset.orig)dash.draw('editor');});}td.append(f);tr.append(td); });
 const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + nameOf(r));
@@ -161,7 +161,119 @@ return {tbody: tb, rows};
 };
 const headOf = (t) => {
 const cols = colsOf(t), hr = mk('tr');
-hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : c.bool ? 'tick' : null, c.k === 'season' ? 'Szn' : c.bool ? 'Die' : c.label)), mk('th', 'x'));
+hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', (c.k === 'value' || c.k === 'gPower') ? 'num' : c.k === 'season' ? 'sea' : c.bool ? 'tick' : null, c.k === 'season' ? 'Szn' : c.bool ? 'Die' : c.label)), mk('th', 'x'));
+const th = mk('thead'); th.append(hr); return th;
+};
+
+dash.draw('editor', {
+mount: (el) => {
+warm();
+// Rows aren't rebuilt while a cell is being edited; they catch up when it's left.
+el.addEventListener('focusout', () => setTimeout(() => { if (!editing() && el.dataset.stale) { delete el.dataset.stale; dash.draw('editor'); } }, 0));
+// While this tab is open, pick up edits made in the Sheet every minute (just the tab on show).
+const tick = setInterval(() => { const pg = document.getElementById('config'); if (pg && !pg.hidden && !pg.classList.contains('bk-off') && !document.hidden && !editing()) resync([E.tab], 0); }, 60000);
+// The bar and table frame are built once and kept, so search keeps its focus and nothing flickers.
+const bar = mk('div', 'bk-ed-bar');
+const seg = mk('div', 'bk-fmode bk-ed-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sheet tab');
+const tabBtns = TABS.map((x) => { const b = mk('button'); b.type = 'button'; b.dataset.tab = x.id; b.append(mk('span', null, x.label), mk('span', 'n'));
+b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.label; dash.draw('editor'); }); seg.append(b); return b; });
+const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).label; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
+qi.addEventListener('input', () => { E.q = qi.value; applyFilter(); });
+const add = mk('button', 'bk-ed-add', '+ Add piece'); add.type = 'button';
+const sync = mk('button', 'bk-ed-sync'); sync.type = 'button'; sync.title = 'Pull the latest from Google Sheets';
+sync.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9M4 5v4h4M4 13a8 8 0 0 0 14.3 4.9M20 19v-4h-4"/></svg>';
+const syncTxt = mk('span', null, 'Sync'); sync.append(syncTxt);
+sync.addEventListener('click', () => resync(null, 0));
+const open = mk('a', 'bk-ed-open', 'Sheet ↗'); open.href = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/edit'; open.target = '_blank'; open.rel = 'noopener';
+bar.append(seg, qi, add, sync, open);
+if(local){
+ const historyButton=(label,path)=>{
+  const b=mk('button','bk-ed-history');b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+path+'"/></svg>';return b;
+ };
+ const undo=historyButton('Undo','M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12'),redo=historyButton('Redo','m15 5 5 5-5 5m5-5H10a6 6 0 0 0 0 12');
+ const paint=()=>{undo.disabled=localBusy||!local.canUndo();redo.disabled=localBusy||!local.canRedo();};
+ paintHistory=paint;
+ const travel=async dir=>{if(localBusy)return;localBusy=true;paint();try{await local[dir]();say(dir==='undo'?'Change undone.':'Change redone.');}catch(e){say(e.message,true);}finally{localBusy=false;paint();dash.draw('editor');}};
+ undo.onclick=()=>travel('undo');redo.onclick=()=>travel('redo');
+ bar.append(undo,redo);paint();window.addEventListener('bk:collection-refresh',paint);
+}
+const msg = mk('p', 'bk-ed-msg'); msg.setAttribute('role', 'status'); msg.hidden = true;
+const wrap = mk('div', 'bk-ed-wrap'), tbl = mk('table', 'bk-ed-t');
+wrap.append(tbl);
+const foot = mk('p', 'bk-ed-foot');
+const footerRow = mk('div', 'bk-ed-footer-row');
+const settings = el.closest('#config')?.querySelector('.bk-collection-settings');
+footerRow.append(foot);
+if (settings) footerRow.append(settings);
+el.replaceChildren(bar, msg, wrap, footerRow);
+// Adding puts one blank row at the top of the table; Save or × takes it away.
+let newTr = null;
+setAdding = (on) => {
+add.disabled = on;
+if (!on) { if (newTr) newTr.remove(); newTr = null; return; }
+const t = tabOf(E.tab), cols = colsOf(t);
+const tr = mk('tr', 'bk-ed-new'), vals = t.support ? {name: '', type: 'Trap', attribute: '', accent: '', value: '', season: '', notes: ''} : {bakugan: '', attribute: '', finish: '', notes: '', value: '', season: ''};
+tr.append(mk('td', 'n', 'New'));
+cols.forEach((c) => { const td = mk('td', c.k === 'season' ? 'sea' : c.bool ? 'tick' : null), f = field(c, c.opts ? vals[c.k] || '' : c.bool ? false : '', (v) => { vals[c.k] = v; }); if (!c.opts) f.addEventListener('input', () => { vals[c.k] = f.value; }); td.append(f); tr.append(td); });
+const td = mk('td', 'x'), ok = mk('button', 'bk-ed-save', 'Save'), no = mk('button', 'bk-ed-cancel', '×'); ok.type = no.type = 'button'; no.setAttribute('aria-label', 'Cancel');
+tr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();if(!ok.disabled)addRow(t,vals,ok,tr);}if(e.key==='Escape'){e.preventDefault();setAdding(false);}});
+ok.addEventListener('click', () => addRow(t, vals, ok, tr)); no.addEventListener('click', () => setAdding(false));
+td.append(ok, no); tr.append(td);
+const tb = tbl.querySelector('tbody'); if (tb) tb.prepend(tr); newTr = tr;
+const f0 = tr.querySelector('.bk-ed-in'); if (f0) f0.focus();
+};
+add.addEventListener('click', () => setAdding(true));
+wrap.addEventListener('scroll', closeMenu, {passive: true});
+ui = {tabBtns, qi, syncTxt, msg, tbl, foot, tab: null};
+return {tick};
+},
+update: (el, st) => {
+if (!ui) return;
+const t = tabOf(E.tab), d = dash.data(t.id);
+TABS.forEach((x, i) => { const b = ui.tabBtns[i], dd = dash.data(x.id); b.setAttribute('aria-pressed', String(x.id === E.tab)); b.querySelector('.n').textContent = dd.status === 'ok' ? String(dd.data.length) : ''; });
+ui.syncTxt.textContent = TABS.some((x) => dash.data(x.id).refreshing) ? 'Syncing…' : 'Sync';
+if (E.msg) { ui.msg.textContent = E.msg.text; ui.msg.classList.toggle('bad', E.msg.bad); ui.msg.hidden = false; }
+// Don't swap rows out from under a cell someone is typing in.
+if (editing() && ui.tab === t.id) { el.dataset.stale = '1'; return; }
+if (d.status === 'ok') {
+const key = keyOf(d)+(local?'|'+local.revision():'');
+if (!cache[t.id] || cache[t.id].key !== key) cache[t.id] = {key, ...buildBody(t, d)};
+const c = cache[t.id];
+if (ui.tab !== t.id || ui.tbl.querySelector('tbody') !== c.tbody) {
+const keepNew = ui.tab === t.id ? ui.tbl.querySelector('.bk-ed-new') : null;
+closeMenu();
+if (ui.tab && ui.tab !== t.id) fadeSwap();
+ui.tbl.replaceChildren(headOf(t), c.tbody); ui.tbl.classList.toggle('sup', !!t.support);
+if (keepNew) c.tbody.prepend(keepNew);
+ui.tab = t.id;
+}
+} else if (ui.tab !== t.id) { if (ui.tab) fadeSwap(); ui.tbl.replaceChildren(headOf(t), mk('tbody')); ui.tbl.classList.toggle('sup', !!t.support); ui.tab = t.id; }
+applyFilter();
+},
+unmount: (el, st) => { clearInterval(st && st.tick); ui = null; }
+});
+}
+ + r.value) : c.k === 'gPower' ? (r.gPower ?? '') : c.bool ? !!r[c.k] : (r[c.k] || '');
+if (c.bool) td.className = 'tick';
+const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(local){f.dataset.revision=String(local.revision());f.addEventListener('focus',()=>{if(Number(f.dataset.revision)!==local.revision()&&f.value===f.dataset.orig)dash.draw('editor');});}td.append(f);tr.append(td); });
+const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + nameOf(r));
+// Delete asks once: the × turns into "Delete" for a few seconds.
+let tm = 0;
+del.addEventListener('click', () => {
+if (del.classList.contains('armed')) { clearTimeout(tm); delRow(t, r, del, tr); return; }
+tb.querySelectorAll('.bk-ed-del.armed').forEach((b) => { b.classList.remove('armed'); b.textContent = '×'; });
+del.classList.add('armed'); del.textContent = 'Delete'; del.setAttribute('aria-label', 'Confirm delete ' + nameOf(r));
+clearTimeout(tm); tm = setTimeout(() => { del.classList.remove('armed'); del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + nameOf(r)); }, 3500);
+});
+td.append(del); tr.append(td); tb.append(tr);
+rows.push({tr, text: [r.num, nameOf(r), r.type, r.accent, r.diecast ? 'diecast' : '', r.attribute, r.finish, r.notes, r.season, ABBR[r.season]].join(' ').toLowerCase()});
+});
+return {tbody: tb, rows};
+};
+const headOf = (t) => {
+const cols = colsOf(t), hr = mk('tr');
+hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', (c.k === 'value' || c.k === 'gPower') ? 'num' : c.k === 'season' ? 'sea' : c.bool ? 'tick' : null, c.k === 'season' ? 'Szn' : c.bool ? 'Die' : c.label)), mk('th', 'x'));
 const th = mk('thead'); th.append(hr); return th;
 };
 

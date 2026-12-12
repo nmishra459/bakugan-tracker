@@ -31,7 +31,17 @@ for (const raw of rows.slice(1)) {
 }
 return clone(snapshot);
 }
-const rows = snapshot && snapshot.values, h = headers[name];
+const h = headers[name];
+let rows = snapshot && snapshot.values;
+// Older snapshots have no G-Power column. Append it without shifting existing fields.
+if (h?.at(-1) === 'G-Power' && Array.isArray(rows?.[0]) &&
+    JSON.stringify(rows[0].map(x => String(x).trim())) === JSON.stringify(h.slice(0,-1))) {
+  rows = [h.slice(), ...rows.slice(1).map(raw => {
+    if (!Array.isArray(raw) || raw.length > h.length-1 || raw.some(x => typeof x !== 'string')) throw Error(name + ': invalid legacy row');
+    return [...raw, ...Array(h.length-raw.length).fill('')];
+  })];
+  snapshot = {...snapshot, values:rows};
+}
 if (!h || !Array.isArray(rows) || !Array.isArray(rows[0]) || JSON.stringify(rows[0].map(x => String(x).trim())) !== JSON.stringify(h)) throw Error(name + ': invalid header');
 const seen = new Set(), support = name === 'support';
 rows.slice(1).forEach((raw,i) => {
@@ -45,6 +55,7 @@ if (!r[1]) fail('missing name');
 const a=r[support?4:2], p=r[support?6:5];
 if(a && a.split('/').some(x=>!attributes.has(x.trim()))) fail('invalid attribute');
 if(p && (!price.test(p) || !Number.isFinite(Number(p.replace(/[$,]/g,''))))) fail('invalid price');
+if(h.at(-1)==='G-Power' && r.at(-1) && (!/^\d+$/.test(r.at(-1)) || !Number.isSafeInteger(Number(r.at(-1))))) fail('invalid G-Power');
 if(name==='priced' && r[6] && !seasons.has(r[6])) fail('invalid season');
 if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]))) fail('invalid support classification');
 });
