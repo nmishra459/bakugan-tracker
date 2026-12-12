@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');
+const fs=require('node:fs'),path=require('node:path'),sharp=require(require.resolve('sharp',{paths:[__dirname,path.join(__dirname,'../tests')]}));
 const root=path.resolve(__dirname,'..'),out=path.join(root,'icons');
 fs.mkdirSync(out,{recursive:true});
 const svg=fs.readFileSync(path.join(root,'favicon.svg'),'utf8');

@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Build and verify self-signed preview
         shell: powershell
         timeout-minutes: 35

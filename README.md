@@ -111,11 +111,11 @@ python3 tools/update_data.py B2.csv B1.csv BakuTech.csv Support.csv Wishlist.csv
 To run the collection checks locally (Node.js 22 and Python 3.12 are used in CI):
 
 ```bash
-npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3 playwright@1.49.1 pngjs@7.0.0 pixelmatch@5.3.0 sharp@0.34.5
-npx playwright install chromium
+npm ci --prefix tests
+(cd tests && npx playwright install chromium)
 python3 tools/offline_assets.py --check
 node --test tests/*.test.cjs
-cargo test --manifest-path native-storage/Cargo.toml
+cargo test --locked --manifest-path native-storage/Cargo.toml
 python3 tools/update_data.py --check
 ```
 

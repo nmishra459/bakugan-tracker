@@ -35,7 +35,7 @@ Tauri updater signing is separate from Authenticode. The production application 
 On Windows, install Node.js 22, Rust, the Microsoft C++ build tools and WebView2. From the repository root:
 
 ```powershell
-npm install
+npm ci
 npm run desktop:dev
 npm run desktop:build
 ```
