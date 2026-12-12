@@ -14,8 +14,8 @@
 .bk-static.bk-local-edit .bk-ed-add,.bk-static.bk-local-edit .bk-ed-del{display:inline-flex!important}
 .bk-local-edit .bk-ed tbody tr:not(.bk-ed-new){cursor:default}
 .bk-ed-sync:disabled{opacity:.4;cursor:default}
-.bk-editor-wishlist-control,.bk-settings-compact{display:inline-flex;margin:8px 8px 0 0}
-.bk-settings-compact .bk-findbtn,.bk-editor-wishlist-control .bk-ed-sync{width:auto!important;padding:0 12px!important;font-size:12px}
+.bk-settings-compact{display:inline-flex;margin:8px 8px 0 0}
+.bk-settings-compact .bk-findbtn{width:auto!important;padding:0 12px!important;font-size:12px}
 
 .bk-static.bk-local-edit .bk-wadd{display:inline-flex!important}
 .bk-local-edit .bk-wsec[tabindex]:focus-visible{outline:2px solid var(--c,var(--mut));outline-offset:3px}

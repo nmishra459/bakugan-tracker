@@ -25,9 +25,7 @@
 .bk-piece .ft{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;min-height:2.7em}
 .bk-piece .pr{margin-top:auto;padding-top:6px}
 /* All Pieces holds the Top Shelf, then the table */
-.bk-sub-h{margin:6px 0 12px;font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
-.bk-sub-h span{font-family:system-ui, sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;color:var(--mut);opacity:.8}
-#attribute-champions .bk-shelf+.bk-sub-h{margin-top:26px}
+
 .bk-empty{color:var(--mut);font-size:14px;margin:4px 0 8px}
 /* smooth filter changes */
 @keyframes bkswap{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
@@ -61,24 +59,9 @@
 .bk-sc span{font-variant-numeric:tabular-nums}
 @media (max-width:600px){.bk-sch{grid-template-columns:repeat(5,max-content);overflow-x:auto}}
 
-/* Music: a small speaker in the corner; the volume slider slides out on hover or focus. */
+/* Top bar: tabs on the left, buttons on the right. */
 .bk-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 clamp(18px,3vw,28px)}
 .bk-top .bk-tabs{margin:0}
-.bk-music{display:flex;align-items:center;flex:none;height:44px;padding:0 6px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.28);opacity:.6;transition:opacity .3s var(--ease),border-color .3s}
-.bk-music:hover,.bk-music:focus-within{opacity:1;border-color:rgba(160,180,220,.28)}
-.bk-mbtn{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--fg);cursor:pointer;padding:0}
-.bk-mbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.bk-mbtn .spk{fill:currentColor;stroke:none}
-.bk-mbtn .w1,.bk-mbtn .w2,.bk-mbtn .x{transition:opacity .2s}
-.bk-mbtn .x{opacity:0}
-.bk-music.muted .w1,.bk-music.muted .w2{opacity:0}.bk-music.muted .x{opacity:1}
-.bk-music.low .w2{opacity:0}
-.bk-mvol{width:0;opacity:0;margin:0;transition:width .3s var(--ease),opacity .25s,margin .3s var(--ease);-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:linear-gradient(to right,var(--fg) var(--v,25%),rgba(160,180,220,.22) var(--v,25%));cursor:pointer}
-.bk-music:hover .bk-mvol,.bk-music:focus-within .bk-mvol{width:84px;opacity:1;margin:0 10px 0 4px}
-.bk-mvol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;border:0}
-.bk-mvol::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:0}
-.bk-mvol:focus-visible{outline:none}.bk-mbtn:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:1px}
-@media (prefers-reduced-motion:reduce){.bk-music,.bk-mvol{transition:none}}
 
 /* Top-bar buttons */
 .bk-topr{display:flex;align-items:center;gap:8px;flex:none}
@@ -86,8 +69,7 @@
 .bk-findbtn:hover,.bk-findbtn:focus-visible{opacity:1;border-color:rgba(160,180,220,.28);outline:none}
 .bk-findbtn svg,.bk-find-in svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 .bk-findbtn kbd,.bk-find kbd{font:11px/1 system-ui, sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
-@media (max-width:600px){.bk-findbtn{width:42px;height:42px;padding:0;justify-content:center}.bk-findbtn span,.bk-findbtn kbd{display:none}.bk-top{gap:8px}.bk-topr{gap:6px}.bk-top .bk-tabs{min-width:0;padding:4px}.bk-top .bk-tab{font-size:13px;letter-spacing:.04em;padding:8px 6px;min-width:0}.bk-music{height:42px;padding:0 4px}}
-@media (hover:none){.bk-music:hover .bk-mvol,.bk-music:focus-within .bk-mvol{width:0;opacity:0;margin:0}}
+@media (max-width:600px){.bk-findbtn{width:42px;height:42px;padding:0;justify-content:center}.bk-findbtn span,.bk-findbtn kbd{display:none}.bk-top{gap:8px}.bk-topr{gap:6px}.bk-top .bk-tabs{min-width:0;padding:4px}.bk-top .bk-tab{font-size:13px;letter-spacing:.04em;padding:8px 6px;min-width:0}}
 /* Find palette */
 .bk-find{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;align-items:flex-start;padding:min(14vh,120px) 16px 16px;background:rgba(4,7,14,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .18s}
 .bk-find.on{opacity:1}
@@ -141,15 +123,13 @@
 .bk-loading [data-draw=molds]::before{-webkit-mask:repeating-linear-gradient(#000 0 22px,transparent 0 44px);mask:repeating-linear-gradient(#000 0 22px,transparent 0 44px)}
 .bk-loading [data-draw=tierlist]{min-height:560px;display:block}
 .bk-loading [data-draw=tierlist]::before{-webkit-mask:repeating-linear-gradient(#000 0 82px,transparent 0 96px);mask:repeating-linear-gradient(#000 0 82px,transparent 0 96px)}
-.bk-loading .bk-kpi .v,.bk-loading .bk-lede b{color:transparent;background:var(--sk);background-size:300% 100%;animation:bkshim 1.5s linear infinite;border-radius:8px}
-.bk-loading .bk-kpi .v{width:62%}
 .bk-loading .bk-scroll{position:relative;min-height:260px}
 .bk-loading .bk-scroll::after{content:'';position:absolute;inset:44px 10px 10px;background:var(--sk);background-size:300% 100%;animation:bkshim 1.5s linear infinite;-webkit-mask:repeating-linear-gradient(#000 0 14px,transparent 0 34px);mask:repeating-linear-gradient(#000 0 14px,transparent 0 34px)}
 @media (max-width:600px){.bk-loading [data-draw=champs]::before{-webkit-mask:repeating-linear-gradient(#000 0 250px,transparent 0 264px);mask:repeating-linear-gradient(#000 0 250px,transparent 0 264px)}.bk-loading [data-draw=shelf]::before{-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(50% - 7px),transparent 0 50%),repeating-linear-gradient(#000 0 228px,transparent 0 242px);-webkit-mask-composite:source-in;mask:repeating-linear-gradient(90deg,#000 0 calc(50% - 7px),transparent 0 50%) intersect,repeating-linear-gradient(#000 0 228px,transparent 0 242px)}}
 @media (prefers-reduced-motion:reduce){.bk-loading *,.bk-loading *::before,.bk-loading *::after{animation:none!important}.bk-find,.bk-find-box{transition:none}}
 
 /* Wishlist, calmer: open sections instead of tinted boxes, square photo tiles on a dark ground */
-.bk-wlede b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+
 .bk-wbar{margin-top:clamp(18px,2.6vw,28px);padding:12px 0 14px;border-bottom:1px solid var(--line);background:var(--bg)}
 .bk-wchip{min-height:34px;padding:6px 12px;background:none;border-color:transparent;color:var(--mut)}
 .bk-wchip i{display:none}
@@ -201,22 +181,9 @@
 .bk-card>h2+*:not(.sub){margin-top:18px}
 .bk-card .sub{margin:6px 0 18px}
 .bk-card h2+.bk-champs{margin-top:18px}
-.bk-sub-h{margin:24px 0 12px}
-#all-pieces .bk-tools+.bk-sub-h{margin-top:22px}
 
 /* Header: one quiet row of figures instead of four boxes */
-.bk-kpis{display:flex!important;flex-wrap:wrap;gap:0;margin-top:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.bk-kpi{flex:1 1 150px;background:none;border:0;border-radius:0;padding:14px 18px;overflow:visible}
-.bk-kpi:first-child{padding-left:0}
-.bk-kpi+.bk-kpi{border-left:1px solid var(--line)}
-.bk-kpi .l{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-.bk-kpi .v{font-size:clamp(24px,2.6vw,32px);margin-top:4px}
-@media (max-width:600px){
-  .bk-kpis{display:grid!important;grid-template-columns:1fr 1fr!important}
-  .bk-kpi{padding:12px 0 12px 14px}
-  .bk-kpi:nth-child(odd){border-left:0;padding-left:0}
-  .bk-kpi:nth-child(n+3){border-top:1px solid var(--line)}
-}
+
 
 /* Piece card */
 .bk-tc{width:min(360px,calc(100% - 32px))}
@@ -260,8 +227,7 @@
   .bk-top{position:sticky;top:0;z-index:30;margin:calc(-1 * clamp(20px,4vw,52px)) calc(-1 * max(5vw,16px)) clamp(14px,3vw,22px);padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
   .bk-top .bk-tab{font-size:12px;padding:8px 4px;letter-spacing:.03em}
   .bk-topr{gap:5px}
-  .bk-findbtn,.bk-music{width:40px;height:40px}
-  .bk-music{justify-content:center;padding:0}
+  .bk-findbtn{width:40px;height:40px}
   .bk-jumpbtn{width:40px;height:40px}
   .bk-wchips{display:none}
   .bk-wbar{justify-content:flex-end}

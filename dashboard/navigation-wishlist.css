@@ -33,7 +33,6 @@
 .bk-wgrid.card .bk-wtile img{object-fit:cover}
 .bk-wtile:focus-visible,.bk-wv button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .bk-wtag{position:absolute;left:8px;bottom:8px;background:rgba(13,15,20,.85);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
-.bk-wnew{position:absolute;left:8px;top:8px;background:var(--c);color:#0d0f14;font-family:'BK Russo',system-ui, sans-serif;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
 .bk-wgallery{min-height:240px}
 /* photo viewer */
 .bk-wv{position:absolute;inset:0;z-index:20;pointer-events:none}
@@ -91,14 +90,9 @@
   .bk-wv-acts .bk-btn{flex:1 1 auto}
   .bk-tc{width:calc(100% - 24px)}
 }
-@media (max-width:380px){.bk-kpis{grid-template-columns:minmax(0,1fr)!important}.bk-wgrid.fig{--min:120px}}
+@media (max-width:380px){.bk-wgrid.fig{--min:120px}}
 
 .bk-ttr{display:none}
-.bk-zl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin-top:6px;text-align:center}
-.bk-zl>div{display:grid;gap:2px}
-.bk-zl .n{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-.bk-zl b{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:18px;color:#fff;font-variant-numeric:tabular-nums}
-.bk-zl .k{font-size:11px;color:var(--mut)}
 @media (max-width:600px){
   /* phone: each row is a simple grid of name, attribute ball and value */
   .bk-table,.bk-table thead,.bk-table tbody{display:block;width:100%}
@@ -120,9 +114,7 @@
   .bk-table td:last-child,.bk-table th:last-child{justify-content:flex-end}
   .bk-table td:first-child{display:flex;flex-direction:column;justify-content:center}
   .bk-table tr.bk-more td{align-items:center}
-  .bk-table tr.bk-tdet td{display:block}
-  .bk-table tr.bk-tdet,.bk-table tr.bk-more{display:block}
-  .bk-table tr.bk-tdet td{padding:4px 14px 12px}
+  .bk-table tr.bk-more{display:block}
   .bk-afs{min-width:0;max-width:100%;padding-right:24px}
   .bk-tlrow{grid-template-columns:78px minmax(0,1fr)!important}
   .bk-tlbadge{padding:10px 4px}
