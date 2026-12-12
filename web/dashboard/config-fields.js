@@ -63,6 +63,7 @@ el.addEventListener('click', () => openMenu(el, col, el.dataset.val, (v) => { if
 else {
 el = mk('input', 'bk-ed-in'); el.type = 'text'; el.value = val; el.spellcheck = false; el.autocomplete = 'off';
 if (col.k === 'value') { el.inputMode = 'decimal'; el.classList.add('num'); }
+if (col.k === 'gPower') { el.classList.add('num'); el.title = 'Printed G-Power: 650, 650/700/750, 820+100, or upper+smaller/larger; blank, unmarked, unreadable.'; }
 el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !el.closest('.bk-ed-new')) el.blur(); if (e.key === 'Escape' && !el.closest('.bk-ed-new')) { el.value = el.dataset.orig; el.blur(); } });
 el.addEventListener('change', () => { if (el.value !== el.dataset.orig) onCommit(el.value, el); });
 }

@@ -22,11 +22,15 @@ window.bkSubName = {B1: 'B1', B2: 'B2', 32: '32mm', 36: '36mm', A1: 'Arc 1', A2:
 const load = ({answer}) => {
 const v = (answer && (answer.values || (answer.content && answer.content.values))) || [];
 const num = (x) => { if (x === undefined || x === null || String(x).trim() === '') return null; const n = Number(String(x).replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : null; };
-const rows = v.slice(1).map((r, i) => [r, i + 2]).filter(([r]) => r && r[1] && String(r[1]).trim()).map(([r, row]) => ({
+const gCol = (v[0] || []).findIndex(h => String(h).trim() === 'G-Power');
+const seasonCol = (v[0] || []).findIndex(h => String(h).trim() === 'Season');
+const rows = v.slice(1).map((r, i) => [r, i + 2]).filter(([r]) => r && r[1] && String(r[1]).trim()).map(([r, row]) => {
+const power = window.bkSchema.parseGPower(gCol < 0 ? '' : r[gCol]);
+return ({
 row, num: num(r[0]), bakugan: String(r[1]).trim(), attribute: String(r[2] || '').trim(),
-finish: String(r[3] || '').trim(), notes: String(r[4] || '').trim(), value: num(r[5]), season: String(r[6] || '').trim()
-}));
-return {columns: ['row', 'num', 'bakugan', 'attribute', 'finish', 'notes', 'value', 'season'], rows};
+finish: String(r[3] || '').trim(), notes: String(r[4] || '').trim(), value: num(r[5]), season: seasonCol < 0 ? '' : String(r[seasonCol] || '').trim(), gPower: power?.numeric ?? null, gPowerText: power?.text ?? '', gPowerKind: power?.kind ?? 'unknown'
+}); });
+return {columns: ['row', 'num', 'bakugan', 'attribute', 'finish', 'notes', 'value', 'season', 'gPower', 'gPowerText', 'gPowerKind'], rows};
 };
 const desc = 'Reads the tab as one row per piece, skipping blank rows and turning "$1,234" into 1234.';
 ['priced', 'b1', 'bakutech'].forEach((id) => dash.loader(id, {description: desc, fn: load}));

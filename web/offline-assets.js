@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "22d4a47cd16a5af9beaf90d5",
+  "version": "2e0f3b12ebb7f9199e8a1b6d",
   "assets": [
     "CHANGELOG.md",
     "LICENSE",
@@ -28,6 +28,7 @@ const BK_OFFLINE = {
     "dashboard/fonts/chakra-petch-latin-600-normal.woff2",
     "dashboard/fonts/chakra-petch-latin-700-normal.woff2",
     "dashboard/fonts/russo-one-latin-400-normal.woff2",
+    "dashboard/g-power-reference.js",
     "dashboard/h2i.js",
     "dashboard/index.html",
     "dashboard/inventory-table.js",

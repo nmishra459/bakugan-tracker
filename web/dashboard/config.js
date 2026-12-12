@@ -23,7 +23,7 @@ const STYPES = window.BK_SUP.types, ACCENTS = ['', ...window.bkSchema.accents];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'G', label: 'Value'}, {k: 'notes', c: 'H', label: 'Notes'}];
-const colsOf = (t) => (t.support ? SCOLS : COLS.filter((c) => !c.onlySeason || t.season));
+const colsOf = (t) => (t.support ? SCOLS : [...COLS.filter((c) => !c.onlySeason || t.season), ...(local ? [{k:'gPower', c:t.season?'H':'G', label:'G-Power'}] : [])]);
 const nameOf = (r) => r.bakugan || r.name || '';
 const {mk} = window.bkDom;
 const E = {tab: 'priced', q: '', msg: null};
@@ -57,7 +57,7 @@ if(local){
  const original=el.dataset.orig, expected=Number(el.dataset.revision);
  const current=localRow(t,id);
  if(!current){say('Record no longer exists.',true);return;}
- const next=current.slice();next[col.c.charCodeAt(0)-65]=cellOut(k,val);
+ const next=current.slice();while(next.length<window.bkSchema.headers[t.id].length)next.push('');next[col.c.charCodeAt(0)-65]=cellOut(k,val);
  el.classList.add('busy');
  return localWrite({type:'update',dataset:t.id,id:String(id),row:next},expected).then(()=>{
   el.dataset.orig=val;el.dataset.revision=String(local.revision());el.classList.add('ok');
@@ -108,12 +108,14 @@ const {field,closeMenu} = window.bkEditorFields;
 
 // ---- the table ----
 const cache = {}; // per tab: {key, tbody, rows: [{tr, text}]}
-const keyOf = (d) => d.data.map((r) => [r.row, r.num, r.bakugan, r.name, r.type, r.attribute, r.accent, r.diecast, r.finish, r.notes, r.value, r.season].join('\u0001')).join('\u0002');
+const keyOf = (d) => d.data.map((r) => [r.row, r.num, r.bakugan, r.name, r.type, r.attribute, r.accent, r.diecast, r.finish, r.notes, r.value, r.season, r.gPowerText].join('\u0001')).join('\u0002');
 let ui = null, setAdding = () => {};
 const applyFilter = () => {
 if (!ui) return;
 const c = cache[E.tab], q = E.q.trim().toLowerCase(); let n = 0;
-if (c) c.rows.forEach((x) => { const hit = !q || x.text.includes(q); x.tr.hidden = !hit; if (hit) n++; });
+const missing = local && E.tab !== 'support' && /(?:^|\s)g:missing(?:\s|$)/.test(q);
+const term = missing ? q.replace(/(?:^|\s)g:missing(?:\s|$)/g,' ').trim() : q;
+if (c) c.rows.forEach((x) => { const hit = (!term || x.text.includes(term)) && (!missing || x.powerMissing); x.tr.hidden = !hit; if (hit) n++; });
 const d = dash.data(E.tab), t = tabOf(E.tab);
 ui.foot.textContent = d.status === 'ok' ? (q ? `${n} of ${d.data.length} pieces in ${t.label}` : `${d.data.length} pieces in ${t.label}`) : d.status === 'loading' ? 'Loading…' : 'This tab didn’t load.';
 };
@@ -141,10 +143,10 @@ const tr = mk('tr'); if(local)tr.dataset.revision=String(local.revision()); tr.a
 // A B2 row noting another size or line (a 36 mm BakuBlaster, say) is marked for a look rather than moved.
 const odd = t.id === 'priced' && /\b\d{2}\s?mm\b|bakublaster|bakutech/i.test([r.finish, r.notes].join(' '));
 if (odd) { tr.classList.add('bk-ed-odd'); tr.title = 'Not a standard B2 size: check where this belongs'; }
-cols.forEach((c) => { const td = mk('td', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : null);
-const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.bool ? !!r[c.k] : (r[c.k] || '');
+cols.forEach((c) => { const td = mk('td', (c.k === 'value' || c.k === 'gPower') ? 'num' : c.k === 'season' ? 'sea' : null);
+const v = c.k === 'value' ? (r.value == null ? '' : '$' + r.value) : c.k === 'gPower' ? (r.gPowerText ?? '') : c.bool ? !!r[c.k] : (r[c.k] || '');
 if (c.bool) td.className = 'tick';
-const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(local){f.dataset.revision=String(local.revision());f.addEventListener('focus',()=>{if(Number(f.dataset.revision)!==local.revision()&&f.value===f.dataset.orig)dash.draw('editor');});}td.append(f);tr.append(td); });
+const f=field(c,v,(nv,f)=>save(t,r.row,c.k,nv,f,r.num));if(c.k==='gPower')window.bkPowerReference?.attach(f,td,r,t.id);if(local){f.dataset.revision=String(local.revision());f.addEventListener('focus',()=>{if(Number(f.dataset.revision)!==local.revision()&&f.value===f.dataset.orig)dash.draw('editor');});}td.append(f);tr.append(td); });
 const td = mk('td', 'x'), del = mk('button', 'bk-ed-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + nameOf(r));
 // Delete asks once: the × turns into "Delete" for a few seconds.
 let tm = 0;
@@ -155,13 +157,13 @@ del.classList.add('armed'); del.textContent = 'Delete'; del.setAttribute('aria-l
 clearTimeout(tm); tm = setTimeout(() => { del.classList.remove('armed'); del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + nameOf(r)); }, 3500);
 });
 td.append(del); tr.append(td); tb.append(tr);
-rows.push({tr, text: [r.num, nameOf(r), r.type, r.accent, r.diecast ? 'diecast' : '', r.attribute, r.finish, r.notes, r.season, ABBR[r.season]].join(' ').toLowerCase()});
+rows.push({tr, powerMissing: r.gPowerKind==='unknown', text: [r.num, nameOf(r), r.type, r.accent, r.diecast ? 'diecast' : '', r.attribute, r.finish, r.notes, r.season, ABBR[r.season],r.gPowerText].join(' ').toLowerCase()});
 });
 return {tbody: tb, rows};
 };
 const headOf = (t) => {
 const cols = colsOf(t), hr = mk('tr');
-hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', c.k === 'value' ? 'num' : c.k === 'season' ? 'sea' : c.bool ? 'tick' : null, c.k === 'season' ? 'Szn' : c.bool ? 'Die' : c.label)), mk('th', 'x'));
+hr.append(mk('th', 'n', '#'), ...cols.map((c) => mk('th', (c.k === 'value' || c.k === 'gPower') ? 'num' : c.k === 'season' ? 'sea' : c.bool ? 'tick' : null, c.k === 'season' ? 'Szn' : c.bool ? 'Die' : c.label)), mk('th', 'x'));
 const th = mk('thead'); th.append(hr); return th;
 };
 
@@ -177,7 +179,7 @@ const bar = mk('div', 'bk-ed-bar');
 const seg = mk('div', 'bk-fmode bk-ed-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sheet tab');
 const tabBtns = TABS.map((x) => { const b = mk('button'); b.type = 'button'; b.dataset.tab = x.id; b.append(mk('span', null, x.label), mk('span', 'n'));
 b.addEventListener('click', () => { if (E.tab === x.id) return; E.tab = x.id; closeMenu(); setAdding(false); qi.placeholder = 'Search ' + x.label; dash.draw('editor'); }); seg.append(b); return b; });
-const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).label; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off';
+const qi = mk('input', 'bk-ed-q'); qi.type = 'search'; qi.placeholder = 'Search ' + tabOf(E.tab).label; qi.value = E.q; qi.setAttribute('aria-label', 'Search'); qi.autocomplete = 'off'; if(local)qi.title='Search pieces; g:missing shows uncatalogued G-Power';
 qi.addEventListener('input', () => { E.q = qi.value; applyFilter(); });
 const add = mk('button', 'bk-ed-add', '+ Add piece'); add.type = 'button';
 const sync = mk('button', 'bk-ed-sync'); sync.type = 'button'; sync.title = 'Pull the latest from Google Sheets';
@@ -202,11 +204,12 @@ const msg = mk('p', 'bk-ed-msg'); msg.setAttribute('role', 'status'); msg.hidden
 const wrap = mk('div', 'bk-ed-wrap'), tbl = mk('table', 'bk-ed-t');
 wrap.append(tbl);
 const foot = mk('p', 'bk-ed-foot');
+const powerNote=mk('p','bk-power-note',window.bkPowerReference.note);powerNote.hidden=!local;
 const footerRow = mk('div', 'bk-ed-footer-row');
 const settings = el.closest('#config')?.querySelector('.bk-collection-settings');
 footerRow.append(foot);
 if (settings) footerRow.append(settings);
-el.replaceChildren(bar, msg, wrap, footerRow);
+el.replaceChildren(bar, msg, wrap, footerRow,powerNote);
 // Adding puts one blank row at the top of the table; Save or × takes it away.
 let newTr = null;
 setAdding = (on) => {

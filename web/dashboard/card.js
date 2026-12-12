@@ -129,6 +129,8 @@ const stat = (label, valEl) => { const s = mk('div', 'bk-tc-stat'); s.append(mk(
 if (f && f.rank != null) { const v = mk('b', 'v'); v.append('#', mark(mk('span', null, String(f.rank)), 'facts', 'rank', r.id)); stat('Rank', v); }
 if (f && f.beats != null) stat('Beats', mark(mk('b', 'v', pct(f.beats)), 'facts', 'beats', r.id));
 if (f) stat('Copies', mark(mk('b', 'v', String(f.copies)), 'facts', 'copies', r.id));
+const gp=mk('b','v');const power=window.bkPowerReference.paint(gp,r);gp.style.overflowWrap='anywhere';if(power.text.length>7)gp.style.fontSize='16px';stat('G-Power',gp);
+const powerNote=power.provisional?mk('p','bk-power-note bk-tc-power-note',power.detail):null;
 const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Attribute coverage'));
 const owned = f ? f.versions.split(',') : [];
 const row = mk('div', 'bk-tc-dots');
@@ -150,7 +152,7 @@ const strip = mk('div', 'bk-tc-sib');
 sibs.slice(0, 30).forEach((p) => {
 const b = mk('button', 'bk-ballc' + (p.id === r.id ? ' on' : '')); b.type = 'button';
 b.style.setProperty('--c', C[p.group] || C.Other); b.style.background = ballBg(p);
-b.title = [p.attribute || 'Attribute-less', p.finish, p.value == null ? null : money(p.value)].filter(Boolean).join(' · ');
+b.title = [p.attribute || 'Attribute-less', p.finish, p.gPowerText ? 'G-Power: '+p.gPowerText : null, p.value == null ? null : money(p.value)].filter(Boolean).join(' · ');
 b.setAttribute('aria-label', b.title);
 if (p.id !== r.id) b.addEventListener('click', (e) => { e.stopPropagation(); st.id = p.id; dash.draw('cardview'); });
 strip.append(b);
@@ -160,7 +162,7 @@ moldEl.append(lab, strip);
 const save = mk('button', 'bk-tc-price bk-tc-save bk-icon-save'); save.type = 'button'; save.title = 'Download PNG'; save.setAttribute('aria-label','Save as image'); save.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.bakugan, save); });
 const links = mk('div', 'bk-tc-links'); links.append(price, save);
-card.append(x, top, stage, nm, sub, hero, stats, vers, ...(moldEl ? [moldEl] : []), links);
+card.append(x, top, stage, nm, sub, hero, stats, ...(powerNote?[powerNote]:[]), vers, ...(moldEl ? [moldEl] : []), links);
 // Swipe left or right on the card to move between pieces.
 let sx = null, sy = null;
 card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; });

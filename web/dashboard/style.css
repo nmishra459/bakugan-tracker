@@ -178,3 +178,22 @@
 /* clickable pieces */
 .bk-piece,.bk-chip,.bk-champ li,.bk-table tbody tr{cursor:pointer}
 .bk-champ li:hover .nm{color:var(--c)}
+
+/* G-Power is a separate numeric column; preserve the Support table's existing layout. */
+.bk-table:has(th[data-field="gPower"]) th:nth-child(1){width:32%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(2){width:19%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(3){width:19%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(4){width:15%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(5){width:15%}
+@media(max-width:600px){.bk-table:has(th[data-field="gPower"]) :is(th,td):nth-child(3){display:none}.bk-table:has(th[data-field="gPower"]) th:nth-child(1){width:40%}.bk-table:has(th[data-field="gPower"]) th:nth-child(2){width:24%}.bk-table:has(th[data-field="gPower"]) th:nth-child(4){width:18%}.bk-table:has(th[data-field="gPower"]) th:nth-child(5){width:18%}.bk-table:has(th[data-field="gPower"]) :is(th,td):last-child{padding-right:8px}.bk-table:has(th[data-field="gPower"]) th[data-field="gPower"]{white-space:normal}}
+
+/* G-Power insignia, provisional values and compact editor hints. */
+.bk-glyph{display:inline-block;width:1em;height:1em;vertical-align:-.12em;flex:none}
+.bk-power{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+.bk-power-unit{display:inline-block;margin-right:.18em;opacity:.8}
+.bk-power.provisional{font-weight:500;opacity:.78}
+.bk-power sup{font-size:.72em;margin-left:.12em}
+.bk-power-note{font-size:12px;line-height:1.45;opacity:.75;margin:6px 0 10px}
+.bk-tc-power-note{font-size:11px;max-height:4.5em;overflow:auto;margin:4px 0 6px}
+.bk-power-hint{display:block;font-size:10px;opacity:.7;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.bk-table td.bk-power{white-space:normal}

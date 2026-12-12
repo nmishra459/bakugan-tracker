@@ -34,6 +34,26 @@ TYPES = {row[0] for row in SCHEMA['support']}
 HEADERS = {name: SCHEMA['headers'][name] for name in NAMES}
 PRICE = re.compile(r'\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?')
 
+def migrate_g_power(name, rows):
+    header = HEADERS[name]
+    if header[-1] == 'G-Power' and rows and [v.strip() for v in rows[0]] == header[:-1]:
+        if any(len(row) > len(header) - 1 for row in rows[1:]):
+            raise ValueError('extra columns in legacy G-Power snapshot')
+        return [header, *[row + [''] * (len(header) - len(row)) for row in rows[1:]]]
+    return rows
+
+
+def valid_g_power(value):
+    if len(value) > 256:
+        return False
+    if value in ('', 'unmarked', 'unreadable'):
+        return True
+    if not re.fullmatch(r'[0-9]+(?:\s*/\s*[0-9]+)*|[0-9]+(?:\s*\+\s*[0-9]+)+|[0-9]+\s*\+\s*[0-9]+\s*/\s*[0-9]+', value):
+        return False
+    parts = [int(v.strip()) for v in re.split(r'[+/]', value)]
+    return all(v <= 9007199254740991 for v in parts) and ('+' not in value or '/' not in value or parts[1] <= parts[2])
+
+
 def validate(name, rows):
     errors = []
     header = HEADERS[name]
@@ -78,6 +98,8 @@ def validate(name, rows):
         price = row[6 if support else 5]
         if price and not PRICE.fullmatch(price):
             error(f'invalid price {price!r}')
+        if header[-1] == 'G-Power' and not valid_g_power(row[-1]):
+            error(f'invalid G-Power {row[-1]!r}')
         if name == 'priced' and row[6] and row[6] not in SEASONS:
             error(f'unknown season {row[6]!r}')
         if support:
@@ -133,6 +155,11 @@ def main(paths):
             continue
         while rows and not any(c.strip() for c in rows[-1]):
             rows.pop()
+        try:
+            rows = migrate_g_power(name, rows)
+        except ValueError as e:
+            errors.append(f'{path}: {e}')
+            continue
         errors.extend(f'{path}: {e}' for e in validate(name, rows))
         pending[name] = rows
     if errors:

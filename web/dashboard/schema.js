@@ -12,9 +12,9 @@ const SCHEMA = /*SCHEMA*/{
   "supportSeasons": {"Trap": "New Vestroia", "Battle Gear": "Gundalian Invaders", "Mobile Assault": "Gundalian Invaders",
     "BakuNano": "Mechtanium Surge", "Battle Suit": "Mechtanium Surge", "Mechtogan": "Mechtanium Surge"},
   "headers": {
-    "priced": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Est. Value (USD)", "Season"],
-    "b1": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)"],
-    "bakutech": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)"],
+    "priced": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Est. Value (USD)", "Season", "G-Power"],
+    "b1": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)", "G-Power"],
+    "bakutech": ["#", "Bakugan", "Attribute", "Finish / Edition", "Notes", "Value (USD)", "G-Power"],
     "support": ["#", "Name", "Type", "Season", "Attribute", "Accent", "Est. Value (USD)", "Notes"],
     "wishlist": ["ID", "Section", "Group", "Kind", "Tag", "Photo", "Status", "Name"]
   },
@@ -23,6 +23,30 @@ const SCHEMA = /*SCHEMA*/{
   "wishlistStatuses": ["Wanted", "Got"]
 }/*END*/;
 const freeze = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(freeze); Object.freeze(x); } return x; };
+// One cell holds the actual markings, never a list of unverified factory alternatives.
+// A wheel is slash-separated; a BakuMutant is upper+smaller/larger.
+// Component values are not ranked until their effective attribute and rules are established.
+const parseGPower = value => {
+  const text = String(value ?? '').trim();
+  if (text.length > 256) return null;
+  if (!text) return {kind:'unknown', text:'', numeric:null};
+  if (text === 'unmarked' || text === 'unreadable') return {kind:text, text, numeric:null};
+  const valid = n => /^\d+$/.test(n) && Number.isSafeInteger(Number(n));
+  if (valid(text)) return {kind:'fixed', text, numeric:Number(text)};
+  if (/^\d+\s*\+\s*\d+\s*\/\s*\d+$/.test(text)) {
+    const parts = text.split(/[+/]/).map(s=>s.trim());
+    if (parts.every(valid) && Number(parts[1]) <= Number(parts[2]))
+      return {kind:'split', text, numeric:null, values:parts.map(Number)};
+  } else if (/^\d+(?:\s*\+\s*\d+)+$/.test(text)) {
+    const parts=text.split('+').map(s=>s.trim());
+    if(parts.every(valid))return {kind:'boost',text,numeric:null,values:parts.map(Number)};
+  } else if (/^\d+(?:\s*\/\s*\d+)+$/.test(text)) {
+    const parts=text.split('/').map(s=>s.trim());
+    if (parts.every(valid)) return {kind:'variable', text, numeric:Math.max(...parts.map(Number)), values:parts.map(Number)};
+  }
+  return null;
+};
+Object.defineProperty(SCHEMA,'parseGPower',{value:parseGPower});
 const api = freeze(SCHEMA);
 if (typeof module === 'object' && module.exports) module.exports = api; else root.bkSchema = api;
 })(typeof window === 'object' ? window : globalThis);
