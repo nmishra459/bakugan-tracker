@@ -109,7 +109,7 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
     // Simulated IPC, not the Windows webview: seed the previous format in this origin,
     // then let the actual packaged adapter migrate it and reopen the new envelope.
     const migration=await browser.newContext({viewport:{width:1280,height:900}});
-    const native={envelope:null,photos:new Map(),fail:false,icons:[]};
+    const native={envelope:null,photos:new Map(),fail:false,icons:[],session:null};
     try {
       const seed=await migration.newPage();
       await seed.goto(origin+'/');
@@ -130,6 +130,8 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       });
       await seed.close();
       await migration.exposeFunction('testNativeInvoke',async(cmd,args={})=>{
+        if(cmd==='sync_session_read')return native.session;
+        if(cmd==='sync_session_write'){native.session=args.value;return null;}
         if(cmd==='collection_read')return native.envelope;
         if(cmd==='collection_put_photo'){native.photos.set(args.sha,[args.mime,args.data]);return null;}
         if(cmd==='collection_get_photo')return native.photos.get(args.sha)||null;
@@ -186,12 +188,40 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       const history=p.getByRole('dialog',{name:'Changelog'});
       await history.locator('.bk-changelog-list li').first().waitFor();
       await history.getByRole('button',{name:'Close changelog'}).click();
+      await migration.route('https://bktest.supabase.co/**',async route=>{
+        const u=new URL(route.request().url());
+        if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,json:{access_token:'desktop-test-access',refresh_token:'desktop-test-refresh',expires_in:3600,user:{id:'desktop-test-account',email:'desktop@example.com'}}});
+        if(u.pathname==='/auth/v1/logout')return route.fulfill({status:204});
+        return route.fulfill({status:404});
+      });
+      await p.locator('.bk-tab[data-tab=config]').click();
+      await p.getByRole('button',{name:'Sync settings'}).click();
+      const syncDialog=p.locator('.bk-sync-dialog');
+      await syncDialog.locator('[name=url]').fill('https://bktest.supabase.co');
+      await syncDialog.locator('[name=key]').fill('sb_publishable_test');
+      await syncDialog.locator('[name=email]').fill('desktop@example.com');
+      await syncDialog.locator('[name=password]').fill('not-stored-password');
+      await syncDialog.getByRole('button',{name:'Sign in'}).click();
+      await syncDialog.locator('.bk-sync-account').waitFor();
+      assert.equal(native.session.refreshToken,'desktop-test-refresh');
+      assert.ok(!JSON.stringify(native.session).includes('not-stored-password'));
+      assert.equal(await p.evaluate(()=>localStorage.getItem('bakugan-sync-session:v1')),null);
+      await syncDialog.getByRole('button',{name:'Close sync'}).click();
+
       const beforeReload=native.icons.length;
       await p.reload();await wait(()=>window.bkCollectionPersistence?.ready()&&window.dash?.data('all').status==='ok');
       await trigger.waitFor({state:'visible'});
       for(let i=0;i<100&&native.icons.length===beforeReload;i++)await p.waitForTimeout(50);
       assert.ok(native.icons.length>beforeReload);assert.deepEqual(native.icons.at(-1),ventusIcon);
       assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
+      await p.locator('.bk-tab[data-tab=config]').click();
+      await p.getByRole('button',{name:'Sync settings'}).click();
+      await syncDialog.locator('.bk-sync-account').waitFor();
+      assert.equal(await syncDialog.locator('[data-account]').textContent(),'desktop@example.com');
+      await syncDialog.getByRole('button',{name:'Sign out'}).click();
+      await syncDialog.locator('form').waitFor({state:'visible'});
+      assert.equal(native.session,null);
+
 
     } finally {await migration.close();}
   });

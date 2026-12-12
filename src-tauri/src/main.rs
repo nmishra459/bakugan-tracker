@@ -5,6 +5,9 @@ use tauri_plugin_updater::UpdaterExt;
 
 use tauri::{AppHandle, Manager};
 
+mod sync_session;
+
+
 // The collection and its photos live in one SQLite file in the app's own data folder; every write is a
 // compare-and-swap on the stored revision.
 fn storage(app: &AppHandle) -> Result<bakugan_storage::Store, String> {
@@ -68,9 +71,9 @@ fn main() {
         let builder = if option_env!("BK_UPDATER_ENABLED") == Some("1") {
             builder.plugin(tauri_plugin_updater::Builder::new().build())
         } else { builder };
-        builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_set_icon, desktop_version, desktop_check_update, desktop_install_update, desktop_updates_enabled])
+        builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, sync_session::sync_session_read, sync_session::sync_session_write, desktop_set_icon, desktop_version, desktop_check_update, desktop_install_update, desktop_updates_enabled])
     };
     #[cfg(not(windows))]
-    let builder = builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, desktop_set_icon, desktop_version]);
+    let builder = builder.invoke_handler(tauri::generate_handler![collection_read, collection_cas, collection_put_photo, collection_get_photo, sync_session::sync_session_read, sync_session::sync_session_write, desktop_set_icon, desktop_version]);
     builder.run(tauri::generate_context!()).expect("error starting Bakugan Tracker");
 }
