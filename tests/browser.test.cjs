@@ -295,7 +295,10 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         return box.querySelectorAll('.bk-fb').length===total &&
           JSON.stringify([...box.querySelectorAll('.bk-fg:not(.leave)')].map(e=>e.dataset.k).sort())===JSON.stringify(groups)
           &&document.querySelector('#display-case .bk-scase .bk-dc .v').textContent===String(total);
-      },expected);
+      },expected).catch(async e=>{
+        const actual=await page.evaluate(()=>({total:document.querySelectorAll('#display-case .bk-sbox .bk-fb').length,groups:[...document.querySelectorAll('#display-case .bk-sbox .bk-fg:not(.leave)')].map(n=>n.dataset.k).sort(),center:document.querySelector('#display-case .bk-scase .bk-dc .v').textContent}));
+        throw new Error('Support power render failed: '+JSON.stringify({expected,actual,errors:errors.map(String)})+'; '+e.message);
+      });
       assert.equal(await page.evaluate(()=>window.__supportBall.isConnected),true);
       await page.locator('#display-case button[data-sm=type]').click();
       await page.waitForFunction(()=>document.querySelector('#display-case .bk-scase .bk-dc .v').textContent.startsWith('$'));

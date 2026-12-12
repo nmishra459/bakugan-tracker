@@ -5,7 +5,7 @@ const {AC, METAL, TYPES, PLURAL, money, motion, art, typeShape, typeBadge, rowsO
 {
 const sec = document.getElementById('display-case');
 const TYPE_C = window.BK_SUP.color;
-const P=window.bkPowerMetric, R=window.bkPowerReference;
+const P=window.bkPowerMetric, powerRef=window.bkPowerReference;
 const METAL_C = {Copper: '#c98552', Gold: '#e0b83c', Silver: '#c3ccd8', None: '#4a5366'};
 const MODES = {
 power: {label:'G-Power',key:P.supportTier,order:P.supportKeys,name:k=>P.supportTiers[k][1],color:k=>P.supportTiers[k][0]},
@@ -49,7 +49,7 @@ let cur = null, fb = null, raf = 0, last = null;
 if (window.ResizeObserver) new ResizeObserver((es) => { const w = Math.floor(es[0].contentRect.width); if (w && w !== st.avail) { const was = st.avail; st.avail = w; if (was && st.kind === 'support') draw(); } }).observe(sfig);
 const tipFill = (r) => { if (tip._r === r) { tip.hidden = false; return; } tip._r = r; tip.replaceChildren();
 const a = mk('div', null, r.name); a.style.fontWeight = '600';
-tip.append(a, mk('div', 't2', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')), mk('div', null, st.smode==='power'?R.rankLabel(r):r.value == null ? 'No value' : money(r.value))); tip.hidden = false; };
+tip.append(a, mk('div', 't2', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')), mk('div', null, st.smode==='power'?powerRef.rankLabel(r):r.value == null ? 'No value' : money(r.value))); tip.hidden = false; };
 const placeTip = () => { raf = 0; if (!last || !cur) return; const x = last[0] - fb.left, y = last[1] - fb.top; tip.style.left = Math.max(0, Math.min(x + 14, fb.width - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px'; };
 box.addEventListener('pointerover', (ev) => { const b = ev.target.closest('.bk-fb'); if (!b || ev.pointerType === 'touch') return;
 if (cur && cur !== b) cur.classList.remove('hot'); cur = b; b.classList.add('hot'); fb = sfig.getBoundingClientRect(); last = [ev.clientX, ev.clientY]; tipFill(b.__r); placeTip(); });
@@ -265,7 +265,7 @@ el.__r = r;
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
 n.key=key;n.r=r;n.el.__r=r;
-n.el.setAttribute('aria-label',r.name+', '+(power?R.rankLabel(r):r.value==null?'no value':money(r.value)));
+n.el.setAttribute('aria-label',r.name+', '+(power?powerRef.rankLabel(r):r.value==null?'no value':money(r.value)));
 const rad = q.r * s, x = g.cx + q.x * s, y = g.cy + q.y * s, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 n.el.style.setProperty('--c', c); n.el.style.setProperty('--x', x.toFixed(1) + 'px'); n.el.style.setProperty('--y', y.toFixed(1) + 'px');
 n.el.style.setProperty('--s', (rad / 50).toFixed(4)); n.el.style.setProperty('--sh', (rad / 50 * Math.min(2.2, 1 + 12 / Math.max(rad, 4))).toFixed(4)); st.npos.push({key, r, x, y, rad});
