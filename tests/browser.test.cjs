@@ -650,7 +650,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.equal(await page.locator('button.bk-icon-switch[data-mode=power]').count(),1);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
-      assert.equal(await button.locator('.bk-icon-label').textContent(),label);
+      const isPower=await button.getAttribute('data-mode')==='power';
+      assert.equal(await button.locator('.bk-icon-label').textContent(),isPower?'Power':label);
+      if(isPower)assert.equal(label,'G-Power','the full accessible name remains intact');
       assert.equal(await button.locator('svg').count(),1);
     }
     assert.equal(await page.locator('#attribute-champions h2').textContent(),'Showcase');
@@ -1007,7 +1009,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         await page.evaluate(mode=>document.querySelector('#display-case [data-mode='+mode+']').click(),mode);
         await page.waitForFunction(()=>document.querySelector('#display-case .bk-fz.moving'));
       }
-      // Brawl is lazily mounted; activate its visible arena before exercising controls.
+      // Brawl is intentionally hidden in the published UI. Expose it only in this test fixture.
+      await page.evaluate(()=>{document.getElementById('brawl').hidden=false;dash.draw('brawl');});
       await page.locator('[data-draw=brawl]').scrollIntoViewIfNeeded();
       await page.locator('[data-draw=brawl] .bk-fighter').first().waitFor();
       for(const metric of ['price','power']){
@@ -1053,8 +1056,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'power does not overflow the card');
         assert.equal(await card.locator('.bk-tc-power').evaluate(el=>el.previousElementSibling.classList.contains('bk-tc-val')),true);
         await page.keyboard.press('Escape');
+        await card.waitFor({state:'detached'});
         await page.evaluate(()=>bkOpen(dash.data('support').data.find(r=>r.type==='Trap')));
-        await card.waitFor();
+        await page.locator('.bk-cv.open .bk-tc-sup').waitFor();
         assert.equal(await card.locator('.bk-tc-power .v').textContent(),'N/A');
         assert.ok(await card.locator('.bk-tc-stat').count()<=3);
         assert.equal(await card.locator('.bk-tc-power-status').count(),0);
