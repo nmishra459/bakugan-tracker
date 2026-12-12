@@ -46,7 +46,7 @@ jobs:
           {
             echo "### Desktop release decision"
             echo
-            echo "- Tested commit: `$actual`"
+            printf '%s\n' "- Tested commit: $actual"
             echo "- Source version: $version"
             echo "- Published version: $latest"
             echo "- Publish new version: $publish"
