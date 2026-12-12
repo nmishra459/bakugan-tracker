@@ -40,7 +40,17 @@ jobs:
           if [[ "$version" != "$latest" ]]; then
             test "$(printf '%s\n%s\n' "$latest" "$version" | sort -V | tail -1)" = "$version"
             publish=true
+          else
+            echo "::notice title=Desktop release skipped::Version $version is already published. Bump package.json for a new desktop release."
           fi
+          {
+            echo "### Desktop release decision"
+            echo
+            echo "- Tested commit: `$actual`"
+            echo "- Source version: $version"
+            echo "- Published version: $latest"
+            echo "- Publish new version: $publish"
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "sha=$actual" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"

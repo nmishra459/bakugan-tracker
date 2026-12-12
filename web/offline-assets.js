@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "c196495532cd639064d8fea3",
+  "version": "228b71258843e0ca398b37ee",
   "assets": [
     "CHANGELOG.md",
     "LICENSE",
