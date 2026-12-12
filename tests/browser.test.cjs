@@ -622,7 +622,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await Promise.all([page.waitForEvent('load'),dialog.locator('[data-restore]').click()]);
     await ready();
     const exported=await page.evaluate(()=>window.bkBackup.export());
-    assert.equal(exported.datasets.support.values[0].length,8);
+    assert.deepEqual(exported.datasets.support.values[0],['#','Name','Type','Season','Attribute','Accent','Est. Value (USD)','Notes','G-Power']);
+    assert.ok(exported.datasets.support.values.slice(1).every(r=>r[8]===''),'legacy support markings remain blank');
     const falcon=exported.datasets.support.values.find(r=>r[0]==='6');
     assert.equal(falcon[6],'$20');assert.match(falcon[7],/Diecast/);
     assert.equal(await page.evaluate(()=>window.dash.data('support').data.some(r=>r.name==='Falcon Fly'&&r.diecast&&r.value===20)),true);
@@ -645,7 +646,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     await page.waitForFunction(()=>window.bkBallArt&&window.bk&&window.dash.data('wishlist').status==='ok');
     const icons=page.locator('button.bk-icon-switch');
-    assert.equal(await icons.count(),11);
+    assert.equal(await icons.count(),12);
+    assert.equal(await page.locator('button.bk-icon-switch[data-pv=power]').count(),1);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
       assert.equal(await button.locator('.bk-icon-label').textContent(),label);
