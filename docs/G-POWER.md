@@ -15,6 +15,6 @@ Support has a separate G-Power bonus column. Gear and BakuNano references use ac
 
 Metric switches use the existing regroup, filter and ranking transitions in both directions. The desktop distribution retains the same ball nodes when changing scales; mobile uses the strip filter fade. Reduced-motion preferences suppress transitions.
 
-Piece cards retain the original price and three-stat layout. G-Power appears beneath the price; detailed candidate information and estimated power rank are available on the reading. G-Power uses plain text labels and ordinary G units. The metric switch shares the Bakugan/Support sliding selection indicator, including reduced-motion support.
+Piece cards retain the original price and three-stat layout. G-Power appears beneath the price; detailed candidate information and estimated power rank are available on the reading. G-Power uses plain text metric toggles and ordinary G units. Only the Breakdown grouping controls use a lightning-bolt icon above the G-Power label, matching the other grouping controls. The metric switch shares the Bakugan/Support sliding selection indicator, including reduced-motion support.
 
 Support Breakdown also includes G-Power alongside Type and All. It uses the same shelf layout and regroup transitions with bonus-specific bands (50 G increments, 250+ at the top). The donut shows piece counts. Traps are grouped as not applicable; other noncomparable markings are unranked. Support bonuses are not combined with Bakugan G-Powers.
