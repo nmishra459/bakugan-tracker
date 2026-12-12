@@ -116,6 +116,15 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.locator('.bk-offline-dialog [data-close]').click();
       await ctx.setOffline(true);await page.reload();await button.click();
       await dialog.locator('pre').filter({hasText:'Personal Use License'}).waitFor();
+      await dialog.getByRole('button',{name:'Close license'}).click();
+      const version=page.getByRole('button',{name:'View changelog'});
+      await version.click();
+      const history=page.getByRole('dialog',{name:'Changelog'});
+      await history.locator('.bk-changelog-list li').first().waitFor();
+      assert.equal(await history.locator('.bk-changelog-list li strong').last().textContent(),'v0.1.0');
+      assert.equal(await history.locator('.bk-changelog-current').count(),1);
+      await page.keyboard.press('Escape');
+      assert.equal(await history.isVisible(),false);
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });
@@ -129,6 +138,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const picker=page.getByRole('group',{name:'Footer Bakugan'});
       assert.equal(await picker.getByRole('button').count(),6);
       await picker.getByRole('button',{name:'Darkus',exact:true}).click();
+      await page.waitForFunction(()=>!document.querySelector('.bk-footer-ball-outgoing'));
+      assert.equal(await trigger.locator('img').count(),1);
+      assert.equal(await page.locator('.bk-update-credit').textContent(),'Developed by Pop459');
       assert.equal(await picker.isVisible(),false);
       assert.equal(await trigger.locator('img').getAttribute('src'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
       assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));

@@ -52,7 +52,7 @@ const shellPath=value=>{
   const u=new URL(value,self.registration.scope);
   if(!u.href.startsWith(self.registration.scope)||u.search||u.hash)return null;
   const p=u.href.slice(self.registration.scope.length);
-  if(["LICENSE","THIRD-PARTY-NOTICES.md","vendor/LICENSE-d3.txt","dashboard/LICENSE-html-to-image.txt","dashboard/fonts/OFL-ChakraPetch.txt","dashboard/fonts/OFL-RussoOne.txt"].includes(p))return u.href;
+  if(["LICENSE","CHANGELOG.md","THIRD-PARTY-NOTICES.md","vendor/LICENSE-d3.txt","dashboard/LICENSE-html-to-image.txt","dashboard/fonts/OFL-ChakraPetch.txt","dashboard/fonts/OFL-RussoOne.txt"].includes(p))return u.href;
   return /^(?:index\.html|favicon\.svg|manifest\.webmanifest|version\.json|(?:dashboard|standalone|vendor)\/[a-zA-Z0-9_./-]+\.(?:js|css|html|woff2|png)|data\/[a-zA-Z0-9_-]+\.json|icons\/[a-zA-Z0-9_-]+\.png)$/.test(p)?u.href:null;
  }catch(_){return null;}
 };
