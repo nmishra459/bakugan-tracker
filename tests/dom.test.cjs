@@ -6,7 +6,7 @@ const vm = require('node:vm');
 test('shared DOM helper preserves optional classes and text',()=>{
   const window={};
   const document={createElement:tag=>({tagName:tag,className:'',textContent:''})};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/dom.js'),'utf8'),{window,document});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/dashboard/dom.js'),'utf8'),{window,document});
   const {mk,seasonAbbreviations}=window.bkDom;
   assert.deepEqual(mk('span','name','Mercury'),{tagName:'span',className:'name',textContent:'Mercury'});
   assert.deepEqual(mk('div',null,null),{tagName:'div',className:'',textContent:''});

@@ -3,19 +3,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const model = require('../standalone/model.js');
-const layout = require('../dashboard/support-layout.js');
-const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '../data', f + '.json'), 'utf8'));
+const model = require('../web/runtime/model.js');
+const layout = require('../web/dashboard/support-layout.js');
+const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/data', f + '.json'), 'utf8'));
 
 test('support categories are defined once, with Mechtogans as the sixth', () => {
-  const window = {bkSchema:require('../dashboard/schema.js')}; const dash = {loader() {}, calc() {}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../dashboard/mold.js'), 'utf8'), {window, dash});
+  const window = {bkSchema:require('../web/dashboard/schema.js')}; const dash = {loader() {}, calc() {}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../web/dashboard/mold.js'), 'utf8'), {window, dash});
   assert.deepEqual([...window.BK_SUP.types], ['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit', 'Mechtogan']);
   for (const t of window.BK_SUP.types) { assert.ok(window.BK_SUP.plural[t]); assert.match(window.BK_SUP.color[t], /^#[0-9a-f]{6}$/); }
   assert.equal(window.BK_SUP.plural.Mechtogan, 'Mechtogans');
   // No view keeps its own copy of the list.
   for (const f of ['support.js', 'config.js', 'card.js', 'core.js']) {
-    const src = fs.readFileSync(path.join(__dirname, '../dashboard', f), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '../web/dashboard', f), 'utf8');
     assert.ok(!/\['Trap', 'Battle Gear', 'Mobile Assault', 'BakuNano', 'Battle Suit'\]/.test(src), f + ' has its own type list');
   }
 });
@@ -61,8 +61,8 @@ test('an empty category is left out of the layout', () => {
 
 test('Support classification stays in parity across dashboard, browser model and CSV importer',()=>{
   const {execFileSync}=require('node:child_process');
-  const window={bkSchema:require('../dashboard/schema.js')};const dash={loader(){},calc(){}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dashboard/mold.js'),'utf8'),{window,dash});
+  const window={bkSchema:require('../web/dashboard/schema.js')};const dash={loader(){},calc(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/dashboard/mold.js'),'utf8'),{window,dash});
   const types=[...window.BK_SUP.types];
   assert.deepEqual([...model.supportTypes],types);
   const py=JSON.parse(execFileSync('python3',['-c','import sys,json;sys.path.insert(0,"tools");import update_data;print(json.dumps(sorted(update_data.TYPES)))'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}));

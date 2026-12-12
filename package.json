@@ -3,6 +3,7 @@
   "version": "0.23.2",
   "private": true,
   "scripts": {
+    "web:build": "node tools/web-build.cjs",
     "desktop:prepare": "node tools/desktop-build.cjs",
     "desktop:prepare:release": "npm run desktop:prepare && node tools/native-notices.cjs",
     "desktop:icons": "tauri icon src-tauri/app-icon.svg && powershell -NoProfile -NonInteractive -File tools/installer-art.ps1",

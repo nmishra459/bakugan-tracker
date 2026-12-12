@@ -1,4 +1,4 @@
-"""Refresh the snapshot in data/ from CSV exports of the Bakugan Inventory sheet.
+"""Refresh the snapshot in web/data/ from CSV exports of the Bakugan Inventory sheet.
 
 In Google Sheets, open each tab and use File > Download > Comma-separated values, then run:
 
@@ -16,9 +16,9 @@ import tempfile
 
 NAMES = ('priced', 'b1', 'bakutech', 'support', 'wishlist')
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'data')
+OUT = os.path.join(HERE, '..', 'web', 'data')
 # The canonical schema is a JSON object between markers in the shared JavaScript module; no JavaScript runs.
-def load_schema(path=os.path.join(HERE, '..', 'dashboard', 'schema.js')):
+def load_schema(path=os.path.join(HERE, '..', 'web', 'dashboard', 'schema.js')):
     with open(path, encoding='utf-8') as f:
         text = f.read()
     match = re.search(r'/\*SCHEMA\*/(.*?)/\*END\*/', text, re.S)
@@ -164,7 +164,7 @@ def main(paths):
                 else:
                     os.unlink(os.path.join(OUT, name + '.json'))
             except OSError:
-                print(f'Could not restore data/{name}.json; recover it from git.', file=sys.stderr)
+                print(f'Could not restore web/data/{name}.json; recover it from git.', file=sys.stderr)
         print(f'Writing failed ({e}); no snapshots were changed.', file=sys.stderr)
         return 1
     finally:
@@ -172,7 +172,7 @@ def main(paths):
             if os.path.exists(path):
                 os.unlink(path)
     for name in swapped:
-        print('wrote data/%s.json (%d rows)' % (name, len(pending[name]) - 1))
+        print('wrote web/data/%s.json (%d rows)' % (name, len(pending[name]) - 1))
     return 0
 
 if __name__ == '__main__':

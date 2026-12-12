@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const model = require('../standalone/model.js');
-const load = (file, context) => vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../standalone',file),'utf8'),context,{filename:file});
-const snapshots = Object.fromEntries(model.allNames.map(id=>[id,require('../data/'+id+'.json')]));
+const model = require('../web/runtime/model.js');
+const load = (file, context) => vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/runtime',file),'utf8'),context,{filename:file});
+const snapshots = Object.fromEntries(model.allNames.map(id=>[id,require('../web/data/'+id+'.json')]));
 function dataHarness(){
   const window={}, errors=[];
   let scheduled=0;

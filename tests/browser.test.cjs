@@ -8,13 +8,14 @@ const path = require('node:path');
 let chromium = null;
 try { ({chromium} = require('playwright')); } catch (e) {}
 const ROOT = path.join(__dirname, '..');
+const {webFile}=require('./web-root.cjs');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'};
 
 const serve = (omitOfflineAssets = []) => new Promise((res) => {
   const s = http.createServer((req, rsp) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
-    const f = path.join(ROOT, p);
-    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+    const f = webFile(ROOT,p);
+    if (!f) { rsp.writeHead(404); rsp.end(); return; }
     rsp.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'});
     if (p === '/offline-assets.js' && omitOfflineAssets.length) {
       const manifest=JSON.parse(fs.readFileSync(f,'utf8').replace(/^const BK_OFFLINE = /,'').replace(/;\s*$/,''));
@@ -39,7 +40,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   const server = await serve(), url = 'http://127.0.0.1:' + server.address().port + '/';
   const browser = await chromium.launch();
   t.after(async () => { await browser.close(); server.close(); });
-  const support = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/support.json'), 'utf8')).values.length - 1;
+  const support = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/data/support.json'), 'utf8')).values.length - 1;
 
   for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) {
     await t.test('loads without errors at ' + viewport.width + 'px', async () => {
@@ -284,7 +285,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.waitForFunction(() => document.querySelector('#all-pieces').classList.contains('side-sup'));
     // Empty categories keep their filter hidden.
     const hidden = await page.$$eval('#all-pieces .bk-af[data-stype="Mechtogan"]', (els) => els.every((e) => e.hidden));
-    const anyMech = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/support.json'), 'utf8')).values.some((r) => r[2] === 'Mechtogan');
+    const anyMech = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/data/support.json'), 'utf8')).values.some((r) => r[2] === 'Mechtogan');
     assert.equal(hidden, !anyMech);
     await page.click('#all-pieces [data-iside=bakugan]');
     assert.deepEqual(errors, []);
@@ -435,7 +436,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.setViewportSize({width:390,height:844});
     const strips=page.locator('[data-draw=supSwarm] .bk-strips');
     await strips.waitFor();
-    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[6]).replace(/[$,]/g,''))>0).length;
+    const expected=JSON.parse(fs.readFileSync(path.join(ROOT,'web/data/support.json'),'utf8')).values.slice(1).filter(r=>Number(String(r[6]).replace(/[$,]/g,''))>0).length;
     assert.equal(await strips.locator('.bk-sdisc').count(),expected);
     assert.ok(await strips.evaluate(el=>{const bounds=el.getBoundingClientRect();return [...el.querySelectorAll('.bk-sdisc')].every(e=>{const r=e.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;});}));
     assert.deepEqual(errors,[]);
@@ -1034,7 +1035,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
   });
 
   await t.test('first visit repairs an incomplete offline manifest before reporting ready',async()=>{
-    const omitted=['standalone/collection-store.js','standalone/web-footer.js','dashboard/wish.js'];
+    const omitted=['runtime/collection-store.js','runtime/web-footer.js','dashboard/wish.js'];
     const stale=await serve(omitted);
     const address='http://127.0.0.1:'+stale.address().port+'/';
     let ctx;
@@ -1057,7 +1058,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       // A missing critical cached script must not be reported as offline-ready.
       const status=await page.evaluate(async()=>{
         const key=(await caches.keys()).find(k=>k.includes(':shell:'));
-        await (await caches.open(key)).delete(new URL('standalone/collection-store.js',location.href).href);
+        await (await caches.open(key)).delete(new URL('runtime/collection-store.js',location.href).href);
         return new Promise(resolve=>{
           const channel=new MessageChannel();
           channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data);};

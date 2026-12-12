@@ -1,15 +1,15 @@
 # Third-party notices
 
-The proprietary [personal use license](LICENSE) applies only to original, copyrightable software and other covered contributions owned by the developer. All bundled and user-uploaded photographs, including Wishlist and card photographs, are explicitly excluded. Third-party rights and licenses are not restricted by it.
+The proprietary [personal use license](../LICENSE) applies only to original, copyrightable software and other covered contributions owned by the developer. All bundled and user-uploaded photographs, including Wishlist and card photographs, are explicitly excluded. Third-party rights and licenses are not restricted by it.
 
 ## Bundled web assets
 
 | Component | License | Included notice |
 | --- | --- | --- |
-| D3.js 7.9.0 | ISC | [vendor/LICENSE-d3.txt](vendor/LICENSE-d3.txt) |
-| html-to-image | MIT | [dashboard/LICENSE-html-to-image.txt](dashboard/LICENSE-html-to-image.txt) |
-| Chakra Petch | SIL Open Font License 1.1 | [dashboard/fonts/OFL-ChakraPetch.txt](dashboard/fonts/OFL-ChakraPetch.txt) |
-| Russo One | SIL Open Font License 1.1 | [dashboard/fonts/OFL-RussoOne.txt](dashboard/fonts/OFL-RussoOne.txt) |
+| D3.js 7.9.0 | ISC | [vendor/LICENSE-d3.txt](https://github.com/nmishra459/bakugan-tracker/blob/main/web/vendor/LICENSE-d3.txt) |
+| html-to-image | MIT | [dashboard/LICENSE-html-to-image.txt](https://github.com/nmishra459/bakugan-tracker/blob/main/web/dashboard/LICENSE-html-to-image.txt) |
+| Chakra Petch | SIL Open Font License 1.1 | [dashboard/fonts/OFL-ChakraPetch.txt](https://github.com/nmishra459/bakugan-tracker/blob/main/web/dashboard/fonts/OFL-ChakraPetch.txt) |
+| Russo One | SIL Open Font License 1.1 | [dashboard/fonts/OFL-RussoOne.txt](https://github.com/nmishra459/bakugan-tracker/blob/main/web/dashboard/fonts/OFL-RussoOne.txt) |
 
 ## Native Windows application
 

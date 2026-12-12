@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),sync=require('../standalone/sync.js');
+const test=require('node:test'),assert=require('node:assert/strict'),sync=require('../web/runtime/sync.js');
 test('sync never silently overwrites divergent collections',()=>{
  assert.equal(sync.decide('a',null,null),'push');
  assert.equal(sync.decide('a','a',null),'equal');

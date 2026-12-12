@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {createFilterState}=require('../dashboard/filters.js');
-const schema=require('../dashboard/schema.js');
+const {createFilterState}=require('../web/dashboard/filters.js');
+const schema=require('../web/dashboard/schema.js');
 const rows=[
 {bakugan:'Neo Dragonoid',group:'Pyrus',attribute:'Pyrus',season:'Battle Brawlers',size:'B1',finish:'Translucent',notes:'Rare'},
 {bakugan:'Dragonoid',group:'Aquos',attribute:'Aquos',season:'Battle Brawlers',size:'B2',finish:'',notes:''},

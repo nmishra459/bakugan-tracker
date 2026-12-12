@@ -14,3 +14,5 @@ signed-preview/
 
 src-tauri/installer-art/
 native-storage/target/
+
+web-dist/
