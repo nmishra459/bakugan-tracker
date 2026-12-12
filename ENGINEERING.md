@@ -122,7 +122,7 @@ dashboard/
   card-extras.js    Daily spotlight and Brawl arena
   rows.js           evens out rows of cards and centres them
   pieces.js         Inventory views (Tiers / Table), the compact tier toggle and its motion, redraws for views shown after being hidden
-  champions.js         Showcase: switching between per-attribute and the overall shelf
+  champions.js      Showcase: switching between per-attribute and the overall shelf
   support.js        shared Support artwork, icons, filters and counters
   support-inventory.js Support inventory, price spread, tiers and CSV export
   support-showcase.js Support ranking cards and shelf
@@ -131,7 +131,7 @@ dashboard/
   config-fields.js  Inventory editor inputs, dropdowns and swatches
   config-legacy.js  Legacy Google Sheets inventory persistence adapter
   config.js         Inventory editor table and local persistence
-  wish-data.js       Wishlist loaders and photo sizes
+  wish-data.js      Wishlist loaders and photo sizes
   wish.js           Wishlist shared state, category helpers and edit readiness
   wish-legacy.js    Legacy Google Sheets Wishlist persistence adapter
   wish-edit.js      Local Wishlist photo uploads and collection mutations
@@ -140,7 +140,7 @@ dashboard/
   search.js         universal search
   search.css        search palette styles
   h2i.js            html-to-image 1.11.11 (MIT, see LICENSE-html-to-image.txt), used to save sections as PNGs
-  snapshot-export.js           the save-as-image buttons
+  snapshot-export.js the save-as-image buttons
   meta.json         dashboard title
   datasets/         live sources: the B2, B1 and BakuTech tabs of the sheet
   fonts/            Russo One and Chakra Petch (SIL Open Font License)
@@ -215,4 +215,6 @@ Rules that must not regress:
 - Use one task per branch from the latest `main`; direct changes to `main` require owner approval. Do not open pull requests, issues or comments unless requested.
 - Run the checks documented in the README before pushing. For visible changes, capture desktop and mobile screenshots in both themes.
 - Use flat solid colours, clear control symbols, balanced grids and in-place transitions. Preserve reduced-motion support and avoid dropped frames.
+- Runtime modules in `standalone/` receive what they depend on as arguments (`bkCreateRuntimeData(modelApi, schedule)`, `bkCreateDrawScheduler(readData)`, `bkStartDashboard({…, datasetNames})`), so each can be tested on its own in `tests/runtime-modules.test.cjs`. Dashboard scripts share state only through named `window.bk*` objects such as `bkDom` and `bkBallArt`, never through top-level bindings.
+- A drawing is mounted once per element. Listeners it attaches to `window` or `document` use an `AbortController` signal that its `unmount` aborts; observers and timers are released there too.
 - Update published snapshots through `tools/update_data.py`; local edits and sync must not change the published data. Preserve the centralized schema and legacy backup migration, including conversion of the former Support Diecast column into notes.
