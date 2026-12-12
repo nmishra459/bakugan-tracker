@@ -244,6 +244,48 @@
       "source": "https://bakugan.wiki/wiki/Go_Garyu",
       "release": "2020 archive Japanese official description explicitly states booster (gold replacing silver); NOT the owned Silver edition",
       "status": "reference-only"
+    },
+    {
+      "tab": "priced",
+      "inventory_name": "Hakapod",
+      "mold": "Hakapoid",
+      "attribute": "Darkus",
+      "treatment": "standard",
+      "candidates": [
+        "650",
+        "780",
+        "800"
+      ],
+      "source": "https://bakugan.wiki/wiki/Hakapoid",
+      "release": "800 documented in BakuTriad",
+      "status": "reference-only"
+    },
+    {
+      "tab": "priced",
+      "inventory_name": "Clawsarus",
+      "mold": "Clawsaurus",
+      "attribute": "Darkus",
+      "treatment": "unspecified",
+      "candidates": [
+        "730",
+        "790"
+      ],
+      "source": "https://bakugan.wiki/wiki/Clawsaurus",
+      "release": "Physical game table",
+      "status": "reference-only"
+    },
+    {
+      "tab": "priced",
+      "inventory_name": "Trister",
+      "mold": "Infinity Trister",
+      "attribute": "Aquos",
+      "treatment": "standard",
+      "candidates": [
+        "650/700/750/800/850/1000"
+      ],
+      "source": "https://bakugan.wiki/wiki/Trister",
+      "release": "Six readings on a single BakuTactix wheel",
+      "status": "reference-only"
     }
   ],
   "notes": [

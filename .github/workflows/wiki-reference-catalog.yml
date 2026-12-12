@@ -1,0 +1,29 @@
+name: Build G-Power research catalog
+on:
+  push:
+    branches: [research/g-power-wiki-export]
+    paths: [tools/build_g_power_reference.py, research/g-power-evidence.json, .github/workflows/wiki-reference-catalog.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: wiki-reference-source
+          run-id: 48936055831
+          github-token: ${{ github.token }}
+          path: reference-input
+      - run: python tools/build_g_power_reference.py reference-input/wiki-export.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g-power-reference-draft
+          path: reference-output/
+          retention-days: 7
