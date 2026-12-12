@@ -17,3 +17,10 @@ test('release-specific entries and wheels preserve distinct readings',()=>{
  assert.ok(Object.keys(ref.data).length>140);
  for(const entry of Object.values(ref.data))for(const values of Object.values(entry.attributes))if(Array.isArray(values))for(const v of values)assert.ok(schema.parseGPower(v),v);
 });
+
+test('provisional ranking uses highest comparable value, excludes conditional and respects recorded values',()=>{
+ const r={bakugan:'Taylean',attribute:'Ventus',tab:'Priced'};
+ assert.equal(ref.powerScore(r),960);assert.equal(ref.powerScore({...r,gPowerText:'770'}),770);assert.equal(ref.powerScore({...r,gPowerText:'820+100'}),null);assert.equal(ref.matches(r,850),true);assert.equal(ref.matches({...r,gPowerText:'770'},850),false);
+ assert.equal(ref.powerScore({bakugan:'Mercury Dragonoid',attribute:'Pyrus',tab:'Priced'}),null);
+ assert.equal(ref.describe({name:'JetKor',type:'Battle Gear',accent:'Copper'}).text,'60–70');assert.equal(ref.describe({name:'Falcon Fly',type:'Trap'}).text,'N/A');
+});

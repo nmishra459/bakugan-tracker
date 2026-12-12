@@ -197,3 +197,48 @@
 .bk-tc-power-note{font-size:11px;max-height:4.5em;overflow:auto;margin:4px 0 6px}
 .bk-power-hint{display:block;font-size:10px;opacity:.7;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .bk-table td.bk-power{white-space:normal}
+
+/* G-Power: one compact editable cell, without a secondary hint row. */
+.bk-ed-in.bk-provisional-input::placeholder{color:inherit;opacity:.82;font-variant-numeric:tabular-nums}
+.bk-ed-in.bk-provisional-input{font-variant-numeric:tabular-nums}
+.bk-ed-in.bk-provisional-input:focus::placeholder{opacity:.42}
+.bk-ed td:has(.bk-provisional-input){min-width:115px}
+.bk-ed-in:disabled{opacity:.55;cursor:default}
+#all-pieces.power-on>.bk-swarm{display:none}
+#attribute-champions.power-on .bk-cvsort{display:none}
+.bk-power-breakdown{margin-top:16px;border-top:1px solid var(--line,rgba(128,140,165,.2));padding-top:12px}
+.bk-power-breakdown summary{cursor:pointer;font-weight:600;font-size:14px;list-style-position:inside}
+.bk-power-breakdown[open] summary{margin-bottom:14px}
+.bk-power-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:8px 0 16px}
+.bk-power-stat{min-width:0;border:1px solid var(--line,rgba(128,140,165,.2));border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.bk-power-stat b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:600}
+.bk-power-stat small,.bk-power-group small{font-size:11px;opacity:.7}
+.bk-power-distribution{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;margin:12px 0 20px}
+.bk-power-band{appearance:none;background:transparent;color:inherit;border:0;cursor:pointer;min-width:0;padding:0;text-align:center}
+.bk-power-band>span{display:block;font-size:11px;opacity:.78;white-space:nowrap}
+.bk-power-band>strong{font-size:13px;font-variant-numeric:tabular-nums}
+.bk-power-band .bar{height:94px;display:flex;align-items:flex-end;justify-content:center;margin:6px 0}
+.bk-power-band .bar i{width:65%;height:var(--h);background:var(--c);border-radius:4px 4px 0 0;transition:height .25s}
+.bk-power-group{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,rgba(128,140,165,.13))}
+.bk-power-group .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-power-group b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk-power-group .bk-bar{flex:1;min-width:30px}
+.bk-power-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.bk-power-rankgroup{border:1px solid var(--line,rgba(128,140,165,.18));border-radius:10px;padding:10px 12px}
+.bk-power-rankgroup h3{font-size:14px;margin:0 0 6px;color:var(--c,inherit)}
+.bk-power-rankrow{width:100%;display:flex;align-items:center;gap:8px;padding:8px 0;background:transparent;border:0;border-bottom:1px solid var(--line,rgba(128,140,165,.12));color:inherit;text-align:left;cursor:pointer}
+.bk-power-rankrow:last-child{border-bottom:0}
+.bk-power-rankrow .dot{width:25px;height:25px;border-radius:50%;flex:none;background-size:cover}
+.bk-power-rankrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-power-rankrow b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bk-power-rankrow .rk{opacity:.65;font-size:11px;min-width:16px}
+.bk-power-tier{margin:8px 0;border:1px solid var(--line,rgba(128,140,165,.17));border-radius:9px;overflow:hidden}
+.bk-power-tier summary{display:flex;align-items:center;cursor:pointer;padding:10px 12px;gap:8px;font-size:13px;border-left:4px solid var(--c)}
+.bk-power-tier summary b{margin-left:auto;font-variant-numeric:tabular-nums}
+.bk-power-tier .bk-chips{padding:8px;display:flex;flex-wrap:wrap;gap:6px}
+.bk-power-tier .bk-chip{cursor:pointer}
+.bk-power-scope{display:flex;align-items:center;gap:8px;margin:8px 0}
+.bk-power-scope select{background:var(--surface,#18202d);color:inherit;border:1px solid var(--line,rgba(128,140,165,.22));border-radius:6px;padding:5px 8px}
+.bk-shelf-power{font-size:11px;opacity:.75;margin-top:3px}
+.bk-stable th[data-sk="gPower"]{width:17%;white-space:nowrap}
+@media(max-width:600px){.bk-power-distribution{gap:2px}.bk-power-band>span{font-size:9px}.bk-power-stat b{font-size:18px}.bk-power-stat{padding:8px}.bk-power-ranks{grid-template-columns:1fr}.bk-ed td:has(.bk-provisional-input){min-width:100px}}

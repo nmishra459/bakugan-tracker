@@ -5,11 +5,11 @@ function createFilterState({attributes,subOf,query=()=>''}) {
 const f={attrs:new Set(),seasons:new Set(),size:'',sizes:{}};
 f.query=()=>String(query()).toLowerCase().trim();
 f.pass=(r)=>{
-const qq=f.query();
+const qq=f.query();const gp=qq.match(/^(\d+)\s*g$/i);const power=rootWindow.bkPowerReference;
 return (!f.attrs.size||[...f.attrs].some(a=>a==='Other'?!attributes.includes(r.group):r.group===a))
 &&(!f.seasons.size||f.seasons.has(r.season))
 &&(!f.sizes[r.season]||subOf(r)===f.sizes[r.season])
-&&(!qq||[r.bakugan,r.finish,r.notes,r.attribute,r.season].join(' ').toLowerCase().includes(qq));
+&&(!qq||(gp&&power?power.matches(r,Number(gp[1])):[r.bakugan,r.finish,r.notes,r.attribute,r.season].join(' ').toLowerCase().includes(qq)));
 };
 f.sig=()=>[[...f.attrs].sort().join(','),[...f.seasons].sort().join(','),f.size,f.query()].join('|');
 f.active=()=>!!(f.attrs.size||f.seasons.size||f.size||f.query());

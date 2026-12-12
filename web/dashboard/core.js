@@ -16,7 +16,7 @@ const {filterBar} = window.bkFilters;
 // One filter bar for the whole Pieces section, made up front so it works whichever view is showing.
 // The shelf (under Top Pieces > Overall) has its own filter bar.
 const shelfF = filterBar(document.querySelector('#attribute-champions .bk-tpv[data-cv=shelf]'), () => { dash.draw('shelf'); });
-tierF = filterBar(document.getElementById('all-pieces'), () => { ['tierlist', 'swarm', 'shelf', 'shelfNote', 'table'].forEach((n) => dash.draw(n)); });
+tierF = filterBar(document.getElementById('all-pieces'), () => { ['tierlist', 'swarm', 'shelf', 'shelfNote', 'table','powerInventory'].forEach((n) => dash.draw(n)); });
 // Export: the Inventory, as filtered, downloads as a CSV that opens in Excel or Sheets.
 {
 const btn = document.getElementById('bk-export');

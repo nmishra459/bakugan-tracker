@@ -1,21 +1,23 @@
 /* Universal search: normalized index, ranking and command palette. */
 (function(root){
 'use strict';
+const power=typeof module==='object'&&module.exports?require('./g-power-reference.js'):root.bkPowerReference;
+const powerText=r=>{const d=power.describe(r);return d.text==='—'||d.text==='N/A'?'':'G-Power: '+d.text+(d.provisional?'*':'');};
 const normalize=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const seasons={'Battle Brawlers':'BB','New Vestroia':'NV','Gundalian Invaders':'GI','Mechtanium Surge':'MS',BakuTech:'BT'};
 const category=p=>p.kind==='card'?'cards':/traps|combiners|gears|vehicles|support/i.test(p.section)?'support':'bakugan';
 const build=(all=[],support=[],wishlist=[])=>{
  const make=(r,kind,title,details,extra)=>({r,kind,title,details:details.filter(Boolean).join(' · '),name:normalize(title),hay:normalize([title,...details,...extra].join(' '))});
  return [
- ...all.map(r=>make(r,'collection',r.bakugan,[r.attribute||'Attribute-less',r.finish,r.season,r.gPowerText ? 'G-Power: '+r.gPowerText : ''],['owned bakugan collection',r.id,r.notes,r.tab,seasons[r.season],root.bkSubName?.[root.bkSub?.(r)]])),
- ...support.map(r=>make(r,'support',r.name,[r.attribute,r.type,r.accent,r.season],['owned support collection',r.id,r.notes,seasons[r.season],r.diecast?'diecast':''])),
+ ...all.map(r=>make(r,'collection',r.bakugan,[r.attribute||'Attribute-less',r.finish,r.season,powerText(r)],['owned bakugan collection',r.id,r.notes,r.tab,seasons[r.season],root.bkSubName?.[root.bkSub?.(r)]])),
+ ...support.map(r=>make(r,'support',r.name,[r.attribute,r.type,r.accent,r.season,powerText(r)],['owned support collection',r.id,r.notes,seasons[r.season],r.diecast?'diecast':''])),
  ...wishlist.map(r=>make(r,r.kind==='card'?'cards':'wishlist',r.name||r.tag||r.section,[r.name||r.tag?r.section:'',r.status,r.id],['wishlist',r.group,r.tag,r.kind,category(r),r.name,r.section,seasons[r.section]]))
  ];
 };
 const search=(index,query,scope='all',limit=40)=>{
  const powers=[]; const rest=String(query??'').replace(/\b(\d+)\s*g\b/gi,(_,n)=>{powers.push(Number(n));return ' ';});
  const q=normalize(rest),words=q.split(' ').filter(Boolean);
- const filtered=index.filter(x=>(scope==='all'||x.kind===scope)&&words.every(w=>x.hay.includes(w))&&powers.every(n=>x.kind==='collection'&&String(x.r.gPowerText??'').split(/[+/]/).some(v=>/^\d+$/.test(v.trim())&&Number(v)===n)));
+ const filtered=index.filter(x=>(scope==='all'||x.kind===scope)&&words.every(w=>x.hay.includes(w))&&powers.every(n=>(x.kind==='collection'||x.kind==='support')&&power.matches(x.r,n)));
  const scored=filtered.map((x,i)=>({x,i,score:q?(x.name===q?100:0)+(x.name.startsWith(q)?35:0)+words.reduce((s,w)=>s+(x.name.startsWith(w)?8:0)+(x.name.split(' ').some(t=>t.startsWith(w))?5:0)+(x.name.includes(w)?2:0),0):0}));
  scored.sort((a,b)=>b.score-a.score||(!q?(b.x.r.value??-1)-(a.x.r.value??-1):0)||a.i-b.i);
  return {total:scored.length,hits:scored.slice(0,limit).map(x=>x.x)};

@@ -1,5 +1,5 @@
 const BK_OFFLINE = {
-  "version": "2e0f3b12ebb7f9199e8a1b6d",
+  "version": "3961ebe94248b58e2258ddc3",
   "assets": [
     "CHANGELOG.md",
     "LICENSE",
@@ -38,6 +38,7 @@ const BK_OFFLINE = {
     "dashboard/navigation-wishlist.css",
     "dashboard/piece-card.css",
     "dashboard/pieces.js",
+    "dashboard/power-views.js",
     "dashboard/price-spread.js",
     "dashboard/reveal.js",
     "dashboard/rows.js",

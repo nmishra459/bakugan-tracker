@@ -622,7 +622,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await Promise.all([page.waitForEvent('load'),dialog.locator('[data-restore]').click()]);
     await ready();
     const exported=await page.evaluate(()=>window.bkBackup.export());
-    assert.equal(exported.datasets.support.values[0].length,8);
+    assert.deepEqual(exported.datasets.support.values[0],['#','Name','Type','Season','Attribute','Accent','Est. Value (USD)','Notes','G-Power']);
+    assert.ok(exported.datasets.support.values.slice(1).every(r=>r[8]===''),'legacy support markings remain blank');
     const falcon=exported.datasets.support.values.find(r=>r[0]==='6');
     assert.equal(falcon[6],'$20');assert.match(falcon[7],/Diecast/);
     assert.equal(await page.evaluate(()=>window.dash.data('support').data.some(r=>r.name==='Falcon Fly'&&r.diecast&&r.value===20)),true);
@@ -645,7 +646,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     await page.waitForFunction(()=>window.bkBallArt&&window.bk&&window.dash.data('wishlist').status==='ok');
     const icons=page.locator('button.bk-icon-switch');
-    assert.equal(await icons.count(),11);
+    assert.equal(await icons.count(),12);
+    assert.equal(await page.locator('button.bk-icon-switch[data-pv=power]').count(),1);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
       assert.equal(await button.locator('.bk-icon-label').textContent(),label);
@@ -898,6 +900,30 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.reload();
       await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
       assert.equal(await page.evaluate(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id).at(-1),id),'650/700/750');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
+  await t.test('G-Power references, distribution, tiers and Showcase are integrated',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      await page.locator('.bk-tab[data-tab=config]').click();
+      const provisional=page.locator('.bk-ed .bk-provisional-input').first();
+      await provisional.waitFor();assert.match(await provisional.getAttribute('placeholder'),/\*$/);
+      assert.equal(await page.locator('.bk-ed .bk-power-hint').count(),0);
+      await page.locator('.bk-tab[data-tab=collection]').click().catch(async()=>{await page.locator('.bk-tab').first().click();});
+      await page.locator('[data-pv=power]').filter({hasText:'G-Power'}).first().click();
+      await page.locator('[data-draw=powerInventory] .bk-power-band').first().waitFor();
+      assert.equal(await page.locator('[data-draw=powerInventory] .bk-power-tier').count(),7);
+      await page.locator('[data-draw=powerInventory] .bk-power-tier summary').first().click();
+      await page.locator('[data-ck=power]').click();
+      await page.locator('[data-draw=powerChamps] .bk-power-rankrow').first().waitFor();
+      await page.locator('.bk-cvsw [data-cv=shelf]').click();
+      await page.locator('[data-draw=powerShelf] .bk-power-rankrow').first().waitFor();
+      await page.locator('.bk-power-breakdown summary').click();
+      await page.locator('[data-draw=powerBreakdown] select').selectOption('season');
+      await page.locator('[data-draw=powerBreakdown] .bk-power-group').first().waitFor();
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}
   });

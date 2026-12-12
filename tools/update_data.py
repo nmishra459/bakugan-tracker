@@ -103,6 +103,8 @@ def validate(name, rows):
         if name == 'priced' and row[6] and row[6] not in SEASONS:
             error(f'unknown season {row[6]!r}')
         if support:
+            if row[2] == 'Trap' and row[-1]:
+                error('Traps do not have G-Power markings')
             if row[2] not in TYPES:
                 error(f'unknown support type {row[2]!r}')
             if row[3] and row[3] not in SEASONS:

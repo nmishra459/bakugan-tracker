@@ -40,11 +40,11 @@ const v = (answer && (answer.values || (answer.content && answer.content.values)
 const t = (x) => String(x == null ? '' : x).trim(), num = (x) => { if (t(x) === '') return null; const n = Number(t(x).replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : null; };
 // Columns are found by their headers, so the tab can gain or lose a column without the page misreading it.
 const head = (v[0] || []).map((h) => t(h).toLowerCase()), at = (name, fb) => { const i = head.findIndex((h) => h.startsWith(name)); return i < 0 ? fb : i; };
-const C = {type: at('type', 2), season: at('season', 3), attribute: at('attribute', 4), accent: at('accent', 5), value: at('est', 6), notes: at('notes', 7), die: head.indexOf('diecast')};
-const rows = v.slice(1).map((r, i) => [r, i + 2]).filter(([r]) => r && t(r[1])).map(([r, row]) => { const notes = t(r[C.notes]);
+const C = {type: at('type', 2), season: at('season', 3), attribute: at('attribute', 4), accent: at('accent', 5), value: at('est', 6), notes: at('notes', 7), die: head.indexOf('diecast'),power:head.indexOf('g-power')};
+const rows = v.slice(1).map((r, i) => [r, i + 2]).filter(([r]) => r && t(r[1])).map(([r, row]) => { const notes = t(r[C.notes]);const power=window.bkSchema.parseGPower(C.power<0?'':r[C.power]);
 return {id: 'sup-' + row, row, num: num(r[0]), name: t(r[1]), type: t(r[C.type]), season: t(r[C.season]), attribute: t(r[C.attribute]), accent: t(r[C.accent]),
-diecast: /\bdiecast\b/i.test(notes) || (C.die >= 0 && /^(true|yes|y|1|x)$/i.test(t(r[C.die]))), value: num(r[C.value]), notes}; });
-return {columns: ['id', 'row', 'num', 'name', 'type', 'season', 'attribute', 'accent', 'diecast', 'value', 'notes'], rows};
+diecast: /\bdiecast\b/i.test(notes) || (C.die >= 0 && /^(true|yes|y|1|x)$/i.test(t(r[C.die]))), value: num(r[C.value]), notes,gPower:power?.numeric??null,gPowerText:power?.text??'',gPowerKind:power?.kind??'unknown'}; });
+return {columns: ['id', 'row', 'num', 'name', 'type', 'season', 'attribute', 'accent', 'diecast', 'value', 'notes','gPower','gPowerText','gPowerKind'], rows};
 }});
 
 dash.calc('all', {title: 'Every piece', description: 'The B2, B1 and BakuTech tabs stacked, with a grouped attribute.',

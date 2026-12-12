@@ -19,7 +19,7 @@ st.f = tierF;
 const ths = el.closest('table') ? [...el.closest('table').querySelectorAll('thead th[data-field]')] : [];
 const mark = () => ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.field === st.key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
 ths.forEach((th) => {
-th.tabIndex = 0; th.classList.add('sortable'); if(th.dataset.field==='gPower')th.title='Sort recorded fixed G-Power or highest wheel reading; provisional and conditional readings are not ranked';
+th.tabIndex = 0; th.classList.add('sortable'); if(th.dataset.field==='gPower')th.title='Sort by highest recorded or provisional G-Power; conditional and unknown readings last';
 const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' || k === 'gPower' ? -1 : 1; } mark(); rerun(); };
 th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 });
@@ -32,7 +32,7 @@ if (d.status !== 'ok') { if (d.status === 'error') el.replaceChildren(); return;
 const rows = d.data.filter(st.f.pass)
 .sort((x, y) => {
 const k = st.key;
-if (k === 'value' || k === 'gPower') { if (x[k] == null || y[k] == null) return (x[k] == null) - (y[k] == null); return st.dir * (x[k] - y[k]) || x.bakugan.localeCompare(y.bakugan); }
+if (k === 'value' || k === 'gPower') { const a=k==='gPower'?window.bkPowerReference.powerScore(x):x[k], b=k==='gPower'?window.bkPowerReference.powerScore(y):y[k];if(a==null||b==null)return (a==null)-(b==null);return st.dir*(a-b)||x.bakugan.localeCompare(y.bakugan); }
 const a = String((k === 'attribute' ? (x.attribute || 'zzz') : x[k]) || ''), b = String((k === 'attribute' ? (y.attribute || 'zzz') : y[k]) || '');
 if (!a !== !b) return !a - !b;
 return st.dir * a.localeCompare(b) || (y.value ?? -1) - (x.value ?? -1);
