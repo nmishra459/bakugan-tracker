@@ -277,6 +277,36 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await ctx.close();
   });
 
+  await t.test('Support Breakdown groups by bonus, retains pieces and restores Type',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.locator('#display-case [data-k=support]').click();
+      await page.locator('#display-case .bk-sbox .bk-fb').first().waitFor();
+      const expected=await page.evaluate(()=>{
+        const rows=dash.data('support').data;
+        window.__supportBall=document.querySelector('#display-case .bk-sbox .bk-fb');
+        return {total:rows.length,groups:[...new Set(rows.map(bkPowerMetric.supportTier))].sort()};
+      });
+      const button=page.locator('#display-case button[data-sm=power]');
+      assert.equal(await button.textContent(),'G-Power');
+      await button.click();
+      await page.waitForFunction(({total,groups})=>{
+        const box=document.querySelector('#display-case .bk-sbox');
+        return box.querySelectorAll('.bk-fb').length===total &&
+          JSON.stringify([...box.querySelectorAll('.bk-fg:not(.leave)')].map(e=>e.dataset.k).sort())===JSON.stringify(groups)
+          &&document.querySelector('#display-case .bk-scase .bk-dc .v').textContent===String(total);
+      },expected).catch(async e=>{
+        const actual=await page.evaluate(()=>({total:document.querySelectorAll('#display-case .bk-sbox .bk-fb').length,groups:[...document.querySelectorAll('#display-case .bk-sbox .bk-fg:not(.leave)')].map(n=>n.dataset.k).sort(),center:document.querySelector('#display-case .bk-scase .bk-dc .v').textContent}));
+        throw new Error('Support power render failed: '+JSON.stringify({expected,actual,errors:errors.map(String)})+'; '+e.message);
+      });
+      assert.equal(await page.evaluate(()=>window.__supportBall.isConnected),true);
+      await page.locator('#display-case button[data-sm=type]').click();
+      await page.waitForFunction(()=>document.querySelector('#display-case .bk-scase .bk-dc .v').textContent.startsWith('$'));
+      assert.equal(await page.evaluate(()=>window.__supportBall.isConnected),true);
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Champions and Inventory switch between Bakugan and Support', async () => {
     const {ctx, page, errors} = await open(browser, url, {width: 1280, height: 900});
     await page.click('#attribute-champions .bk-ksw button:nth-child(2)');

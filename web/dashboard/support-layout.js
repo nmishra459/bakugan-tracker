@@ -6,7 +6,8 @@ const COS=[],SIN=[];for(let j=0;j<48;j++){const a=j*Math.PI/24;COS.push(Math.cos
 function layout(groups,width,opts){
 const fill=(opts&&opts.fill)||.04, grow=Math.sqrt(fill/.04);
 const W=Math.max(260,Math.floor(width)), gap=12, pad=12, header=34, space=7;
-const weight=r=>Math.sqrt(Math.pow(Math.max(r.value||0,3),.85));
+const metric=opts?.metric||((r)=>r.value);
+const weight=r=>Math.sqrt(Math.pow(Math.max(metric(r)||0,3),.85));
 const ordered=groups.filter(g=>g.rs.length).slice().sort((a,b)=>b.rs.length-a.rs.length||a.key.localeCompare(b.key));
 if(!ordered.length)return {width:W,height:0,tiles:[]};
 // Limit the aggregate icon footprint to a fraction of the available canvas.

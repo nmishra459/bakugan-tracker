@@ -5,8 +5,10 @@ const {AC, METAL, TYPES, PLURAL, money, motion, art, typeShape, typeBadge, rowsO
 {
 const sec = document.getElementById('display-case');
 const TYPE_C = window.BK_SUP.color;
+const P=window.bkPowerMetric, powerRef=window.bkPowerReference;
 const METAL_C = {Copper: '#c98552', Gold: '#e0b83c', Silver: '#c3ccd8', None: '#4a5366'};
 const MODES = {
+power: {label:'G-Power',key:P.supportTier,order:P.supportKeys,name:k=>P.supportTiers[k][1],color:k=>P.supportTiers[k][0]},
 type: {label: 'Type', key: (r) => (TYPES.includes(r.type) ? r.type : 'Other'), order: [...TYPES, 'Other'], name: (k) => PLURAL[k] || k, color: (k) => TYPE_C[k] || '#8b96ab'},
 attr: {label: 'Attribute', key: (r) => (AC[r.attribute] ? r.attribute : 'None'), order: ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'None'], name: (k) => (k === 'None' ? 'No attribute' : k), color: (k) => AC[k] || '#6b7385'},
 accent: {label: 'Accent', key: (r) => (METAL[r.accent] ? r.accent : 'None'), order: ['Gold', 'Silver', 'Copper', 'None'], name: (k) => (k === 'None' ? 'No accent' : k), color: (k) => METAL_C[k]}
@@ -19,7 +21,7 @@ kind.innerHTML = '<button type="button" data-k="bakugan" aria-pressed="true">Bak
 head.querySelector('h2').after(kind);
 // The Support side's own grouping: by type, or all of it on one shelf. It takes the Bakugan grouping's place.
 const smodes = document.createElement('div'); smodes.className = 'bk-fmode bk-smodes'; smodes.setAttribute('role', 'group'); smodes.setAttribute('aria-label', 'Group Support by');
-smodes.innerHTML = '<button type="button" class="bk-icon-switch" data-sm="type" aria-pressed="true" aria-label="Type" title="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span class="bk-icon-label" aria-hidden="true">Type</span></button><button type="button" class="bk-icon-switch" data-sm="all" aria-pressed="false" aria-label="All" title="All"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r="2"/><circle cx="14.5" cy="10.5" r="1.5"/><circle cx="12" cy="14.5" r="2"/></svg><span class="bk-icon-label" aria-hidden="true">All</span></button>';
+smodes.innerHTML = '<button type="button" class="bk-icon-switch" data-sm="type" aria-pressed="true" aria-label="Type" title="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span class="bk-icon-label" aria-hidden="true">Type</span></button><button type="button" data-sm="power" aria-pressed="false" aria-label="G-Power" title="G-Power">G-Power</button><button type="button" class="bk-icon-switch" data-sm="all" aria-pressed="false" aria-label="All" title="All"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="10" r="2"/><circle cx="14.5" cy="10.5" r="1.5"/><circle cx="12" cy="14.5" r="2"/></svg><span class="bk-icon-label" aria-hidden="true">All</span></button>';
 bmodes.after(smodes);
 const mwrap = document.createElement('div'); mwrap.className = 'bk-mwrap'; bmodes.before(mwrap); mwrap.append(bmodes, smodes);
 // Both switches always keep their layout box (they overlap in one grid cell), so their widths are read once and
@@ -47,7 +49,7 @@ let cur = null, fb = null, raf = 0, last = null;
 if (window.ResizeObserver) new ResizeObserver((es) => { const w = Math.floor(es[0].contentRect.width); if (w && w !== st.avail) { const was = st.avail; st.avail = w; if (was && st.kind === 'support') draw(); } }).observe(sfig);
 const tipFill = (r) => { if (tip._r === r) { tip.hidden = false; return; } tip._r = r; tip.replaceChildren();
 const a = mk('div', null, r.name); a.style.fontWeight = '600';
-tip.append(a, mk('div', 't2', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')), mk('div', null, r.value == null ? 'No value' : money(r.value))); tip.hidden = false; };
+tip.append(a, mk('div', 't2', [r.type, r.attribute, r.accent, r.diecast ? 'Diecast' : ''].filter(Boolean).join(' · ')), mk('div', null, st.smode==='power'?powerRef.rankLabel(r):r.value == null ? 'No value' : money(r.value))); tip.hidden = false; };
 const placeTip = () => { raf = 0; if (!last || !cur) return; const x = last[0] - fb.left, y = last[1] - fb.top; tip.style.left = Math.max(0, Math.min(x + 14, fb.width - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px'; };
 box.addEventListener('pointerover', (ev) => { const b = ev.target.closest('.bk-fb'); if (!b || ev.pointerType === 'touch') return;
 if (cur && cur !== b) cur.classList.remove('hot'); cur = b; b.classList.add('hot'); fb = sfig.getBoundingClientRect(); last = [ev.clientX, ev.clientY]; tipFill(b.__r); placeTip(); });
@@ -58,7 +60,7 @@ const n = st.nodes.get(b.__r.id); if (st.zoom === n.key) { if (window.bkOpen) wi
 smodes.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
 if (st.smode === b.dataset.sm) return;
 if (st.zoom) zoomTo(null);
-st.smode = b.dataset.sm; st.tpick = null; smodes.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+st.smode = b.dataset.sm; st.tpick = null; st.hover=null; st.focus=null; tip.hidden=true; tip._r=null; smodes.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
 draw();
 }));
 const setKind = (k, quiet) => {
@@ -94,7 +96,8 @@ grp('Accent', 'mpick', mets, (m) => { const i = mk('i', 'bk-msw'); i.innerHTML =
 const show = (key) => {
 const gs = st.types || st.groups || [], gg = key && gs.find((x) => x.key === key), A = st.apick, M = st.mpick, a = A.size === 1 ? [...A][0] : A.size ? A.size + ' attributes' : null, m = M.size === 1 ? [...M][0] : M.size ? M.size + ' accents' : null;
 const rs = (gg ? gg.rs : gs.flatMap((x) => x.rs)).filter((r) => (!A.size || A.has(r.attribute)) && (!M.size || M.has(r.accent)));
-cv.textContent = money(sum(rs)); cl.textContent = gg || a || m ? [m, a, gg && gg.name].filter(Boolean).join(' ') + ' · ' + rs.length : 'support value'; cl.style.color = gg ? gg.color : AC[a] || METAL_C[m] || '';
+const power=st.smode==='power';
+cv.textContent=power?String(rs.length):money(sum(rs)); cl.textContent=gg||a||m?[m,a,gg&&gg.name].filter(Boolean).join(' ')+(power?'':' · '+rs.length):power?'pieces':'support value'; cl.style.color = gg ? gg.color : AC[a] || METAL_C[m] || '';
 };
 const paint = () => {
 const one = st.smode === 'all', on = one ? st.hover || st.tpick : st.hover || st.focus, sel = one ? st.tpick : st.focus;
@@ -129,7 +132,7 @@ box.classList.toggle('zoomed', !!gp); view(); if (back) back.hidden = !gp;
 box.querySelectorAll('.bk-fg,.bk-fl').forEach((e) => e.classList.toggle('away', !!gp && e.dataset.k !== key));
 box.querySelectorAll('.bk-fb').forEach((e) => { const n = e.__r && st.nodes.get(e.__r.id); e.classList.toggle('away', !!gp && !!n && n.key !== key); });
 names.replaceChildren(); st.names = [];
-if (gp) (st.npos || []).filter((n) => n.key === key).sort((a, b) => (b.r.value || 0) - (a.r.value || 0)).forEach((n) => {
+if (gp) (st.npos || []).filter((n) => n.key === key) .sort((a,b)=>st.smode==='power'?(P.score(b.r)??-1)-(P.score(a.r)??-1):(b.r.value||0)-(a.r.value||0)).forEach((n) => {
 const t = mk('span', 'bk-fn', n.r.name); t.style.setProperty('--x', n.x + 'px'); t.style.setProperty('--y', (n.y + n.rad * .55) + 'px'); names.append(t); st.names.push({...n, t, w: 0}); });
 place(); paint();
 };
@@ -187,30 +190,33 @@ idle(run, {timeout: 1500});
 }
 function draw() {
 const rs = rowsOf(); if (!rs || st.kind !== 'support') return;
-const M = MODES.type; buildChips(rs);
+const power=st.smode==='power', M=power?MODES.power:MODES.type; buildChips(rs);
+const amount=rows=>power?rows.length:sum(rows);
+const size=power?{metric:r=>(P.score(r)??10)/5}:undefined;
+sfig.setAttribute('aria-label',power?'Support pieces grouped by G-Power bonus, sized by highest comparable reading':'Support pieces as bubbles, sized by value');
 const one = st.smode === 'all';
 const groups = one ? (rs.length ? [{key: 'all', name: 'All Support', color: '#8b96ab', rs}] : [])
 : M.order.map((k) => ({key: k, name: M.name(k), color: M.color(k), rs: rs.filter((r) => M.key(r) === k)})).filter((x) => x.rs.length);
-groups.forEach((x) => { x.value = sum(x.rs); });
+groups.forEach(x=>{x.value=amount(x.rs);});
 st.groups = groups;
 // The side panel always breaks Support down by type; in All, a type there spotlights its pieces in the one cluster.
 const types = one ? M.order.map((k) => ({key: k, name: M.name(k), color: M.color(k), rs: rs.filter((r) => M.key(r) === k)})).filter((x) => x.rs.length) : groups;
-if (one) types.forEach((x) => { x.value = sum(x.rs); });
+if(one)types.forEach(x=>{x.value=amount(x.rs);});
 st.types = types;
 // Support uses rectangular shelves rather than nested circular clusters.
 const avail = st.avail || sfig.clientWidth || scase.clientWidth || 600;
 // Layouts are cached by what shapes them, so flipping between Type and All, or back to Support, reuses them.
-const lkey = (one ? 'all|' : 'type|') + avail + '|' + rs.map((r) => r.id + ':' + r.value + ':' + r.type).join(',');
+const lkey=st.smode+'|'+avail+'|'+JSON.stringify(rs.map(r=>[r.id,r.value,r.type,r.name,r.accent,r.attribute,r.notes,r.diecast,r.gPowerText]));
 let layout = layoutCache.get(lkey);
 if (!layout) {
 const typeKey = 'type|' + lkey.slice(lkey.indexOf('|') + 1);
 const typeL = one ? (layoutCache.get(typeKey) || window.bkSupportLayout(types, avail)) : null;
-layout = one ? fillTo(groups, avail, typeL.height) : window.bkSupportLayout(groups, avail);
+layout=one?fillTo(groups,avail,typeL.height):window.bkSupportLayout(groups,avail,size);
 if (layoutCache.size > 12) layoutCache.clear();
 layoutCache.set(lkey, layout);
 if (one && !layoutCache.has(typeKey)) layoutCache.set(typeKey, typeL);
 }
-if (!one && rs.length) warmAll('all|' + lkey.slice(lkey.indexOf('|') + 1), [{key: 'all', name: 'All Support', color: '#8b96ab', rs}], avail, layout.height);
+if (st.smode==='type' && rs.length) warmAll('all|' + lkey.slice(lkey.indexOf('|') + 1), [{key: 'all', name: 'All Support', color: '#8b96ab', rs}], avail, layout.height);
 const W = layout.width, H = layout.height, s = 1;
 box.style.width = W + 'px'; box.style.height = H + 'px';
 const tiles = new Map(layout.tiles.map(t => [t.key, t]));
@@ -241,7 +247,7 @@ rings.delete(g.key);
 ring.style.setProperty('--c', g.color);
 let lab = labs.get(g.key); if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl' + (gprev && gprev.size && motion ? ' enter' : ''); lab.dataset.k = g.key; lab.append(document.createElement('b'), document.createElement('small')); box.append(lab); if (lab.classList.contains('enter')) setTimeout(() => lab.classList.remove('enter'), 260); }
 labs.delete(g.key);
-lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent = money(g.value) + ' · ' + g.rs.length;
+lab.style.setProperty('--c', g.color); lab.querySelector('b').textContent = g.name; lab.querySelector('small').textContent=power?g.rs.length+' pcs':money(g.value)+' · '+g.rs.length;
 lab.style.setProperty('--x', g.cx.toFixed(1) + 'px'); lab.style.setProperty('--y', (g.top + 17).toFixed(1) + 'px');
 });
 if (grown.length) { void box.offsetWidth; grown.forEach(([ring, place]) => { ring.style.transition = ''; place(); }); requestAnimationFrame(() => grown.forEach(([ring]) => ring.classList.remove('enter'))); }
@@ -258,7 +264,8 @@ el.innerHTML = art(r); el.setAttribute('aria-label', r.name + ', ' + (r.value ==
 el.__r = r;
 box.append(el); n = {el}; st.nodes.set(r.id, n);
 }
-n.key = key; n.r = r;
+n.key=key;n.r=r;n.el.__r=r;
+n.el.setAttribute('aria-label',r.name+', '+(power?powerRef.rankLabel(r):r.value==null?'no value':money(r.value)));
 const rad = q.r * s, x = g.cx + q.x * s, y = g.cy + q.y * s, c = r.type === 'BakuNano' ? '#4a505c' : (AC[r.attribute] || '#8b96ab');
 n.el.style.setProperty('--c', c); n.el.style.setProperty('--x', x.toFixed(1) + 'px'); n.el.style.setProperty('--y', y.toFixed(1) + 'px');
 n.el.style.setProperty('--s', (rad / 50).toFixed(4)); n.el.style.setProperty('--sh', (rad / 50 * Math.min(2.2, 1 + 12 / Math.max(rad, 4))).toFixed(4)); st.npos.push({key, r, x, y, rad});
@@ -276,21 +283,25 @@ const all = paths.enter().append('path').on('pointerenter', (e, d) => hl(d.data.
 all.attr('fill', (d) => d.data.color);
 if (motion && st.drawn) all.transition().duration(520).ease(d3.easeCubicInOut).attrTween('d', function (d) { const p = this.__d || {startAngle: d.startAngle, endAngle: d.startAngle}; const it = d3.interpolate(p, d); this.__d = d; return (t) => arc(it(t)); });
 else all.attr('d', (d) => { return arc(d); }).each(function (d) { this.__d = d; });
-window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>typeBadge(d.data.key),motion && st.drawn,520,true);
+window.bkDonutIcons(g,pie,arc,d=>d.data.key,d=>power
+ ? '<rect x="7" y="7" width="86" height="86" rx="23" fill="#10151e"/><text x="50" y="52" fill="white" text-anchor="middle" dominant-baseline="middle" font-size="42" font-weight="700">'+(d.data.key==='N'?'–':d.data.key==='U'?'?':d.data.key)+'</text>'
+ : typeBadge(d.data.key),motion&&st.drawn,520,true);
 st.drawn = true;
 const max = d3.max(types, (x) => x.value) || 1;
 rowsEl.replaceChildren(...types.map((x) => {
 const row = document.createElement('div'); row.className = 'bk-row'; row.dataset.k = x.key;
-const dot = document.createElement('i'); dot.className = 'bk-tsw bk-support-row-icon'; dot.setAttribute('aria-hidden','true'); dot.innerHTML = typeShape(x.key);
+const dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
+if(power){dot.className='bk-tico';dot.style.setProperty('--c',x.color);dot.textContent=x.key==='N'?'–':x.key==='U'?'?':x.key;}
+else {dot.className='bk-tsw bk-support-row-icon';dot.innerHTML=typeShape(x.key);}
 const nm = document.createElement('span'); nm.textContent = x.name;
 const bar = document.createElement('div'); bar.className = 'bk-bar'; const fill = document.createElement('i'); fill.style.width = (x.value / max * 100).toFixed(1) + '%'; fill.style.background = x.color; bar.append(fill);
-const n = document.createElement('span'); n.className = 'n'; const b = document.createElement('b'); b.textContent = money(x.value); n.append(b, document.createTextNode(' · ' + x.rs.length));
+const n = document.createElement('span'); n.className = 'n'; const b = document.createElement('b'); b.textContent=power?String(x.value):money(x.value);n.append(b,document.createTextNode(power?' pcs':' · '+x.rs.length));
 row.append(dot, nm, bar, n);
 row.addEventListener('pointerenter', () => hl(x.key)); row.addEventListener('pointerleave', () => hl(null)); row.addEventListener('click', () => pick(x.key));
 return row;
 }));
 // How much of the whole collection the support pieces make up.
-share.textContent = '';
+share.textContent=power?'* Provisional G-Powers. Highest comparable bonus; Traps are not applicable.':'';
 paint();
 }
 window.addEventListener('resize', () => { if (st.kind === 'support') draw(); });
