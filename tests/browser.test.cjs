@@ -138,6 +138,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       const picker=page.getByRole('group',{name:'Footer Bakugan'});
       assert.equal(await picker.getByRole('button').count(),6);
       await picker.getByRole('button',{name:'Darkus',exact:true}).click();
+      await page.waitForFunction(()=>!document.querySelector('.bk-footer-ball-outgoing'));
+      assert.equal(await trigger.locator('img').count(),1);
+      assert.equal(await page.locator('.bk-update-credit').textContent(),'Developed by Pop459');
       assert.equal(await picker.isVisible(),false);
       assert.equal(await trigger.locator('img').getAttribute('src'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));
       assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),await page.evaluate(()=>bkBallArt.attrUri('Darkus')));

@@ -57,3 +57,6 @@ body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 .bk-changelog-list li strong{font-variant-numeric:tabular-nums;font-size:14px}
 .bk-changelog-list li p{margin:5px 0 0;font-size:13px}
 .bk-changelog-current{font-size:11px;color:var(--mut)}
+
+.bk-desktop-update button.bk-footer-ball{position:relative}
+.bk-desktop-update .bk-footer-ball-outgoing{position:absolute;inset:0;pointer-events:none}

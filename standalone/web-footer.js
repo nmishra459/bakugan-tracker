@@ -24,7 +24,7 @@
   if(!host||host.querySelector('.bk-legal-open'))return;
   const button=document.createElement('button');button.type='button';button.className='bk-legal-open';button.textContent='License';button.setAttribute('aria-label','License and third-party notices');
   const dialog=document.createElement('dialog');dialog.className='bk-legal-dialog';dialog.setAttribute('aria-labelledby','bk-legal-title');
-  dialog.innerHTML='<header><h2 id="bk-legal-title">License &amp; notices</h2><button type="button" data-close aria-label="Close license">×</button></header><p>Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use. All rights reserved in original protected work.</p><p>Unofficial fan project. Not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Franchise names, marks and designs belong to their respective owners.</p><label for="bk-legal-select">Document</label><select id="bk-legal-select"><option value="LICENSE">Personal use license</option><option value="THIRD-PARTY-NOTICES.md">Third-party notices</option><option value="vendor/LICENSE-d3.txt">D3.js</option><option value="dashboard/LICENSE-html-to-image.txt">html-to-image</option><option value="dashboard/fonts/OFL-ChakraPetch.txt">Chakra Petch</option><option value="dashboard/fonts/OFL-RussoOne.txt">Russo One</option></select><div class="bk-legal-reader"><pre tabindex="0" aria-label="License text"><span></span></pre><p role="status"></p></div>';
+  dialog.innerHTML='<header><h2 id="bk-legal-title">License &amp; notices</h2><button type="button" data-close aria-label="Close license">×</button></header><p>Copyright © 2026 Nishant Mishra (Pop459). Free for personal, noncommercial use. All rights reserved in original protected work.</p><p>Unofficial fan project. Not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Franchise names, marks and designs belong to their respective owners.</p><label for="bk-legal-select">Document</label><select id="bk-legal-select"><option value="LICENSE">Personal use license</option><option value="THIRD-PARTY-NOTICES.md">Third-party notices</option><option value="vendor/LICENSE-d3.txt">D3.js</option><option value="dashboard/LICENSE-html-to-image.txt">html-to-image</option><option value="dashboard/fonts/OFL-ChakraPetch.txt">Chakra Petch</option><option value="dashboard/fonts/OFL-RussoOne.txt">Russo One</option></select><div class="bk-legal-reader"><pre tabindex="0" aria-label="License text"><span></span></pre><p role="status"></p></div>';
   const select=dialog.querySelector('select'),body=dialog.querySelector('pre'),status=dialog.querySelector('[role=status]');
   if(window.bkPackagedDesktop){const option=document.createElement('option');option.value='native-notices.txt';option.textContent='Native dependencies';select.append(option);}
   const content=body.querySelector('span'),cache=new Map();
@@ -118,8 +118,18 @@
   const picker=document.createElement('div');picker.className='bk-footer-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Footer Bakugan');picker.hidden=true;
   old.replaceWith(trigger);brand.append(picker);
   const close=()=>{picker.hidden=true;trigger.setAttribute('aria-expanded','false');};
-  const paint=()=>{
-   logo.src=art.attrUri(selected);
+  let outgoing=null,fadeIn=null;
+  const paint=(animate=false)=>{
+   const uri=art.attrUri(selected),previous=logo.getAttribute('src');
+   outgoing?.remove();outgoing=null;fadeIn?.cancel();fadeIn=null;
+   if(animate&&previous&&previous!==uri&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&logo.animate){
+    const ghost=logo.cloneNode();ghost.className='bk-footer-ball-outgoing';ghost.setAttribute('aria-hidden','true');trigger.append(ghost);outgoing=ghost;
+    const fadeOut=ghost.animate([{opacity:1},{opacity:0}],{duration:180,easing:'ease-out',fill:'forwards'});
+    fadeOut.finished.then(()=>{ghost.remove();if(outgoing===ghost)outgoing=null;}).catch(()=>ghost.remove());
+    logo.src=uri;
+    const active=logo.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'});
+    fadeIn=active;active.finished.then(()=>{if(fadeIn===active)fadeIn=null;}).catch(()=>{});
+   }else logo.src=uri;
    applyIcon(logo.src);
    trigger.title='Choose footer Bakugan · '+selected;
    picker.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.attribute===selected)));
@@ -127,7 +137,7 @@
   for(const attribute of choices){
    const b=document.createElement('button');b.type='button';b.dataset.attribute=attribute;b.title=attribute;b.setAttribute('aria-label',attribute);
    const img=document.createElement('img');img.src=art.attrUri(attribute);img.alt='';img.width=28;img.height=28;b.append(img);
-   b.addEventListener('click',()=>{selected=attribute;try{localStorage.setItem(key,attribute);}catch(_){}paint();close();trigger.focus();});
+   b.addEventListener('click',()=>{selected=attribute;try{localStorage.setItem(key,attribute);}catch(_){}paint(true);close();trigger.focus();});
    picker.append(b);
   }
   trigger.addEventListener('click',()=>{if(!picker.hidden){close();return;}picker.hidden=false;trigger.setAttribute('aria-expanded','true');picker.querySelector('[aria-pressed=true]')?.focus();});
@@ -143,7 +153,7 @@
   if(document.querySelector('.bk-web-footer'))return true;
   if(!footer||!window.bkBallArt)return false;
   footer.className='bk-desktop-update bk-web-footer';
-  footer.innerHTML='<div class="bk-update-brand"><img src="favicon.svg" width="24" height="24" alt=""><div class="bk-update-identity"><div class="bk-update-heading"><strong>Bakugan Tracker</strong><button type="button" class="bk-update-version"></button></div><span class="bk-update-credit">Developed by Poptrop459</span></div></div>';
+  footer.innerHTML='<div class="bk-update-brand"><img src="favicon.svg" width="24" height="24" alt=""><div class="bk-update-identity"><div class="bk-update-heading"><strong>Bakugan Tracker</strong><button type="button" class="bk-update-version"></button></div><span class="bk-update-credit">Developed by Pop459</span></div></div>';
   const version=footer.querySelector('.bk-update-version');
   fetch('version.json').then(r=>{if(!r.ok)throw Error('Version unavailable');return r.json();}).then(v=>{if(/^\d+\.\d+\.\d+$/.test(v.version))version.textContent='v'+v.version;}).catch(()=>{});
   install(footer.querySelector('.bk-update-brand'));return true;

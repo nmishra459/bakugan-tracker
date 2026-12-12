@@ -1,6 +1,6 @@
 <h1 align="left"><img src="./favicon.svg" width="32" height="32" alt=""> Bakugan Tracker</h1>
 
-Developed by **Poptrop459**
+Developed by **Pop459**
 
 [![Open web app](https://img.shields.io/badge/Open_web_app-242b36?style=flat-square&logo=googlechrome&logoColor=white)](https://nmishra459.github.io/bakugan-tracker/)
 [![Download for Windows](https://img.shields.io/badge/Download_for_Windows-2563a6?style=flat-square&logo=windows&logoColor=white)](https://github.com/nmishra459/bakugan-tracker/releases/latest/download/Bakugan-Tracker-standard-x64-setup.exe)
@@ -12,7 +12,7 @@ A collection and wishlist tracker for B1, B2, BakuTech and Support pieces, with 
 
 ## License
 
-Copyright © 2026 Nishant Mishra (Poptrop459). Free for personal, noncommercial use under the [personal use license](LICENSE). Original protected software and covered contributions are not licensed for redistribution or reuse in other products. All bundled photographs (including Wishlist and card photos), user content, and third-party materials are excluded from the proprietary license and remain subject to their respective rights. See [third-party notices](THIRD-PARTY-NOTICES.md).
+Copyright © 2026 Nishant Mishra (Pop459). Free for personal, noncommercial use under the [personal use license](LICENSE). Original protected software and covered contributions are not licensed for redistribution or reuse in other products. All bundled photographs (including Wishlist and card photos), user content, and third-party materials are excluded from the proprietary license and remain subject to their respective rights. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
 Bakugan Tracker is an unofficial fan project, not affiliated with, sponsored by or endorsed by the Bakugan rights holders. Bakugan names, marks and franchise designs belong to their respective owners.
 

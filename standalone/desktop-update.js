@@ -11,7 +11,7 @@
   const version = document.createElement('button'); version.type = 'button'; version.className = 'bk-update-version';
   const identity = document.createElement('div'); identity.className = 'bk-update-identity';
   const heading = document.createElement('div'); heading.className = 'bk-update-heading';
-  const credit = document.createElement('span'); credit.className = 'bk-update-credit'; credit.textContent = 'Developed by Poptrop459';
+  const credit = document.createElement('span'); credit.className = 'bk-update-credit'; credit.textContent = 'Developed by Pop459';
   heading.append(title,version); identity.append(heading,credit); brand.append(logo,identity);
   const actions = document.createElement('div'); actions.className = 'bk-update-actions';
   const status = document.createElement('span'); status.className = 'bk-update-status';
