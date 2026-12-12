@@ -178,3 +178,11 @@
 /* clickable pieces */
 .bk-piece,.bk-chip,.bk-champ li,.bk-table tbody tr{cursor:pointer}
 .bk-champ li:hover .nm{color:var(--c)}
+
+/* G-Power is a separate numeric column; preserve the Support table's existing layout. */
+.bk-table:has(th[data-field="gPower"]) th:nth-child(1){width:32%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(2){width:19%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(3){width:19%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(4){width:15%}
+.bk-table:has(th[data-field="gPower"]) th:nth-child(5){width:15%}
+@media(max-width:600px){.bk-table:has(th[data-field="gPower"]) :is(th,td):nth-child(3){display:none}.bk-table:has(th[data-field="gPower"]) th:nth-child(1){width:40%}.bk-table:has(th[data-field="gPower"]) th:nth-child(2){width:24%}.bk-table:has(th[data-field="gPower"]) th:nth-child(4){width:18%}.bk-table:has(th[data-field="gPower"]) th:nth-child(5){width:18%}.bk-table:has(th[data-field="gPower"]) :is(th,td):last-child{padding-right:8px}.bk-table:has(th[data-field="gPower"]) th[data-field="gPower"]{white-space:normal}}
