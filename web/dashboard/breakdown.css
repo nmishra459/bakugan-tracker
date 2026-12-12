@@ -59,7 +59,7 @@
 @media (max-width:600px){.bk-dside .bk-donut,#attributes.bk-dside .bk-donut{max-width:200px}}
 /* Prices: the spread sits on top of the tier list */
 #all-pieces .bk-swarm{margin:4px 0 clamp(18px,2.4vw,28px)}
-.bk-strips.bk-refade{animation:bkrefade .35s ease both}
+@media (prefers-reduced-motion:no-preference){.bk-strips.bk-refade,.bk-sw>svg.bk-refade{animation:bkrefade .35s ease both}}
 @keyframes bkrefade{from{opacity:.35}}
 .bk-band.empty{opacity:.45}
 .bk-sw{position:relative}

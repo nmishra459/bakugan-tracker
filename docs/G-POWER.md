@@ -12,3 +12,5 @@ Rankings use the highest recorded or provisional reading (including the highest 
 Use `0` for printed zero, `unmarked` or `unreadable` where appropriate, `650/700/750` for a wheel, `670+130/210` for a split marking, and `820+100` for a conditional boost. CSV exports separate recorded and provisional readings. Search `650G` for a matching marking; Edit's `g:missing` identifies unrecorded pieces.
 
 Support has a separate G-Power bonus column. Gear and BakuNano references use accent; Mobile Assaults and Battle Suits use attribute. Traps are N/A. Older backups migrate on load. Update all clients before syncing.
+
+Metric switches use the existing regroup, filter and ranking transitions in both directions. The desktop distribution retains the same ball nodes when changing scales; mobile uses the strip filter fade. Reduced-motion preferences suppress transitions.

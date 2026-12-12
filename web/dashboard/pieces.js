@@ -190,7 +190,12 @@ try { if (typeof dash !== 'undefined') dash.draw(v === 'tiers' ? 'tierlist' : 't
 if (!quiet && window.bkCascade && !(v === 'tiers' && compact)) window.bkCascade(v === 'tiers' ? sec.querySelector('.bk-tl[data-draw=tierlist]') : sec.querySelector('tbody[data-draw=table]'));
 };
 btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.pv)));
-const M=window.bkPowerMetric;M.bind('inventory',()=>{finish('metric');stopFilter();['swarm','tierlist','table','powerCoverage'].forEach(n=>dash.draw(n));});
+const M=window.bkPowerMetric;M.bind('inventory',()=>{
+ // The tier renderer captures the current on-screen geometry before cancelling in-flight motion.
+ // Do not finish the transition here: that would snap rapid metric switches to the previous destination.
+ if(!tier||tier.hidden||!tier.getBoundingClientRect().width){finish('metric');stopFilter();}
+ ['swarm','tierlist','table','powerCoverage'].forEach(n=>dash.draw(n));
+});
 let saved = null; try { saved = localStorage.getItem('bk-pview');if(saved==='power'){saved='tiers';localStorage.setItem('bk-pview',saved);} } catch (e) {}
 if (saved && btns.some((b) => b.dataset.pv === saved) && saved !== 'tiers') show(saved, true);
 })();

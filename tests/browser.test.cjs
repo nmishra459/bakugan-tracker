@@ -959,6 +959,78 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }
   });
 
+  await t.test('G-Power switches animate in both directions with native component motion',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      await page.locator('#all-pieces .bk-power-toolbar').scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>document.querySelectorAll('#all-pieces .bk-sb:not(.out)').length>0&&document.querySelectorAll('#tier-list .bk-tlrow').length===6);
+      const shared=await page.evaluate(()=>{
+        const ball=[...document.querySelectorAll('#all-pieces .bk-sb')].find(b=>bkPowerMetric.score(b.__r)!==null);
+        window.__metricBall=ball;window.__metricLayer=ball.parentElement;return ball.__r.id;
+      });
+      assert.ok(shared);
+      for(const metric of ['power','value']){
+        const result=await page.evaluate(metric=>{
+          window.bkCompactFilterMotionStats=null;
+          document.querySelector('[data-metric-scope=inventory] [data-metric='+metric+']').click();
+          return {sameLayer:document.querySelector('#all-pieces .bk-swb')===window.__metricLayer,sameBall:window.__metricBall.isConnected,metric:bkPowerMetric.get('inventory')};
+        },metric);
+        assert.equal(result.metric,metric);
+        await page.waitForFunction(metric=>document.querySelector('#all-pieces .bk-sw svg')?.getAttribute('aria-label')?.includes(metric==='power'?'G-Power':'price'),metric);
+        assert.equal(await page.evaluate(()=>document.querySelector('#all-pieces .bk-swb')===window.__metricLayer&&window.__metricBall.isConnected),true,'retain the same artwork and layer');
+        assert.ok(await page.locator('#all-pieces .bk-swb.moving').count(),'existing swarm transition');
+        await page.waitForFunction(()=>window.bkCompactFilterMotionStats!==null);
+        await page.waitForFunction(()=>!document.querySelector('#all-pieces .bk-swb.moving'));
+      }
+      // Reverse during the native transition, rather than waiting for the old layout to settle.
+      await page.evaluate(()=>document.querySelector('[data-metric-scope=inventory] [data-metric=power]').click());
+      await page.waitForFunction(()=>document.querySelector('#all-pieces .bk-swb.moving'));
+      await page.evaluate(()=>document.querySelector('[data-metric-scope=inventory] [data-metric=value]').click());
+      await page.waitForFunction(()=>document.querySelector('#all-pieces .bk-sw svg')?.getAttribute('aria-label')?.includes('price'));
+      assert.equal(await page.evaluate(()=>window.__metricBall.isConnected&&window.__metricLayer===document.querySelector('#all-pieces .bk-swb')),true);
+      await page.waitForFunction(()=>!document.querySelector('#all-pieces .bk-swb.moving'));
+      await page.locator('#attribute-champions').scrollIntoViewIfNeeded();
+      for(const metric of ['power','value']){
+        await page.evaluate(metric=>document.querySelector('[data-metric-scope=showcase] [data-metric='+metric+']').click(),metric);
+        await page.waitForFunction(()=>document.querySelector('#attribute-champions .bk-champs.bk-pop .bk-champ'));
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#attribute-champions .bk-champs .bk-champ')).animationName),'bkpop');
+        await page.waitForFunction(()=>!document.querySelector('#attribute-champions .bk-cvs.anim'));
+      }
+      await page.locator('#attribute-champions button[data-cv=shelf]').click();
+      for(const metric of ['power','value']){
+        await page.evaluate(metric=>document.querySelector('[data-metric-scope=showcase] [data-metric='+metric+']').click(),metric);
+        await page.waitForFunction(()=>document.querySelector('#attribute-champions .bk-tpv.on .bk-shelf.bk-swap'));
+      }
+      await page.locator('#display-case').scrollIntoViewIfNeeded();
+      for(const mode of ['power','price']){
+        await page.evaluate(mode=>document.querySelector('#display-case [data-mode='+mode+']').click(),mode);
+        await page.waitForFunction(()=>document.querySelector('#display-case .bk-fz.moving'));
+      }
+      for(const metric of ['price','power']){
+        await page.evaluate(metric=>document.querySelector('[data-brawl='+metric+']').click(),metric);
+        await page.waitForFunction(()=>document.querySelector('.bk-arena.bk-fadein'));
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+  await t.test('Mobile metric switches use the strip transition and respect reduced motion',async()=>{
+    for(const motion of ['no-preference','reduce']){
+      const {ctx,page,errors}=await open(browser,url,{width:390,height:844},motion);
+      try{
+        await page.locator('[data-metric-scope=inventory]').scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>document.querySelector('#all-pieces .bk-strips'));
+        for(const metric of ['power','value']){
+          await page.evaluate(metric=>document.querySelector('[data-metric-scope=inventory] [data-metric='+metric+']').click(),metric);
+          await page.waitForFunction(metric=>document.querySelector('#all-pieces .bk-strips .bk-band .n')?.textContent.includes(metric==='power'?'G':'$'),metric);
+          const animation=await page.locator('#all-pieces .bk-strips').evaluate(e=>getComputedStyle(e).animationName);
+          assert.equal(animation,motion==='reduce'?'none':'bkrefade');
+        }
+        assert.deepEqual(errors,[]);
+      }finally{await ctx.close();}
+    }
+  });
+
   await t.test('Removing a wishlist photo keeps remaining gallery visible without reload',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{

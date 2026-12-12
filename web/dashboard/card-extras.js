@@ -34,8 +34,14 @@ brawl.a = pool[i].id; brawl.b = pool[j].id; brawl.phase = 'ready'; brawl.next = 
 };
 st.pick = pick;
 sec.querySelectorAll('[data-brawl]').forEach((btn) => btn.addEventListener('click', () => {
+if((btn.dataset.brawl==='power'&&st.metric==='power')||(btn.dataset.brawl==='price'&&st.metric==='value'))return;
 clearTimeout(st.timer);
-if(btn.dataset.brawl==='power'||btn.dataset.brawl==='price'){st.metric=btn.dataset.brawl==='power'?'power':'value';sec.querySelectorAll('[data-brawl=power],[data-brawl=price]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));pick();dash.draw('brawl');return;}
+if(btn.dataset.brawl==='power'||btn.dataset.brawl==='price'){
+ const metric=btn.dataset.brawl==='power'?'power':'value';if(st.metric===metric)return;
+ st.metric=metric;st.metricChanged=true;sec.querySelectorAll('[data-brawl=power],[data-brawl=price]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ const a=rowById(brawl.a),b=rowById(brawl.b);if(!a||!b||score(a)==null||score(b)==null)pick();
+ brawl.phase='ready';dash.draw('brawl');return;
+}
 if (btn.dataset.brawl === 'random') { pick(); dash.draw('brawl'); return; }
 if (!brawl.a || !brawl.b) pick();
 brawl.phase = motion ? 'clash' : 'done'; dash.draw('brawl');
@@ -63,7 +69,8 @@ w.append(badge, o, mk('div', 'bk-fname', r.bakugan), mk('div', 'bk-fsub', sublin
 w.addEventListener('click', (ev) => { if (ev.target.closest('.bk-fball')) window.bkOpen(r, ev); });
 return w;
 };
-el.replaceChildren(fighter(A, 'a'), mk('div', 'bk-vs', 'VS'), fighter(B, 'b'));
+el.replaceChildren(fighter(A,'a'),mk('div','bk-vs','VS'),fighter(B,'b'));
+if(st.metricChanged&&motion){void el.offsetWidth;el.classList.add('bk-fadein');}st.metricChanged=false;
 },
 unmount: (el, st) => { if (st) { clearTimeout(st.timer); st.ac.abort(); } }
 });

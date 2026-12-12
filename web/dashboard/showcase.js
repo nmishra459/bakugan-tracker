@@ -63,9 +63,10 @@ if (d.status !== 'ok' || ba.status !== 'ok') { if (!el.childElementCount) el.tex
 const key=JSON.stringify([power,d.data,ba.data]);
 if (st.key === key && el.childElementCount) return;
 st.key = key;
-// Pop in on first load only; a data refresh redraws quietly.
-if (motion && !st.p) el.classList.add('bk-pop'); else el.classList.remove('bk-pop');
-st.p = true;
+// Metric changes reuse the existing card cascade and bar growth; ordinary data refreshes stay quiet.
+const metricChanged=st.p&&st.power!==power,enter=motion&&(!st.p||metricChanged);
+st.power=power;el.classList.remove('bk-pop');if(enter){void el.offsetWidth;el.classList.add('bk-pop');}
+if(metricChanged)st.p=false;
 // Most valuable attribute first (by the attribute's total value).
 const totOf = (a) => (ba.data.find((r) => r.attribute === a) || {}).value || 0;
 const attrs = [...window.bkSchema.attributes].filter((a) => d.data.some((r) => r.attribute === a)).sort((x, y) => totOf(y) - totOf(x));
