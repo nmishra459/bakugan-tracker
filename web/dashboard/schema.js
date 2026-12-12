@@ -37,6 +37,9 @@ const parseGPower = value => {
     const parts = text.split(/[+/]/).map(s=>s.trim());
     if (parts.every(valid) && Number(parts[1]) <= Number(parts[2]))
       return {kind:'split', text, numeric:null, values:parts.map(Number)};
+  } else if (/^\d+(?:\s*\+\s*\d+)+$/.test(text)) {
+    const parts=text.split('+').map(s=>s.trim());
+    if(parts.every(valid))return {kind:'boost',text,numeric:null,values:parts.map(Number)};
   } else if (/^\d+(?:\s*\/\s*\d+)+$/.test(text)) {
     const parts=text.split('/').map(s=>s.trim());
     if (parts.every(valid)) return {kind:'variable', text, numeric:Math.max(...parts.map(Number)), values:parts.map(Number)};

@@ -19,7 +19,7 @@ st.f = tierF;
 const ths = el.closest('table') ? [...el.closest('table').querySelectorAll('thead th[data-field]')] : [];
 const mark = () => ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.field === st.key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
 ths.forEach((th) => {
-th.tabIndex = 0; th.classList.add('sortable'); if(th.dataset.field==='gPower')th.title='Sort by fixed G-Power or highest wheel reading; split and unknown readings last';
+th.tabIndex = 0; th.classList.add('sortable'); if(th.dataset.field==='gPower')th.title='Sort recorded fixed G-Power or highest wheel reading; provisional and conditional readings are not ranked';
 const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' || k === 'gPower' ? -1 : 1; } mark(); rerun(); };
 th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 });
@@ -68,7 +68,7 @@ const ic = attrIcon(r.group); ic.style.background = ballBg(r);
 at.append(ic, Object.assign(document.createElement('span'), {className: 'bk-atxt', textContent: r.attribute || (/rainbow/i.test(r.finish || '') ? 'Rainbow' : '—')}));
 const nm = td(r.bakugan);
 if (r.finish) nm.append(Object.assign(document.createElement('small'), {className: 'bk-ttr', textContent: r.finish}));
-const powerCell=td(r.gPowerText ? r.gPowerText + (['fixed','variable','split'].includes(r.gPowerKind) ? ' G' : '') : '—','num');powerCell.title=powerCell.textContent;
+const powerCell=td('','num');window.bkPowerReference.paint(powerCell,r);
 tr.append(nm, at, td(r.finish), powerCell, td(r.value == null ? '—' : money(r.value), 'num'));
 if (r.notes) {
 tr.classList.add('has-notes');

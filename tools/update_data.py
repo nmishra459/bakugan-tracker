@@ -48,10 +48,10 @@ def valid_g_power(value):
         return False
     if value in ('', 'unmarked', 'unreadable'):
         return True
-    if not re.fullmatch(r'[0-9]+(?:\s*/\s*[0-9]+)*|[0-9]+\s*\+\s*[0-9]+\s*/\s*[0-9]+', value):
+    if not re.fullmatch(r'[0-9]+(?:\s*/\s*[0-9]+)*|[0-9]+(?:\s*\+\s*[0-9]+)+|[0-9]+\s*\+\s*[0-9]+\s*/\s*[0-9]+', value):
         return False
     parts = [int(v.strip()) for v in re.split(r'[+/]', value)]
-    return all(v <= 9007199254740991 for v in parts) and ('+' not in value or parts[1] <= parts[2])
+    return all(v <= 9007199254740991 for v in parts) and ('+' not in value or '/' not in value or parts[1] <= parts[2])
 
 
 def validate(name, rows):

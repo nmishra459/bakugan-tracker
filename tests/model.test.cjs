@@ -117,5 +117,9 @@ test('G-Power preserves wheels, split markings, statuses, and zero',()=>{
    const p=schema.parseGPower(text);assert.equal(p.kind,kind);assert.equal(p.numeric,numeric);assert.equal(p.text,text);
    const b=JSON.parse(JSON.stringify(datasets.priced));b.values[1][b.values[0].length-1]=text;assert.deepEqual(model.validate('priced',b),b);
  }
- for(const v of ['1/','650+210/130','650+130','650/abc','650/9007199254740992'])assert.equal(schema.parseGPower(v),null,v);
+ for(const v of ['1/','650+210/130','650+','650/abc','650/9007199254740992'])assert.equal(schema.parseGPower(v),null,v);
+});
+
+test('G-Power preserves conditional additive markings without ranking them',()=>{
+ const schema=require('../web/dashboard/schema.js');assert.deepEqual(schema.parseGPower('820+100'),{kind:'boost',text:'820+100',numeric:null,values:[820,100]});assert.equal(schema.parseGPower('890+10+30').kind,'boost');assert.equal(schema.parseGPower('820++100'),null);
 });

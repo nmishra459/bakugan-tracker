@@ -24,10 +24,10 @@ const cell = (v) => { const t = v == null ? '' : String(v); return /[",\n]/.test
 if (btn) btn.addEventListener('click', async () => {
 const all = dash.data('all'); if (!all || !all.data) return;
 const rows = tierF && tierF.active() ? all.data.filter(tierF.pass) : all.data;
-const head = ['Tab', '#', 'Bakugan', 'Attribute', 'Season', 'Finish', 'Notes', 'G-Power', 'Value (USD)'];
-const body = rows.map((r) => [r.tab, r.num, r.bakugan, r.attribute, r.season, r.finish, r.notes, r.gPowerText, r.value].map(cell).join(','));
+const head = ['Tab', '#', 'Bakugan', 'Attribute', 'Season', 'Finish', 'Notes', 'G-Power', 'Provisional G-Power candidates', 'Value (USD)'];
+const body = rows.map((r) => [r.tab, r.num, r.bakugan, r.attribute, r.season, r.finish, r.notes, r.gPowerText, r.gPowerText?'':window.bkPowerReference.details(window.bkPowerReference.lookup(r)), r.value].map(cell).join(','));
 const total = rows.reduce((s, r) => s + (r.value || 0), 0);
-const csv = '\ufeff' + [head.join(','), ...body, ['', '', 'Total', '', '', '', '', '', total].join(',')].join('\r\n');
+const csv = '\ufeff' + [head.join(','), ...body, ['', '', 'Total', '', '', '', '', '', '', total].join(',')].join('\r\n');
 const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const name = 'bakugan-collection' + (tierF && tierF.active() ? '-filtered' : '') + '-' + stamp + '.csv';
 const blob = new Blob([csv], {type: 'text/csv'});
