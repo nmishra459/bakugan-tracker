@@ -187,10 +187,8 @@
 .bk-table:has(th[data-field="gPower"]) th:nth-child(5){width:15%}
 @media(max-width:600px){.bk-table:has(th[data-field="gPower"]) :is(th,td):nth-child(3){display:none}.bk-table:has(th[data-field="gPower"]) th:nth-child(1){width:40%}.bk-table:has(th[data-field="gPower"]) th:nth-child(2){width:24%}.bk-table:has(th[data-field="gPower"]) th:nth-child(4){width:18%}.bk-table:has(th[data-field="gPower"]) th:nth-child(5){width:18%}.bk-table:has(th[data-field="gPower"]) :is(th,td):last-child{padding-right:8px}.bk-table:has(th[data-field="gPower"]) th[data-field="gPower"]{white-space:normal}}
 
-/* G-Power insignia, provisional values and compact editor hints. */
-.bk-glyph{display:inline-block;width:1em;height:1em;vertical-align:-.12em;flex:none}
+/* Provisional power values and compact editor inputs. */
 .bk-power{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
-.bk-power-unit{display:inline-block;margin-right:.18em;opacity:.8}
 .bk-power.provisional{font-weight:500;opacity:.78}
 .bk-power sup{font-size:.72em;margin-left:.12em}
 .bk-power-note{font-size:12px;line-height:1.45;opacity:.75;margin:6px 0 10px}
@@ -207,8 +205,8 @@
 .bk-stable th[data-sk="gPower"]{width:17%;white-space:nowrap}
 
 /* Reuse the existing segmented controls; G-Power changes the metric, not the view. */
-.bk-icon-switch svg.bk-glyph,.bk-glyph{stroke:none;fill:currentColor}
-.bk-metric button{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.bk-metric button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.bk-fmode button[data-mode=power]{white-space:nowrap}
 .bk-power-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 8px}
 .bk-power-coverage{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
  .bk-power-coverage[hidden],.bk-power-toolbar[hidden],#attribute-champions.sup-on .bk-metric,#all-pieces.side-sup>.bk-power-toolbar{display:none!important}

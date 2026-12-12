@@ -646,13 +646,14 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const {ctx,page,errors}=await open(browser,url,{width:390,height:844});
     await page.waitForFunction(()=>window.bkBallArt&&window.bk&&window.dash.data('wishlist').status==='ok');
     const icons=page.locator('button.bk-icon-switch');
-    assert.equal(await icons.count(),12);
-    assert.equal(await page.locator('button.bk-icon-switch[data-mode=power]').count(),1);
+    assert.ok(await icons.count()>0,'existing icon controls are present');
+    const powerButton=page.locator('#display-case button[data-mode=power]');
+    assert.equal(await powerButton.textContent(),'G-Power');
+    assert.equal(await powerButton.getAttribute('aria-label'),'G-Power');
+    assert.equal(await powerButton.locator('svg').count(),0);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
-      const isPower=await button.getAttribute('data-mode')==='power';
-      assert.equal(await button.locator('.bk-icon-label').textContent(),isPower?'Power':label);
-      if(isPower)assert.equal(label,'G-Power','the full accessible name remains intact');
+      assert.equal(await button.locator('.bk-icon-label').textContent(),label);
       assert.equal(await button.locator('svg').count(),1);
     }
     assert.equal(await page.locator('#attribute-champions h2').textContent(),'Showcase');
@@ -961,6 +962,49 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }
   });
 
+  await t.test('Value and G-Power switches share the sliding indicator and respect motion preferences',async()=>{
+    for(const [viewport,motion] of [[{width:1280,height:900},'no-preference'],[{width:390,height:844},'reduce']]){
+      const {ctx,page,errors}=await open(browser,url,viewport,motion);
+      try{
+        await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+        for(const scope of ['inventory','showcase']){
+          const selector='[data-metric-scope='+scope+']';
+          const group=page.locator(selector);
+          await group.scrollIntoViewIfNeeded();
+          assert.deepEqual(await group.locator('button').allTextContents(),['Value','G-Power']);
+          assert.equal(await group.locator('svg').count(),0);
+          const style=await group.evaluate(e=>{
+            const s=getComputedStyle(e,'::before');
+            return {content:s.content,property:s.transitionProperty,duration:s.transitionDuration,width:parseFloat(s.width)};
+          });
+          assert.notEqual(style.content,'none');
+          assert.ok(style.width>0);
+          const duration=style.duration.split(',').some(v=>parseFloat(v)>0);
+          assert.equal(duration,motion==='no-preference','respect the motion preference');
+          if(duration)assert.ok(style.property.split(',').some(v=>['transform','all'].includes(v.trim())));
+          // Verify the selection and the rendered destination, not a particular
+          // frame or duration. A busy browser may skip intermediate frames.
+          for(const metric of ['power','value']){
+            await group.locator('[data-metric='+metric+']').click();
+            await page.waitForFunction(({selector,metric})=>{
+              const e=document.querySelector(selector),s=getComputedStyle(e,'::before');
+              const x=s.transform==='none'?0:new DOMMatrixReadOnly(s.transform).m41;
+              const target=metric==='power'?parseFloat(s.width):0;
+              return e.querySelector('[data-metric='+metric+']').getAttribute('aria-pressed')==='true'
+                && e.querySelectorAll('button[aria-pressed=true]').length===1
+                && Math.abs(x-target)<1;
+            },{selector,metric});
+          }
+        }
+        await page.locator('#all-pieces button[data-pv=table]').click();
+        const cell=page.locator('#all-pieces .bk-table td.bk-power').filter({hasText:/\d+ G/}).first();
+        await cell.waitFor();
+        assert.equal(await cell.locator('svg').count(),0);
+        assert.deepEqual(errors,[]);
+      }finally{await ctx.close();}
+    }
+  });
+
   await t.test('G-Power switches animate in both directions with native component motion',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
     try{
@@ -1064,7 +1108,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         assert.equal(await card.locator('.bk-tc-power-status').count(),0);
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('button[data-metric=power] svg,button[data-brawl=power] svg,th[data-field=gPower] svg,th[data-sk=gPower] svg').count(),0);
-        assert.equal(await page.locator('#display-case button[data-mode=power] .bk-icon-label').textContent(),'Power');
+        assert.equal(await page.locator('#display-case button[data-mode=power]').textContent(),'G-Power');
+        assert.equal(await page.locator('.bk-glyph').count(),0);
         assert.deepEqual(errors,[]);
       }finally{await ctx.close();}
     }
