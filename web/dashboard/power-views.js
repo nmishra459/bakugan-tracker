@@ -23,7 +23,8 @@ const bind=(scope,onChange)=>{const group=document.querySelector('[data-metric-s
  const paint=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.metric===get(scope))));
  const choose=(v,notify=true)=>{set(scope,v);paint();try{localStorage.setItem('bk-'+scope+'-metric',get(scope));}catch(e){}if(notify)onChange();};
  let saved;try{saved=localStorage.getItem('bk-'+scope+'-metric');if(!saved&&localStorage.getItem(scope==='inventory'?'bk-pview':'bk-ckind')==='power')saved='power';}catch(e){}
- choose(saved,false);buttons.forEach(b=>b.addEventListener('click',()=>{if(get(scope)!==b.dataset.metric)choose(b.dataset.metric);}));
+ // Initial rendering must not mutate restored preferences. Persist only explicit choices.
+ set(scope,saved);paint();buttons.forEach(b=>b.addEventListener('click',()=>{if(get(scope)!==b.dataset.metric)choose(b.dataset.metric);}));
  return {paint,choose};
 };
 const api={tiers,keys,tier,score,label,median,fmt,counts,get,set,bind};
