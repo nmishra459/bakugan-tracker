@@ -289,6 +289,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       });
       const button=page.locator('#display-case button[data-sm=power]');
       assert.equal(await button.textContent(),'G-Power');
+      assert.equal(await button.locator('svg').count(),1);
+      assert.equal(await button.locator('.bk-icon-label').textContent(),'G-Power');
+      assert.equal(await button.locator('svg path').getAttribute('d'),await page.locator('#display-case button[data-mode=power] svg path').getAttribute('d'));
       await button.click();
       await page.waitForFunction(({total,groups})=>{
         const box=document.querySelector('#display-case .bk-sbox');
@@ -680,7 +683,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     const powerButton=page.locator('#display-case button[data-mode=power]');
     assert.equal(await powerButton.textContent(),'G-Power');
     assert.equal(await powerButton.getAttribute('aria-label'),'G-Power');
-    assert.equal(await powerButton.locator('svg').count(),0);
+    assert.equal(await powerButton.locator('svg').count(),1);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
       assert.equal(await button.locator('.bk-icon-label').textContent(),label);
