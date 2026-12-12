@@ -30,3 +30,4 @@ Retrospective milestones inferred from the main-branch history, not historical r
 | 0.23.1 | 91209034 | Footer spacing and alignment; semantic version transition |
 | 0.23.2 | — | License dialog entrance and document transitions |
 | 0.23.3 | — | Changelog and footer transitions, repository restructuring, persistent Supabase login |
+| 0.24.0 | 3c0b4894 | G-Power references, editing, breakdowns, rankings and Support bonuses; Mechtogans; editor and transition refinements |
