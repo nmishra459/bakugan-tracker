@@ -650,7 +650,9 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.equal(await page.locator('button.bk-icon-switch[data-mode=power]').count(),1);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
-      assert.equal(await button.locator('.bk-icon-label').textContent(),label);
+      const isPower=await button.getAttribute('data-mode')==='power';
+      assert.equal(await button.locator('.bk-icon-label').textContent(),isPower?'Power':label);
+      if(isPower)assert.equal(label,'G-Power','the full accessible name remains intact');
       assert.equal(await button.locator('svg').count(),1);
     }
     assert.equal(await page.locator('#attribute-champions h2').textContent(),'Showcase');
@@ -954,6 +956,115 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         await page.locator('#attribute-champions [data-ck=bakugan]').click();
         assert.equal(await page.locator('[data-metric-scope=showcase] [data-metric=power]').getAttribute('aria-pressed'),'true');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal page overflow');
+        assert.deepEqual(errors,[]);
+      }finally{await ctx.close();}
+    }
+  });
+
+  await t.test('G-Power switches animate in both directions with native component motion',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900},'no-preference');
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      await page.locator('#all-pieces .bk-power-toolbar').scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>document.querySelectorAll('#all-pieces .bk-sb:not(.out)').length>0&&document.querySelectorAll('#tier-list .bk-tlrow').length===6);
+      const shared=await page.evaluate(()=>{
+        const ball=[...document.querySelectorAll('#all-pieces .bk-sb')].find(b=>bkPowerMetric.score(b.__r)!==null);
+        window.__metricBall=ball;window.__metricLayer=ball.parentElement;return ball.__r.id;
+      });
+      assert.ok(shared);
+      for(const metric of ['power','value']){
+        const result=await page.evaluate(metric=>{
+          window.bkCompactFilterMotionStats=null;
+          document.querySelector('[data-metric-scope=inventory] [data-metric='+metric+']').click();
+          return {sameLayer:document.querySelector('#all-pieces .bk-swb')===window.__metricLayer,sameBall:window.__metricBall.isConnected,metric:bkPowerMetric.get('inventory')};
+        },metric);
+        assert.equal(result.metric,metric);
+        await page.waitForFunction(metric=>document.querySelector('#all-pieces .bk-sw svg')?.getAttribute('aria-label')?.includes(metric==='power'?'G-Power':'price'),metric);
+        assert.equal(await page.evaluate(()=>document.querySelector('#all-pieces .bk-swb')===window.__metricLayer&&window.__metricBall.isConnected),true,'retain the same artwork and layer');
+        assert.ok(await page.locator('#all-pieces .bk-swb.moving').count(),'existing swarm transition');
+        await page.waitForFunction(()=>window.bkCompactFilterMotionStats!==null);
+        await page.waitForFunction(()=>!document.querySelector('#all-pieces .bk-swb.moving'));
+      }
+      // Reverse during the native transition, rather than waiting for the old layout to settle.
+      await page.evaluate(()=>document.querySelector('[data-metric-scope=inventory] [data-metric=power]').click());
+      await page.waitForFunction(()=>document.querySelector('#all-pieces .bk-swb.moving'));
+      await page.evaluate(()=>document.querySelector('[data-metric-scope=inventory] [data-metric=value]').click());
+      await page.waitForFunction(()=>document.querySelector('#all-pieces .bk-sw svg')?.getAttribute('aria-label')?.includes('price'));
+      assert.equal(await page.evaluate(()=>window.__metricBall.isConnected&&window.__metricLayer===document.querySelector('#all-pieces .bk-swb')),true);
+      await page.waitForFunction(()=>!document.querySelector('#all-pieces .bk-swb.moving'));
+      await page.locator('#attribute-champions').scrollIntoViewIfNeeded();
+      for(const metric of ['power','value']){
+        await page.evaluate(metric=>document.querySelector('[data-metric-scope=showcase] [data-metric='+metric+']').click(),metric);
+        await page.waitForFunction(()=>document.querySelector('#attribute-champions .bk-champs.bk-pop .bk-champ'));
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#attribute-champions .bk-champs .bk-champ')).animationName),'bkpop');
+        await page.waitForFunction(()=>!document.querySelector('#attribute-champions .bk-cvs.anim'));
+      }
+      await page.locator('#attribute-champions button[data-cv=shelf]').click();
+      for(const metric of ['power','value']){
+        await page.evaluate(metric=>document.querySelector('[data-metric-scope=showcase] [data-metric='+metric+']').click(),metric);
+        await page.waitForFunction(()=>document.querySelector('#attribute-champions .bk-tpv.on .bk-shelf.bk-swap'));
+      }
+      await page.locator('#display-case').scrollIntoViewIfNeeded();
+      for(const mode of ['power','price']){
+        await page.evaluate(mode=>document.querySelector('#display-case [data-mode='+mode+']').click(),mode);
+        await page.waitForFunction(()=>document.querySelector('#display-case .bk-fz.moving'));
+      }
+      // Brawl is intentionally hidden in the published UI. Expose it only in this test fixture.
+      await page.evaluate(()=>{document.getElementById('brawl').hidden=false;dash.draw('brawl');});
+      await page.locator('[data-draw=brawl]').scrollIntoViewIfNeeded();
+      await page.locator('[data-draw=brawl] .bk-fighter').first().waitFor();
+      for(const metric of ['price','power']){
+        await page.locator('button[data-brawl='+metric+']').click();
+        await page.waitForFunction(()=>document.querySelector('.bk-arena.bk-fadein'));
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+  await t.test('Mobile metric switches use the strip transition and respect reduced motion',async()=>{
+    for(const motion of ['no-preference','reduce']){
+      const {ctx,page,errors}=await open(browser,url,{width:390,height:844},motion);
+      try{
+        await page.locator('[data-metric-scope=inventory]').scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>document.querySelector('#all-pieces .bk-strips'));
+        for(const metric of ['power','value']){
+          await page.evaluate(metric=>document.querySelector('[data-metric-scope=inventory] [data-metric='+metric+']').click(),metric);
+          await page.waitForFunction(metric=>document.querySelector('#all-pieces .bk-strips .bk-band .n')?.textContent.includes(metric==='power'?'G':'$'),metric);
+          const animation=await page.locator('#all-pieces .bk-strips').evaluate(e=>getComputedStyle(e).animationName);
+          assert.equal(animation,motion==='reduce'?'none':'bkrefade');
+        }
+        assert.deepEqual(errors,[]);
+      }finally{await ctx.close();}
+    }
+  });
+
+  await t.test('Piece cards retain the three-stat layout and compact power reading',async()=>{
+    for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+      const {ctx,page,errors}=await open(browser,url,viewport);
+      try{
+        await page.waitForFunction(()=>dash.data('all').status==='ok'&&dash.data('facts').status==='ok'&&dash.data('support').status==='ok');
+        const id=await page.evaluate(()=>{const r=dash.data('all').data.find(r=>r.bakugan==='Boulderon'&&bkPowerReference.describe(r).text.includes('/'))||dash.data('all').data.find(r=>bkPowerReference.describe(r).text.includes('/'));bkOpen(r);return r.id;});
+        assert.ok(id);
+        const card=page.locator('.bk-tc');
+        await card.waitFor();
+        assert.equal(await card.locator('.bk-tc-stat').count(),3);
+        assert.deepEqual(await card.locator('.bk-tc-stat .l').allTextContents(),['Rank','Beats','Copies']);
+        assert.equal(await card.locator('.bk-tc-power .l').textContent(),'G-Power');
+        assert.equal(await card.locator('.bk-tc-power svg,.bk-tc-power-note').count(),0);
+        const reading=card.locator('.bk-tc-power .v');
+        assert.match(await reading.textContent(),/\d+\/\d+/);
+        assert.ok(await card.locator('.bk-tc-power-status').isVisible());
+        assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'power does not overflow the card');
+        assert.equal(await card.locator('.bk-tc-power').evaluate(el=>el.previousElementSibling.classList.contains('bk-tc-val')),true);
+        await page.keyboard.press('Escape');
+        await card.waitFor({state:'detached'});
+        await page.evaluate(()=>bkOpen(dash.data('support').data.find(r=>r.type==='Trap')));
+        await page.locator('.bk-cv.open .bk-tc-sup').waitFor();
+        assert.equal(await card.locator('.bk-tc-power .v').textContent(),'N/A');
+        assert.ok(await card.locator('.bk-tc-stat').count()<=3);
+        assert.equal(await card.locator('.bk-tc-power-status').count(),0);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('button[data-metric=power] svg,button[data-brawl=power] svg,th[data-field=gPower] svg,th[data-sk=gPower] svg').count(),0);
+        assert.equal(await page.locator('#display-case button[data-mode=power] .bk-icon-label').textContent(),'Power');
         assert.deepEqual(errors,[]);
       }finally{await ctx.close();}
     }

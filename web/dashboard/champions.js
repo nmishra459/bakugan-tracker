@@ -8,7 +8,7 @@ let sub = 'champs', kind = 'bakugan';
 try { if (localStorage.getItem('bk-cview') === 'shelf') sub = 'shelf'; if(localStorage.getItem('bk-ckind')==='support')kind='support'; } catch (e) {}
 const M=window.bkPowerMetric;
 const viewOf = () => (kind === 'support' ? (sub === 'shelf' ? 'supshelf' : 'support') : sub);
-const show = (quiet) => {
+const show=(quiet,metricChanged=false)=>{
 const v = viewOf();
 btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cv === sub)));
 kbtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ck === kind)));
@@ -16,10 +16,10 @@ if (firstLab) firstLab.textContent = kind === 'support' ? 'By type' : 'By attrib
 // Glide the card's height from the old view to the new one instead of jumping.
 const prev = views.find((x) => x.classList.contains('on')), from = box.getBoundingClientRect().height;
 const next = views.find((x) => x.dataset.cv === v);
-const animate = !quiet && from > 0 && prev !== next && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const animate=(!quiet||metricChanged)&&from>0&&(prev!==next||metricChanged)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 clearTimeout(box._t);
 box.classList.remove('anim'); box.style.height = ''; box.style.transition = 'none';
-views.forEach((x) => { const on = x === next; x.classList.toggle('on', on); x.classList.toggle('pair', animate && x === prev); x.setAttribute('aria-hidden', String(!on)); x.inert = !on; });
+views.forEach((x) => { const on = x === next; x.classList.toggle('on', on); x.classList.toggle('pair',animate&&prev!==next&&x===prev); x.setAttribute('aria-hidden', String(!on)); x.inert = !on; });
 sec.classList.toggle('cv-shelf', sub === 'shelf'); sec.classList.toggle('sup-on', kind === 'support');const power=kind==='bakugan'&&M.get('showcase')==='power';const sort=sec.querySelector('#bk-ssort');if(sort){sort.querySelector('.hi').textContent=power?'Strongest':'Priciest';sort.querySelector('.lo').textContent=power?'Weakest':'Cheapest';const low=sort.classList.contains('low');sort.setAttribute('aria-label',power?(low?'Showing weakest first. Switch to strongest':'Showing strongest first. Switch to weakest'):(low?'Showing cheapest first. Switch to priciest':'Showing priciest first. Switch to cheapest'));}
 try { if (typeof dash !== 'undefined') dash.draw({champs: 'champs', shelf: 'shelf', support: 'supChamps', supshelf: 'supShelf'}[v]); } catch (e) {}
 // The incoming cards cascade in each time they're shown.
@@ -36,6 +36,6 @@ if (!quiet) { try { localStorage.setItem('bk-cview', sub); localStorage.setItem(
 };
 btns.forEach((b) => b.addEventListener('click', () => { if (sub === b.dataset.cv) return; sub = b.dataset.cv; show(); }));
 kbtns.forEach((b) => b.addEventListener('click', () => { if (kind === b.dataset.ck) return; kind = b.dataset.ck; show(); }));
-M.bind('showcase',()=>{show(true);dash.draw('champs');dash.draw('shelf');});
+M.bind('showcase',()=>show(true,true));
 show(true);
 })();

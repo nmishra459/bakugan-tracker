@@ -39,8 +39,11 @@ if (!el.clientWidth && st.dataKey) return;
 const W = el.clientWidth || 600, narrow = W < 560;
 const dataKey = W+'|'+power+'|'+all.map(r=>[r.id,score(r),r.gPowerText,r.attribute,r.finish,r.notes].join(':')).join(',');
 if (st.dataKey === dataKey && st.sig === sig && el.childElementCount) return;
-const sameData = st.dataKey === dataKey, refilter = sameData && st.sig !== sig;
-st.dataKey = dataKey; st.sig = sig;
+const sameData=st.dataKey===dataKey,refilter=sameData&&st.sig!==sig;
+// A metric switch is a new scale for the same pieces, not a new chart.
+const metricChanged=st.p&&st.power!==power;
+const morph=metricChanged&&!narrow&&st.width===W&&st.mode==='swarm'&&st.svg&&el.contains(st.svg)&&st.layer&&el.contains(st.layer);
+st.dataKey=dataKey;st.sig=sig;st.power=power;st.width=W;
 const TC = ['#b197fc', '#74c0fc', '#8ce99a', '#ffd43b', '#ffa94d', '#ff6b6b'], TK = ['F', 'D', 'C', 'B', 'A', 'S'];
 const BANDS = power?M.keys.filter(k=>k!=='U').reverse().map(k=>[M.tiers[k][2],M.tiers[k][3],M.tiers[k][1]]):[[0, 10, 'Under $10'], [10, 25, '$10–24'], [25, 50, '$25–49'], [50, 100, '$50–99'], [100, 200, '$100–199'], [200, Infinity, '$200+']];
 // Band totals: the published tier figures when unfiltered, otherwise summed from the matching pieces.
@@ -62,7 +65,7 @@ const fadeIn = motion && !st.p;
 if (narrow) {
 st.mode = 'strip'; st.svg = null;
 const med = power||act ? d3.median(rows,score) : sm.status === 'ok' && sm.data[0] ? sm.data[0].median : null;
-const wrap = document.createElement('div'); wrap.className = 'bk-strips' + (fadeIn ? ' bk-fadein' : refilter && motion ? ' bk-refade' : '');
+const wrap = document.createElement('div'); wrap.className = 'bk-strips' + (fadeIn ? ' bk-fadein' : (refilter||metricChanged) && motion ? ' bk-refade' : '');
 BANDS.map((b, i) => i).reverse().forEach((i) => {
 const [lo, hi, name] = BANDS[i], s = bandStat(i);
 const rs = s.rs.slice().sort((x, y) => score(y)-score(x)||x.bakugan.localeCompare(y.bakugan));
@@ -93,7 +96,7 @@ const edges = power?[lo,200,400,600,800,1000,hi]:[lo,10,25,50,100,200,hi];
 const yTop = m.t, yBot = SH - 16, cy = (yTop + yBot) / 2;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 if (!sameData || st.mode !== 'swarm' || !st.svg || !el.contains(st.svg)) {
-st.mode = 'swarm'; st.pos = new Map(); st.balls = new Map();
+st.mode='swarm';if(!morph){st.pos=new Map();st.balls=new Map();st.mx=null;}
 let s = `<div class="bk-sw" style="height:${H}px"><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${power?'Every comparable piece placed by highest G-Power, with median per band':'Every piece placed by price, with the value held in each price band'}">`;
 BANDS.forEach((b, i) => { const x0 = x(edges[i]), x1 = x(edges[i + 1]); s += `<rect x="${x0}" y="${yTop - 6}" width="${Math.max(0, x1 - x0)}" height="${SH - yTop + 2}" class="sw-band" fill="none"/>`; });
 BANDS.forEach((b, i) => { if (i) s += `<line x1="${x(edges[i])}" x2="${x(edges[i])}" y1="${yTop - 4}" y2="${SH - 4}" class="sw-sep"/>`; });
@@ -106,16 +109,23 @@ s += `<text class="zv sw-v" data-i="${i}" x="${cx}" y="${SH + 35}" text-anchor="
 s += `<text x="${cx}" y="${SH + 53}" text-anchor="middle" font-size="12" class="sw-lab"><tspan class="zk" data-i="${i}"></tspan> pieces<tspan class="zp" data-i="${i}"></tspan></text>`;
 });
 s += '</svg><div class="bk-swb"></div></div>';
-el.innerHTML = s;
-st.svg = el.querySelector('svg'); st.layer = el.querySelector('.bk-swb'); st.tip = tipFor(el);
-if (fadeIn) el.firstElementChild.classList.add('bk-fadein');
-const tip = st.tip, layer = st.layer;
+if(morph){
+ // Keep the live ball layer, pointer handlers and previous positions. Only the axis changes.
+ const template=document.createElement('template');template.innerHTML=s;
+ const next=template.content.querySelector('svg'),oldMedian=st.svg.querySelector('.md');
+ const md=next.querySelector('.md');if(oldMedian?.hasAttribute('transform')){md.setAttribute('transform',oldMedian.getAttribute('transform'));md.setAttribute('opacity',oldMedian.getAttribute('opacity')||'1');}
+ if(motion)next.classList.add('bk-refade');st.svg.replaceWith(next);st.svg=next;st.tip.hidden=true;
+}else{
+ el.innerHTML=s;st.svg=el.querySelector('svg');st.layer=el.querySelector('.bk-swb');st.tip=tipFor(el);
+ if(fadeIn)el.firstElementChild.classList.add('bk-fadein');
+ const tip=st.tip,layer=st.layer;
 layer.addEventListener('pointerover', (ev) => { const b = ev.target.closest('.bk-sb'); if (!b || b.classList.contains('out')) return; const bb = el.getBoundingClientRect(); showTip(el, tip, b.__r, ev.clientX - bb.left, ev.clientY - bb.top); });
 layer.addEventListener('pointermove', (ev) => { if (tip.hidden) return; const bb = el.getBoundingClientRect(); tipMove(el, tip, ev.clientX - bb.left, ev.clientY - bb.top, el.clientWidth); });
 layer.addEventListener('pointerout', (ev) => { const b = ev.target.closest('.bk-sb'); if (b && !(ev.relatedTarget && b.contains(ev.relatedTarget))) tip.hidden = true; });
 layer.addEventListener('click', (ev) => { const b = ev.target.closest('.bk-sb'); if (!b || b.classList.contains('out')) return; tip.hidden = true; openCard(b.__r, ev); });
 }
-const svg = d3.select(st.svg), animate = motion && refilter;
+}
+const svg=d3.select(st.svg),animate=motion&&(refilter||morph);
 BANDS.forEach((b, i) => {
 const s = bandStat(i);
 setNum(st.svg.querySelector(`.zv[data-i="${i}"]`), s.pieces?(power?fmt(s.median)+(s.rs.some(r=>window.bkPowerReference.describe(r).provisional)?'*':''):money(s.value)):'—', s.t, 'value');
@@ -157,12 +167,13 @@ const y = fy(n); st.pos.set(n.r.id, {x: n.x, y}); seen.add(n.r.id);
 let b = st.balls.get(n.r.id), fresh = false;
 if (!b) {
 b = document.createElement('i'); b.className = 'bk-sb'; b.style.background = ballBg(n.r);
-b.setAttribute('aria-label', (n.r.attribute ? n.r.attribute + ' ' : '') + n.r.bakugan+' · '+(power?M.label(n.r):money(n.r.value)));
-layer.append(b); st.balls.set(n.r.id, b); fresh = true;
+b.dataset.id=n.r.id;
+layer.append(b);st.balls.set(n.r.id,b);fresh=true;
 }
-b.__r = n.r;
-const wasOut = b.classList.contains('out');
-if ((fresh || wasOut) && animate) { b.style.transition = 'none'; b.classList.add('out'); pops.push(b); } else b.classList.remove('out');
+b.__r=n.r;
+const bg=ballBg(n.r);if(b.__bg!==bg){b.style.background=bg;b.__bg=bg;}
+b.setAttribute('aria-label',(n.r.attribute?n.r.attribute+' ':'')+n.r.bakugan+' · '+(power?M.label(n.r):money(n.r.value)));
+if (fresh && animate) { b.style.transition = 'none'; b.classList.add('out'); pops.push(b); } else b.classList.remove('out');
 b.style.setProperty('--x', n.x.toFixed(1) + 'px'); b.style.setProperty('--y', y.toFixed(1) + 'px'); b.style.setProperty('--s', (n.rad / 50).toFixed(4));
 });
 if (pops.length) { void layer.offsetWidth; pops.forEach((b) => { b.style.transition = ''; b.classList.remove('out'); }); }

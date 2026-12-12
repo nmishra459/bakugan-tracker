@@ -17,6 +17,19 @@ const supList = () => { const d = dash.data('support'); return d.status === 'ok'
 const supById = (id) => (/^sup-/.test(String(id)) ? supList().find((r) => r.id === id) : null);
 const supOrder = () => supList().slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name) || String(a.id).localeCompare(String(b.id)));
 const allPowerRank=r=>{const d=dash.data('all'),s=window.bkPowerReference.powerScore(r);return s===null||d.status!=='ok'?null:1+d.data.filter(x=>{const v=window.bkPowerReference.powerScore(x);return v!==null&&v>s;}).length;};
+// Keep the original three-stat grid intact. Power belongs beneath the price, not in another tile.
+const powerLine=(r,support=false)=>{
+ const reference=window.bkPowerReference,d=reference.describe(r);
+ const line=mk('div','bk-tc-power'),reading=mk('div','bk-tc-power-reading');
+ const label=mk('span','l',support&&r.type!=='Trap'?'Power bonus':'G-Power');
+ const value=mk('b','v');reference.paint(value,r,{unit:false});
+ // Keep the rank available as detail, rather than competing with the primary price rank.
+ const rank=support?null:allPowerRank(r);
+ if(rank!==null){value.title+=' · Estimated power rank #'+rank+'. '+reference.rankNote;value.setAttribute('aria-label',value.title);}
+ reading.append(label,value);line.append(reading);
+ if(d.provisional)line.append(mk('small','bk-tc-power-status','* Provisional'));
+ return line;
+};
 const factById = (id) => { const f = dash.data('facts'); return f.status === 'ok' && f.data ? f.data.find((x) => x.id === id) : null; };
 const subline = (r) => [r.attribute || 'No attribute', r.finish, r.notes].filter(Boolean).join(' · ');
 
@@ -49,7 +62,7 @@ const stat = (label, v) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('spa
 // Rank and Beats among all support pieces, like a Bakugan card; copies of this exact piece.
 const copies = all.filter((p) => p.name.toLowerCase() === r.name.toLowerCase());
 if (r.value != null) { stat('Rank', '#' + (1 + all.filter((p) => (p.value ?? -1) > r.value).length)); stat('Beats', pct(all.length > 1 ? all.filter((p) => p.value != null && p.value < r.value).length / (all.length - 1) : 0)); }
-stat('Copies', String(copies.length));const supportPower=window.bkPowerReference.describe(r);stat(r.type==='Trap'?'G-Power':'G-Power bonus',supportPower.text+(supportPower.provisional?'*':''));stats.lastChild.title=supportPower.detail;
+stat('Copies', String(copies.length));
 // Coverage, as on a Bakugan card: which attributes (or, for BakuNano, which accents) of this piece you own.
 const vers = mk('div', 'bk-tc-vers'), dots = mk('div', 'bk-tc-dots bk-tc-sdots');
 const nano = r.type === 'BakuNano', opts = nano ? [...window.bkSchema.accents] : [...window.bkSchema.attributes];
@@ -72,7 +85,7 @@ price.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '
 const save = mk('button', 'bk-tc-price bk-tc-save bk-icon-save'); save.type = 'button'; save.title = 'Download PNG'; save.setAttribute('aria-label','Save as image'); save.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.name, save); });
 const links = mk('div', 'bk-tc-links'); links.append(price, save);
-card.append(x, top, stage, nm, sub, hero, stats, vers, ...(copies.length > 1 ? [typeEl] : []), links);
+card.append(x,top,stage,nm,sub,hero,powerLine(r,true),stats,vers,...(copies.length>1?[typeEl]:[]),links);
 let sx = null, sy = null;
 card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; });
 card.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) st.step(dx < 0 ? 1 : -1); });
@@ -130,9 +143,7 @@ const stat = (label, valEl) => { const s = mk('div', 'bk-tc-stat'); s.append(mk(
 if (f && f.rank != null) { const v = mk('b', 'v'); v.append('#', mark(mk('span', null, String(f.rank)), 'facts', 'rank', r.id)); stat('Rank', v); }
 if (f && f.beats != null) stat('Beats', mark(mk('b', 'v', pct(f.beats)), 'facts', 'beats', r.id));
 if (f) stat('Copies', mark(mk('b', 'v', String(f.copies)), 'facts', 'copies', r.id));
-const gp=mk('b','v');const power=window.bkPowerReference.paint(gp,r);gp.style.overflowWrap='anywhere';if(power.text.length>7)gp.style.fontSize='16px';stat('G-Power',gp);
-const powerNote=power.provisional?mk('p','bk-power-note bk-tc-power-note',power.detail):null;
-const comparable=allPowerRank(r);if(comparable!=null){const rank=mk('b','v','#'+comparable+'*');rank.title=window.bkPowerReference.rankNote;stat('G rank',rank);}
+
 const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Attribute coverage'));
 const owned = f ? f.versions.split(',') : [];
 const row = mk('div', 'bk-tc-dots');
@@ -164,7 +175,7 @@ moldEl.append(lab, strip);
 const save = mk('button', 'bk-tc-price bk-tc-save bk-icon-save'); save.type = 'button'; save.title = 'Download PNG'; save.setAttribute('aria-label','Save as image'); save.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 save.addEventListener('click', () => { if (window.bkSnap) window.bkSnap(card, r.bakugan, save); });
 const links = mk('div', 'bk-tc-links'); links.append(price, save);
-card.append(x, top, stage, nm, sub, hero, stats, ...(powerNote?[powerNote]:[]), vers, ...(moldEl ? [moldEl] : []), links);
+card.append(x,top,stage,nm,sub,hero,powerLine(r),stats,vers,...(moldEl?[moldEl]:[]),links);
 // Swipe left or right on the card to move between pieces.
 let sx = null, sy = null;
 card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; });
