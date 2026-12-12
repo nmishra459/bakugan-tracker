@@ -133,7 +133,7 @@ el.querySelectorAll('.bk-bar.seg>i').forEach((i) => { i.style.transition = 'widt
 
 
 // Display Case side panel: one view per grouping. The attribute view is above; these three swap in with the case's mode.
-const sideKey = (rows) => rows.map((r) => r.id + ':' + r.value).join(',');
+const sideKey = (rows) => JSON.stringify(rows.map(r=>[r.id,r.value,r.gPowerText,r.bakugan,r.attribute,r.finish,r.notes,r.group,r.season]));
 const sideHL = (key) => window.dispatchEvent(new CustomEvent('bk:attrhl', {detail: key}));
 const sideZoom = (key) => window.dispatchEvent(new CustomEvent('bk:attrzoom', {detail: key}));
 // A donut plus one row per group: icon, name, value · pieces, and a bar. Hover spotlights the cluster; click zooms.
@@ -141,13 +141,14 @@ const seasonOfP = (r) => (r.tab === 'BakuTech' ? 'BakuTech' : r.season || '');
 // Season and price views: attribute chips to pick one attribute, a donut that morphs to it, and bars split by attribute.
 const softPick = {};
 const softPing = () => window.dispatchEvent(new Event('bk:soft'));
-const richSide = (name, defsFn, centerLab, withSeasons) => dash.draw(name, {
+const richSide = (name, defsFn, centerLab, withSeasons, countOnly=false) => dash.draw(name, {
 mount: () => ({pick: new Set(), spick: new Set(), zpick: new Set()}),
 update: (el, st) => {
 const d = dash.data('all'); if (d.status !== 'ok') return;
 const all = d.data, pick = st.pick, spick = st.spick, k = sideKey(all), build = st.k !== k || !el.firstChild; st.k = k;
 softPick[name] = {a: pick, s: spick, z: st.zpick};
-const val = (rs) => d3.sum(rs, (r) => r.value || 0), inPick = (r) => (!pick.size || pick.has(r.group)) && (!spick.size || spick.has(seasonOfP(r))) && (!st.zpick.size || st.zpick.has(window.bkSub(r)));
+const format=countOnly?v=>String(v):money;
+const val = (rs) => countOnly?rs.length:d3.sum(rs, (r) => r.value || 0), inPick = (r) => (!pick.size || pick.has(r.group)) && (!spick.size || spick.has(seasonOfP(r))) && (!st.zpick.size || st.zpick.has(window.bkSub(r)));
 const groups = defsFn().map((g) => { const rs = all.filter(g.test); return {...g, rs, full: val(rs), parts: BASE7.map((a) => ({a, v: val(rs.filter((r) => r.group === a))})).filter((p) => p.v > 0)}; }).filter((g) => g.rs.length);
 groups.forEach((g) => { const rs = g.rs.filter(inPick); g.value = val(rs); g.pieces = rs.length; });
 const total = d3.sum(groups, (g) => g.value);
@@ -157,7 +158,7 @@ const chips = document.createElement('div'); chips.className = 'bk-sch bk-ach' +
 BASE7.forEach((a) => {
 const rs = all.filter((r) => r.group === a); if (!rs.length) return;
 const b = document.createElement('button'); b.type = 'button'; b.className = 'bk-sc'; b.dataset.a = a; b.style.setProperty('--c', C[a] || C.Other);
-b.title = a; b.setAttribute('aria-label', a + ', ' + money(val(rs)));
+b.title = a; b.setAttribute('aria-label', a + ', ' + format(val(rs)));
 const v = document.createElement('span'); const t = val(rs); v.textContent = '$' + (t >= 1000 ? (t / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : Math.round(t));
 b.append(attrIcon(a, 15)); if (!withSeasons) b.append(v);
 b.addEventListener('click', () => { togglePick(st.pick, a); dash.draw(name); softPing(); });
@@ -183,7 +184,7 @@ groups.forEach((g) => {
 const row = document.createElement('div'); row.className = 'bk-row'; row.dataset.k = g.key;
 const nm = document.createElement('span'); nm.textContent = g.label;
 const bar = document.createElement('div'); bar.className = 'bk-bar seg';
-g.parts.forEach((p) => { const i = document.createElement('i'); i.dataset.a = p.a; i.style.width = (p.v / max * 100).toFixed(2) + '%'; i.style.background = C[p.a] || C.Other; i.title = p.a + ' ' + money(p.v); bar.append(i); });
+g.parts.forEach((p) => { const i = document.createElement('i'); i.dataset.a = p.a; i.style.width = (p.v / max * 100).toFixed(2) + '%'; i.style.background = C[p.a] || C.Other; i.title = p.a + ' ' + format(p.v); bar.append(i); });
 const n = document.createElement('span'); n.className = 'n'; n.append(document.createElement('b'), document.createElement('span'));
 row.append(g.icon(g), nm, bar, n);
 row.addEventListener('pointerenter', () => { sideHL(g.key); st.show(g.key); }); row.addEventListener('pointerleave', () => { sideHL(null); st.show(null); });
@@ -196,15 +197,15 @@ x.addEventListener('click', () => { togglePick(st.zpick, sb.code); softPick[name
 
 });
 const wrap = document.createElement('div'); wrap.className = 'bk-attr'; wrap.append(donut, st.rows);
-el.replaceChildren(chips, wrap); st.chips = chips; st.p = false;
+el.replaceChildren(chips, wrap);if(countOnly){const note=document.createElement('p');note.className='bk-power-note';note.textContent='* Provisional readings. Highest candidate or wheel reading; unranked includes conditional and missing powers.';el.append(note);}st.chips = chips; st.p = false;
 }
 st.groups = groups;
 // Centre reads the total, or the hovered slice / row.
 st.show = (key) => {
 const g = key && st.groups.find((x) => x.key === key);
-st.cv.textContent = money(g ? g.value : total);
+st.cv.textContent = format(g ? g.value : total);
 const tag = [...pick, ...[...spick].map((s) => SEASON_AB[s]), ...st.zpick].join(' · ');
-st.cl.textContent = g ? g.label : tag ? tag + ' ' + centerLab : 'total value';
+st.cl.textContent = g ? g.label : tag ? tag + ' ' + centerLab : (countOnly?'pieces':'total value');
 st.cl.style.color = g ? g.color : pick.size === 1 ? C[[...pick][0]] : spick.size === 1 ? SEASON_C[[...spick][0]] : '';
 };
 st.show(null);
@@ -213,7 +214,7 @@ st.rows.classList.toggle('picked', pick.size > 0);
 st.rows.querySelectorAll('.bk-row').forEach((row) => {
 const g = groups.find((x) => x.key === row.dataset.k); if (!g) return;
 row.querySelectorAll('.bk-bar.seg>i').forEach((i) => i.classList.toggle('on', pick.has(i.dataset.a)));
-const n = row.querySelector('.n'); n.firstChild.textContent = money(g.value); n.lastChild.textContent = ' · ' + g.pieces;
+const n = row.querySelector('.n'); n.firstChild.textContent = format(g.value); n.lastChild.textContent = countOnly?' pcs':' · '+g.pieces;
 });
 { const sd = dash.data('support'), srs = sd && sd.status === 'ok' && Array.isArray(sd.data) ? sd.data : [];
 const PL = window.BK_SUP.plural;
@@ -249,10 +250,11 @@ test: (r) => seasonOfP(r) === s, subs: SUBS[s], icon: (g) => { const i = documen
 const tierOfP = (v) => (v == null ? 'F' : v >= 200 ? 'S' : v >= 100 ? 'A' : v >= 50 ? 'B' : v >= 25 ? 'C' : v >= 10 ? 'D' : 'F');
 richSide('sidePrice', () => ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: TL[t][1], short: t, color: TL[t][0],
 test: (r) => tierOfP(r.value) === t, icon: (g) => { const i = document.createElement('i'); i.className = 'bk-tico'; i.style.setProperty('--c', g.color); i.textContent = t; return i; }})), 'value', true);
+richSide('sidePower',()=>window.bkPowerMetric.keys.map(k=>({key:k,label:window.bkPowerMetric.tiers[k][1],short:k==='U'?'?':k,color:window.bkPowerMetric.tiers[k][0],test:r=>window.bkPowerMetric.tier(r)===k,icon:g=>{const i=document.createElement('i');i.className='bk-tico';i.style.setProperty('--c',g.color);i.textContent=k==='U'?'?':k;return i;}})),'pieces',true,true);
 // Soft highlight for the case: what the active panel's chips pick, without regrouping anything.
 window.bkSoftTest = (mode) => {
 if (mode === 'attr' || mode === 'all') { const sn = seasonSel.s; return !sn.size ? null : (r) => sn.has(seasonOfP(r)); }
-const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : ''];
+const p = softPick[mode === 'season' ? 'sideSeason' : mode === 'price' ? 'sidePrice' : mode==='power'?'sidePower':''];
 if (!p || (!p.a.size && !p.s.size && !p.z.size)) return null;
 return (r) => (!p.a.size || p.a.has(r.group)) && (!p.s.size || p.s.has(seasonOfP(r))) && (!p.z.size || p.z.has(window.bkSub(r)));
 };

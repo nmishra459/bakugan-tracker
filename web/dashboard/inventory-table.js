@@ -13,7 +13,7 @@ dash.onData(readyCheck); readyCheck();
 dash.draw('table', {
 mount: (el) => {
 const rerun = () => dash.draw('table');
-const st = {open: new Set(), key: 'value', dir: -1, limit: Infinity};
+const metric=window.bkPowerMetric.get('inventory');const st={open:new Set(),key:metric==='power'?'gPower':'value',dir:-1,limit:Infinity,metric};
 st.f = tierF;
 // Tap a column header to sort; tap again to flip.
 const ths = el.closest('table') ? [...el.closest('table').querySelectorAll('thead th[data-field]')] : [];
@@ -23,12 +23,13 @@ th.tabIndex = 0; th.classList.add('sortable'); if(th.dataset.field==='gPower')th
 const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' || k === 'gPower' ? -1 : 1; } mark(); rerun(); };
 th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 });
-mark();
+mark();st.mark=mark;
 return st;
 },
 update: (el, st) => {
 const d = dash.data('all');
 if (d.status !== 'ok') { if (d.status === 'error') el.replaceChildren(); return; }
+const metric=window.bkPowerMetric.get('inventory');if(st.metric!==metric){st.metric=metric;st.key=metric==='power'?'gPower':'value';st.dir=-1;st.mark();}
 const rows = d.data.filter(st.f.pass)
 .sort((x, y) => {
 const k = st.key;
@@ -53,8 +54,8 @@ c.append(b); tr.append(c); more.push(tr);
 } else if (!rows.length) {
 const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 5; c.textContent = 'No pieces match.'; tr.append(c); more.push(tr);
 }
-const sig = [st.f.sig(), st.key, st.dir].join('|');
-const body = sig + '#' + st.limit + '#' + [...st.open].join(',') + '#' + shown.map((r) => r.id + ':' + r.value + ':' + r.gPowerText + ':' + r.finish + ':' + r.notes).join('|');
+const sig = [st.f.sig(), st.key, st.dir,window.bkPowerMetric.get('inventory')].join('|');
+const body = sig + '#' + st.limit + '#' + [...st.open].join(',') + '#' + shown.map((r) => [r.id,r.bakugan,r.attribute,r.tab,r.value,r.gPowerText,r.finish,r.notes].join(':')).join('|');
 if (st.body === body && el.childElementCount) return;
 st.body = body;
 // Rows rise in only when the filters or sort change, never on a data refresh or a row opening.
@@ -77,7 +78,7 @@ ni.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h6l
 nm.insertBefore(ni, nm.querySelector('.bk-ttr'));
 }
 // A thin tier-coloured edge (same colours as the Tier List) so the price breaks are easy to spot.
-if (r.value != null) { const tk = r.value >= 200 ? 'S' : r.value >= 100 ? 'A' : r.value >= 50 ? 'B' : r.value >= 25 ? 'C' : r.value >= 10 ? 'D' : 'F'; tr.style.setProperty('--tc', TL[tk][0]); }
+if(window.bkPowerMetric.get('inventory')==='power'){const M=window.bkPowerMetric;tr.style.setProperty('--tc',M.tiers[M.tier(r)][0]);}else if (r.value != null) { const tk = r.value >= 200 ? 'S' : r.value >= 100 ? 'A' : r.value >= 50 ? 'B' : r.value >= 25 ? 'C' : r.value >= 10 ? 'D' : 'F'; tr.style.setProperty('--tc', TL[tk][0]); }
 // A row opens the piece's full card.
 tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-label', r.bakugan + (r.value == null ? '' : ', ' + money(r.value)) + '. Open card');
 tr.addEventListener('click', (ev) => openCard(r, ev));

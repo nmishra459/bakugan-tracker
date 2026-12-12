@@ -51,6 +51,14 @@ async function capture(browser,url,kind){
  await shot('collection');
  await shot('breakdown','#display-case');
  await shot('showcase','#attribute-champions');
+ if(kind==='actual'){
+  // New screens have no equivalent in the pinned baseline; capture them separately.
+  const extra=async(name,selector)=>{await page.locator(selector).first().scrollIntoViewIfNeeded();await settle();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+'/'+theme+'/'+name+': horizontal overflow');await page.screenshot({path:path.join(OUT,'actual',label+'-'+theme+'-'+name+'.png'),animations:'disabled',caret:'hide'});};
+  await page.locator('#display-case [data-mode=power]').click();await page.locator('#display-case [data-v=power].on .bk-donut path').first().waitFor();await extra('power-breakdown','#display-case');await page.locator('#display-case [data-mode=attr]').click();
+  await page.locator('[data-metric-scope=showcase] [data-metric=power]').click();await extra('power-showcase','#attribute-champions');await page.locator('[data-metric-scope=showcase] [data-metric=value]').click();
+  await page.locator('[data-metric-scope=inventory] [data-metric=power]').click();await page.waitForFunction(()=>document.querySelectorAll('#tier-list .bk-tlrow').length===7);await extra('power-spread','#all-pieces .bk-swarm');await extra('power-tiers','#tier-list');await page.locator('[data-metric-scope=inventory] [data-metric=value]').click();
+ }
+
  await page.locator('#display-case .bk-ksw button:nth-child(2)').click();
  await shot('support-breakdown','#display-case','#display-case .bk-sbox .bk-fb');
  await shot('tiers','#tier-list','#tier-list .bk-chip');

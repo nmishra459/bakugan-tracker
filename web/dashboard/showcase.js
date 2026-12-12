@@ -1,6 +1,7 @@
 {
 const {money, motion, openCard, tierF, shelfF, failed, grow} = window.bkCore;
 const {C, clear, ballBg, attrBall, cssBall} = window.bkBallArt;
+const M=window.bkPowerMetric;
 
 dash.draw('shelfNote', (el) => { el.textContent = tierF && tierF.active() ? '· filtered' : ''; });
 
@@ -10,9 +11,9 @@ const shelfSort = {mode: 'value'};
 const ssBtn = document.getElementById('bk-ssort');
 if (ssBtn) ssBtn.addEventListener('click', () => {
 shelfSort.mode = shelfSort.mode === 'low' ? 'value' : 'low';
-const low = shelfSort.mode === 'low';
+const low = shelfSort.mode === 'low';const power=M.get('showcase')==='power'&&!ssBtn.closest('section').classList.contains('sup-on');
 ssBtn.classList.toggle('low', low);
-ssBtn.setAttribute('aria-label', low ? 'Showing cheapest first. Switch to priciest' : 'Showing priciest first. Switch to cheapest');
+ssBtn.setAttribute('aria-label', power?(low?'Showing weakest first. Switch to strongest':'Showing strongest first. Switch to weakest'):(low ? 'Showing cheapest first. Switch to priciest' : 'Showing priciest first. Switch to cheapest'));
 dash.draw('shelf');
 });
 dash.draw('shelf', {
@@ -21,13 +22,14 @@ update: (el, st) => {
 const all = dash.data('all');
 if (failed(el, all, 'The top pieces could not load.')) return;
 const src = shelfF.active() ? all.data.filter(shelfF.pass) : all.data;
-const pool = src.filter((r) => r.value != null), mode = shelfSort.mode;
-const byVal = (x, y) => y.value - x.value || x.bakugan.localeCompare(y.bakugan);
+const power=M.get('showcase')==='power',score=power?M.score:r=>r.value,fmt=power?M.label:r=>money(r.value);
+const pool=src.filter(r=>score(r)!=null),mode=shelfSort.mode;
+const byVal = (x, y) => score(y)-score(x)||x.bakugan.localeCompare(y.bakugan);
 let list;
-if (mode === 'low') list = pool.sort((x, y) => x.value - y.value || x.bakugan.localeCompare(y.bakugan));
+if (mode === 'low') list = pool.sort((x, y) => score(x)-score(y)||x.bakugan.localeCompare(y.bakugan));
 else list = pool.sort(byVal);
 list = list.slice(0, 12);
-const key = mode + '#' + list.map((r) => r.id + ':' + r.value + ':' + r.finish + ':' + r.notes + ':' + r.gPowerText).join('|');
+const key=power+'|'+mode+'#'+ list.map((r) => r.id + ':' + r.value + ':' + r.finish + ':' + r.notes + ':' + r.gPowerText).join('|');
 if (st.key === key && el.childElementCount) return;
 const again = st.p && st.key != null;
 st.key = key;
@@ -44,8 +46,7 @@ const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + 
 const rk = document.createElement('div'); rk.className = 'rk'; rk.textContent = '#' + (i + 1);
 const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.bakugan;
 const ft = document.createElement('div'); ft.className = 'ft'; ft.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · '); ft.title = ft.textContent; nm.title = r.bakugan;
-const pr = document.createElement('div'); pr.className = 'pr'; pr.textContent = money(r.value);
-const gp=document.createElement('div');gp.className='bk-shelf-power';window.bkPowerReference.paint(gp,r);card.append(orb,rk,nm,ft,pr,gp); card.tabIndex = 0; card.addEventListener('click', (ev) => openCard(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openCard(r, null); }); return card;
+const pr = document.createElement('div'); pr.className = 'pr'; pr.textContent=fmt(r);if(power)pr.title=window.bkPowerReference.describe(r).detail;card.append(orb,rk,nm,ft,pr); card.tabIndex = 0; card.addEventListener('click', (ev) => openCard(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openCard(r, null); }); return card;
 }));
 }
 });
@@ -53,10 +54,13 @@ const gp=document.createElement('div');gp.className='bk-shelf-power';window.bkPo
 dash.draw('champs', {
 mount: () => ({p: false}),
 update: (el, st) => {
-const d = dash.data('attrTop'), ba = dash.data('byAttribute');
+const power=M.get('showcase')==='power',all=dash.data('all');
+let d=dash.data('attrTop'),ba=dash.data('byAttribute');
+if(power&&all.status==='ok'){const groups=[...window.bkSchema.attributes].map(attribute=>({attribute,rows:all.data.filter(r=>r.attribute===attribute&&M.score(r)!=null)}));d={status:'ok',data:groups.flatMap(g=>g.rows.slice().sort((a,b)=>M.score(b)-M.score(a)||a.bakugan.localeCompare(b.bakugan)).slice(0,5).map((r,i)=>({...r,rank:i+1})))};ba={status:'ok',data:groups.map(g=>({attribute:g.attribute,pieces:g.rows.length,value:M.median(g.rows)??0,provisional:g.rows.some(r=>window.bkPowerReference.describe(r).provisional)}))};}else if(power)return;
+const score=power?M.score:r=>r.value,fmt=power?M.label:r=>money(r.value);
 if (d.status === 'error' || ba.status === 'error') { el.textContent = 'The attribute leaders could not load.'; return; }
 if (d.status !== 'ok' || ba.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
-const key = JSON.stringify([d.data, ba.data]);
+const key=JSON.stringify([power,d.data,ba.data]);
 if (st.key === key && el.childElementCount) return;
 st.key = key;
 // Pop in on first load only; a data refresh redraws quietly.
@@ -77,24 +81,24 @@ const ballEl = document.createElement('div'); ballEl.className = ('bk-ballc ' + 
 const info = document.createElement('div');
 const h = document.createElement('h3'); h.textContent = a;
 const t = document.createElement('div'); t.className = 'tot';
-if (tot) {
+if(power&&tot){const tv=document.createElement('b');tv.textContent=M.fmt(tot.value)+(tot.provisional?'*':'');t.append(tv,' median · '+tot.pieces+' pieces');}
+else if (tot) {
 const w = 'attribute=' + encodeURIComponent(a);
 const tv = document.createElement('b'); tv.dataset.source = 'byAttribute'; tv.dataset.field = 'value'; tv.dataset.where = w; tv.textContent = money(tot.value);
 const tp = document.createElement('span'); tp.dataset.source = 'byAttribute'; tp.dataset.field = 'pieces'; tp.dataset.where = w; tp.textContent = tot.pieces;
 t.append(tv, ' across ', tp, ' pieces');
 }
 info.append(h, t); head.append(orb, info);
-const ol = document.createElement('ol'); const max = rows[0].value || 1;
+const ol = document.createElement('ol'); const max=score(rows[0])||1;
 rows.forEach((r) => {
 const li = document.createElement('li');
 const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = r.rank;
 const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.bakugan;
 const extra = [r.finish, r.notes].filter(Boolean).join(' · ');
 if (extra) { const sm = document.createElement('small'); sm.textContent = extra; nm.append(sm); }
-const pr = document.createElement('span'); pr.className = 'pr'; pr.dataset.source = 'attrTop'; pr.dataset.field = 'value';
-pr.dataset.where = 'attribute=' + encodeURIComponent(a) + '&rank=' + r.rank; pr.textContent = money(r.value);
+const pr=document.createElement('span');pr.className='pr';if(!power){pr.dataset.source='attrTop';pr.dataset.field='value';pr.dataset.where='attribute='+encodeURIComponent(a)+'&rank='+r.rank;}else pr.title=window.bkPowerReference.describe(r).detail;pr.textContent=fmt(r);
 const bar = document.createElement('div'); bar.className = 'bk-bar';
-const fill = document.createElement('i'); fill.dataset.w = (r.value / max * 100).toFixed(1) + '%'; fill.style.background = C[a]; bar.append(fill);
+const fill = document.createElement('i'); fill.dataset.w = (score(r)/max*100).toFixed(1) + '%'; fill.style.background = C[a]; bar.append(fill);
 li.append(rk, nm, pr, document.createElement('span'), bar); if (r.id) li.addEventListener('click', (ev) => openCard(r, ev)); ol.append(li);
 });
 card.append(head, ol); return card;
