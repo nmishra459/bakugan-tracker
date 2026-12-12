@@ -121,6 +121,8 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await version.click();
       const history=page.getByRole('dialog',{name:'Changelog'});
       await history.locator('.bk-changelog-list li').first().waitFor();
+      assert.equal(await history.getByText('Retrospective milestones',{exact:false}).count(),0);
+      assert.equal(await history.locator('.bk-changelog-intro').count(),0);
       assert.equal(await history.locator('.bk-changelog-list li strong').last().textContent(),'v0.1.0');
       assert.equal(await history.locator('.bk-changelog-current').count(),1);
       await page.keyboard.press('Escape');

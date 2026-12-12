@@ -70,18 +70,16 @@
   const host=brand.closest('.bk-web-footer'),button=brand.querySelector('button.bk-update-version');
   if(!host||!button||host.querySelector('.bk-changelog-dialog'))return;
   const dialog=document.createElement('dialog');dialog.className='bk-legal-dialog bk-changelog-dialog';dialog.setAttribute('aria-labelledby','bk-changelog-title');
-  dialog.innerHTML='<header><h2 id="bk-changelog-title">Changelog</h2><button type="button" data-close aria-label="Close changelog">×</button></header><p class="bk-changelog-intro"></p><div class="bk-changelog-reader" tabindex="0" role="region" aria-label="Release history"></div><p role="status"></p>';
-  const reader=dialog.querySelector('.bk-changelog-reader'),intro=dialog.querySelector('.bk-changelog-intro'),status=dialog.querySelector('[role=status]');
+  dialog.innerHTML='<header><h2 id="bk-changelog-title">Changelog</h2><button type="button" data-close aria-label="Close changelog">×</button></header><div class="bk-changelog-reader" tabindex="0" role="region" aria-label="Release history"></div><p role="status"></p>';
+  const reader=dialog.querySelector('.bk-changelog-reader'),status=dialog.querySelector('[role=status]');
   let cached=null,controller=null,request=0;
   function render(text){
-   const entries=[],notes=[];
+   const entries=[];
    for(const line of text.split(/\r?\n/)){
     const cells=line.trim().split('|').slice(1,-1).map(s=>s.trim());
     if(cells.length===3&&/^\d+\.\d+\.\d+$/.test(cells[0]))entries.push(cells);
-    else if(line.trim()&&!line.startsWith('#')&&!line.startsWith('|'))notes.push(line.trim());
    }
    if(!entries.length)throw Error('No release entries');
-   intro.textContent=notes.join(' ');
    const list=document.createElement('ol');list.className='bk-changelog-list';
    for(const [version,,change] of entries.reverse()){
     const item=document.createElement('li'),heading=document.createElement('div'),label=document.createElement('strong'),description=document.createElement('p');
