@@ -878,6 +878,30 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('G-Power inline edits, missing filter, undo and reload',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      const id=await page.evaluate(()=>bkBackup.export().datasets.priced.values[1][0]);
+      await page.locator('.bk-tab[data-tab=config]').click();
+      const power=page.locator('.bk-ed tbody tr').first().getByLabel('G-Power',{exact:true});
+      await power.fill('650/700/750');await power.press('Enter');
+      await page.waitForFunction(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id).at(-1)==='650/700/750',id);
+      await page.waitForFunction(id=>dash.data('all').data.find(r=>r.id==='Priced-'+id)?.gPower===750,id);
+      const query=page.locator('.bk-ed-q');await query.fill('g:missing');
+      await page.waitForFunction(()=>document.querySelector('.bk-ed tbody tr').hidden);
+      await query.fill('');
+      await page.locator('.bk-ed-bar').getByRole('button',{name:'Undo',exact:true}).click();
+      await page.waitForFunction(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id).at(-1)==='',id);
+      await page.locator('.bk-ed-bar').getByRole('button',{name:'Redo',exact:true}).click();
+      await page.waitForFunction(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id).at(-1)==='650/700/750',id);
+      await page.reload();
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      assert.equal(await page.evaluate(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id).at(-1),id),'650/700/750');
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Removing a wishlist photo keeps remaining gallery visible without reload',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{

@@ -55,7 +55,7 @@ if (!r[1]) fail('missing name');
 const a=r[support?4:2], p=r[support?6:5];
 if(a && a.split('/').some(x=>!attributes.has(x.trim()))) fail('invalid attribute');
 if(p && (!price.test(p) || !Number.isFinite(Number(p.replace(/[$,]/g,''))))) fail('invalid price');
-if(h.at(-1)==='G-Power' && r.at(-1) && (!/^\d+$/.test(r.at(-1)) || !Number.isSafeInteger(Number(r.at(-1))))) fail('invalid G-Power');
+if(h.at(-1)==='G-Power' && !schema.parseGPower(r.at(-1))) fail('invalid G-Power');
 if(name==='priced' && r[6] && !seasons.has(r[6])) fail('invalid season');
 if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]))) fail('invalid support classification');
 });

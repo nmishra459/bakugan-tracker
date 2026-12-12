@@ -43,6 +43,17 @@ def migrate_g_power(name, rows):
     return rows
 
 
+def valid_g_power(value):
+    if len(value) > 256:
+        return False
+    if value in ('', 'unmarked', 'unreadable'):
+        return True
+    if not re.fullmatch(r'[0-9]+(?:\s*/\s*[0-9]+)*|[0-9]+\s*\+\s*[0-9]+\s*/\s*[0-9]+', value):
+        return False
+    parts = [int(v.strip()) for v in re.split(r'[+/]', value)]
+    return all(v <= 9007199254740991 for v in parts) and ('+' not in value or parts[1] <= parts[2])
+
+
 def validate(name, rows):
     errors = []
     header = HEADERS[name]
@@ -87,7 +98,7 @@ def validate(name, rows):
         price = row[6 if support else 5]
         if price and not PRICE.fullmatch(price):
             error(f'invalid price {price!r}')
-        if header[-1] == 'G-Power' and row[-1] and (not re.fullmatch(r'[0-9]+', row[-1]) or int(row[-1]) > 9007199254740991):
+        if header[-1] == 'G-Power' and not valid_g_power(row[-1]):
             error(f'invalid G-Power {row[-1]!r}')
         if name == 'priced' and row[6] and row[6] not in SEASONS:
             error(f'unknown season {row[6]!r}')

@@ -19,7 +19,7 @@ st.f = tierF;
 const ths = el.closest('table') ? [...el.closest('table').querySelectorAll('thead th[data-field]')] : [];
 const mark = () => ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.field === st.key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
 ths.forEach((th) => {
-th.tabIndex = 0; th.classList.add('sortable');
+th.tabIndex = 0; th.classList.add('sortable'); if(th.dataset.field==='gPower')th.title='Sort by fixed G-Power or highest wheel reading; split and unknown readings last';
 const go = () => { const k = th.dataset.field; if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = k === 'value' || k === 'gPower' ? -1 : 1; } mark(); rerun(); };
 th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 });
@@ -54,7 +54,7 @@ c.append(b); tr.append(c); more.push(tr);
 const tr = document.createElement('tr'); tr.className = 'bk-more'; const c = document.createElement('td'); c.colSpan = 5; c.textContent = 'No pieces match.'; tr.append(c); more.push(tr);
 }
 const sig = [st.f.sig(), st.key, st.dir].join('|');
-const body = sig + '#' + st.limit + '#' + [...st.open].join(',') + '#' + shown.map((r) => r.id + ':' + r.value + ':' + r.gPower + ':' + r.finish + ':' + r.notes).join('|');
+const body = sig + '#' + st.limit + '#' + [...st.open].join(',') + '#' + shown.map((r) => r.id + ':' + r.value + ':' + r.gPowerText + ':' + r.finish + ':' + r.notes).join('|');
 if (st.body === body && el.childElementCount) return;
 st.body = body;
 // Rows rise in only when the filters or sort change, never on a data refresh or a row opening.
@@ -68,7 +68,8 @@ const ic = attrIcon(r.group); ic.style.background = ballBg(r);
 at.append(ic, Object.assign(document.createElement('span'), {className: 'bk-atxt', textContent: r.attribute || (/rainbow/i.test(r.finish || '') ? 'Rainbow' : '—')}));
 const nm = td(r.bakugan);
 if (r.finish) nm.append(Object.assign(document.createElement('small'), {className: 'bk-ttr', textContent: r.finish}));
-tr.append(nm, at, td(r.finish), td(r.gPower == null ? '—' : r.gPower + ' G', 'num'), td(r.value == null ? '—' : money(r.value), 'num'));
+const powerCell=td(r.gPowerText ? r.gPowerText + (['fixed','variable','split'].includes(r.gPowerKind) ? ' G' : '') : '—','num');powerCell.title=powerCell.textContent;
+tr.append(nm, at, td(r.finish), powerCell, td(r.value == null ? '—' : money(r.value), 'num'));
 if (r.notes) {
 tr.classList.add('has-notes');
 const ni = document.createElement('span'); ni.className = 'bk-nico'; ni.title = r.notes; ni.setAttribute('aria-label', 'Notes: ' + r.notes);

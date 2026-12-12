@@ -129,7 +129,7 @@ const stat = (label, valEl) => { const s = mk('div', 'bk-tc-stat'); s.append(mk(
 if (f && f.rank != null) { const v = mk('b', 'v'); v.append('#', mark(mk('span', null, String(f.rank)), 'facts', 'rank', r.id)); stat('Rank', v); }
 if (f && f.beats != null) stat('Beats', mark(mk('b', 'v', pct(f.beats)), 'facts', 'beats', r.id));
 if (f) stat('Copies', mark(mk('b', 'v', String(f.copies)), 'facts', 'copies', r.id));
-stat('G-Power', mk('b', 'v', r.gPower == null ? '—' : r.gPower + ' G'));
+const gp=mk('b','v',r.gPowerText ? r.gPowerText + (['fixed','variable','split'].includes(r.gPowerKind) ? ' G' : '') : '—');gp.style.overflowWrap='anywhere';if(r.gPowerKind==='variable'||r.gPowerKind==='split')gp.style.fontSize='16px';stat('G-Power',gp);
 const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Attribute coverage'));
 const owned = f ? f.versions.split(',') : [];
 const row = mk('div', 'bk-tc-dots');
@@ -151,7 +151,7 @@ const strip = mk('div', 'bk-tc-sib');
 sibs.slice(0, 30).forEach((p) => {
 const b = mk('button', 'bk-ballc' + (p.id === r.id ? ' on' : '')); b.type = 'button';
 b.style.setProperty('--c', C[p.group] || C.Other); b.style.background = ballBg(p);
-b.title = [p.attribute || 'Attribute-less', p.finish, p.gPower == null ? null : p.gPower + ' G', p.value == null ? null : money(p.value)].filter(Boolean).join(' · ');
+b.title = [p.attribute || 'Attribute-less', p.finish, p.gPowerText ? 'G-Power: '+p.gPowerText : null, p.value == null ? null : money(p.value)].filter(Boolean).join(' · ');
 b.setAttribute('aria-label', b.title);
 if (p.id !== r.id) b.addEventListener('click', (e) => { e.stopPropagation(); st.id = p.id; dash.draw('cardview'); });
 strip.append(b);

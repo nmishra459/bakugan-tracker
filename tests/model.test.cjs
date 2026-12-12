@@ -110,3 +110,12 @@ test('G-Power migration preserves existing fields and rejects invalid values',()
   const b=JSON.parse(JSON.stringify(migrated));b.values[1][b.values[0].length-1]='0';assert.deepEqual(model.validate(n,b),b);
  }
 });
+
+test('G-Power preserves wheels, split markings, statuses, and zero',()=>{
+ const schema=require('../web/dashboard/schema.js');
+ for(const [text,kind,numeric] of [['0','fixed',0],['650/700/700/950','variable',950],['670+130/210','split',null],['unmarked','unmarked',null],['unreadable','unreadable',null],['','unknown',null]]){
+   const p=schema.parseGPower(text);assert.equal(p.kind,kind);assert.equal(p.numeric,numeric);assert.equal(p.text,text);
+   const b=JSON.parse(JSON.stringify(datasets.priced));b.values[1][b.values[0].length-1]=text;assert.deepEqual(model.validate('priced',b),b);
+ }
+ for(const v of ['1/','650+210/130','650+130','650/abc','650/9007199254740992'])assert.equal(schema.parseGPower(v),null,v);
+});
