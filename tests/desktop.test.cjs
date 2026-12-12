@@ -179,7 +179,26 @@ test('desktop build in a webview-like browser', {skip: !chromium && !process.env
       assert.equal(await trigger.locator('img:not(.bk-footer-ball-outgoing)').getAttribute('src'),await p.evaluate(()=>bkBallArt.attrUri('Ventus')));
       assert.equal(await p.getByRole('button',{name:'Check for updates'}).isVisible(),true);
       assert.equal(await p.locator('.bk-update-meta > .bk-update-credit + .bk-legal-open').count(),1);
-      assert.equal(await p.locator('.bk').evaluate(el=>getComputedStyle(el).paddingBottom),'12px');
+      // Exercise real scroll bounds, not just CSS visibility (which includes off-screen controls).
+      const originalViewport=p.viewportSize();
+      for(const size of [{width:1534,height:874},{width:1000,height:600},originalViewport]){
+        await p.setViewportSize(size);
+        const deadline=Date.now()+10000;
+        let bounds;
+        do {
+          bounds=await p.evaluate(()=>{
+            const root=document.scrollingElement;
+            root.scrollTop=root.scrollHeight;
+            const footer=document.querySelector('.bk-native-footer');
+            const rect=footer.getBoundingClientRect();
+            const check=footer.querySelector('.bk-update-actions button:not([hidden])').getBoundingClientRect();
+            return {top:rect.top,bottom:rect.bottom,checkBottom:check.bottom,height:root.clientHeight};
+          });
+          if(bounds.top>=-1&&bounds.bottom<=bounds.height-48&&bounds.checkBottom<=bounds.height-48)break;
+          await p.waitForTimeout(100);
+        }while(Date.now()<deadline);
+        assert.ok(bounds.top>=-1&&bounds.bottom<=bounds.height-48&&bounds.checkBottom<=bounds.height-48,'Native footer must fit above the bottom edge: '+JSON.stringify(bounds));
+      }
       await p.getByRole('button',{name:'License and third-party notices'}).click();
       const legal=p.getByRole('dialog',{name:'License & notices'});
       await legal.locator('pre').filter({hasText:'Personal Use License'}).waitFor();
