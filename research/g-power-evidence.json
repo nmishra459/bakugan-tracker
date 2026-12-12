@@ -1,0 +1,256 @@
+{
+  "format": "g-power-research-v1",
+  "date": "2026-12-11",
+  "purpose": "Research evidence only; partial lists, not verified owned-piece values. Never autofill.",
+  "aliases": {
+    "Garganoid": "Gargonoid",
+    "Brawcalus Dharak": "Brawlacus Dharak",
+    "Clawsarus": "Clawsaurus",
+    "Trister": "Infinity Trister",
+    "Vortex Neo Dragonoid": "Neo Dragonoid Vortex",
+    "Vortex Percival": "Percival Vortex",
+    "Sech Tavanel": "Sechs Tavanel",
+    "Zero Munkis": "Zero Munikis",
+    "Hakapod": "Hakapoid"
+  },
+  "unresolved_aliases": {
+    "Jiba Dragaon": "Possible hybrid BakuTech Bind product, not enough evidence for a direct alias",
+    "Blue Neo Dragonoid (Diecast)": "Special promotional specimen; do not map to normal plastic mold",
+    "Diablo": "Distinguish single-sided Diablo from double-sided Preyas II"
+  },
+  "records": [
+    {
+      "tab": "b1",
+      "inventory_name": "Garganoid",
+      "mold": "Gargonoid",
+      "attribute": "Ventus",
+      "treatment": "standard",
+      "candidates": [
+        "570"
+      ],
+      "source": "https://bakugan.wiki/wiki/Gargonoid",
+      "release": "28mm; Series 2",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Garganoid",
+      "mold": "Gargonoid",
+      "attribute": "Darkus",
+      "treatment": "standard",
+      "candidates": [
+        "480"
+      ],
+      "source": "https://bakugan.wiki/wiki/Gargonoid",
+      "release": "28mm; Series 2",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Mantris",
+      "mold": "Mantris",
+      "attribute": "Pyrus",
+      "treatment": "standard",
+      "candidates": [
+        "420"
+      ],
+      "source": "https://bakugan.wiki/wiki/Mantris",
+      "release": "28mm; Series 2",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Hynoid",
+      "mold": "Hynoid",
+      "attribute": "Haos",
+      "treatment": "standard",
+      "candidates": [
+        "450"
+      ],
+      "source": "https://bakugan.wiki/wiki/Hynoid",
+      "release": "28mm; Series 2",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Saurus",
+      "mold": "Saurus",
+      "attribute": "Pyrus",
+      "treatment": "standard",
+      "candidates": [
+        "310",
+        "400"
+      ],
+      "source": "https://bakugan.wiki/wiki/Template:B1_Saurus_Bakulog",
+      "release": "28mm; early Japan 310, later JP/international 310 or 400",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Saurus",
+      "mold": "Saurus",
+      "attribute": "Haos",
+      "treatment": "standard",
+      "candidates": [
+        "250",
+        "260",
+        "330",
+        "350",
+        "450",
+        "460"
+      ],
+      "source": "https://bakugan.wiki/wiki/Template:B1_Saurus_Bakulog",
+      "release": "28mm",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Falconeer",
+      "mold": "Falconeer",
+      "attribute": "Pyrus",
+      "treatment": "standard",
+      "candidates": [
+        "330",
+        "350",
+        "400"
+      ],
+      "source": "https://bakugan.wiki/wiki/Falconeer",
+      "release": "28mm; early Japanese 330, later standard 350 or 400",
+      "status": "reference-only"
+    },
+    {
+      "tab": "b1",
+      "inventory_name": "Griffon",
+      "mold": "Griffon",
+      "attribute": "Pyrus",
+      "treatment": "standard",
+      "candidates": [
+        "290",
+        "350",
+        "400",
+        "490"
+      ],
+      "source": "https://bakugan.wiki/wiki/Griffon",
+      "release": "28mm; early Japanese 290 or 350, later standard 350/400/490",
+      "status": "reference-only"
+    },
+    {
+      "tab": "priced",
+      "inventory_name": "Griffon",
+      "mold": "Griffon",
+      "attribute": "Haos",
+      "treatment": "standard",
+      "candidates": [
+        "450"
+      ],
+      "source": "https://bakugan.wiki/wiki/Griffon",
+      "release": "B2; BakuPearl/BakuClear wave, no treatment",
+      "status": "reference-only"
+    },
+    {
+      "tab": "priced",
+      "inventory_name": "Brawcalus Dharak",
+      "mold": "Brawlacus Dharak",
+      "attribute": "Darkus",
+      "treatment": "standard",
+      "candidates": [
+        "750"
+      ],
+      "source": "https://bakugan.wiki/wiki/Brawlacus_Dharak",
+      "release": "Physical release",
+      "status": "reference-only"
+    },
+    {
+      "tab": "bakutech",
+      "inventory_name": "Blan Shoult",
+      "mold": "Blan Shoult",
+      "attribute": "Haos",
+      "treatment": "standard",
+      "candidates": [
+        "540",
+        "580"
+      ],
+      "source": "https://bakugan.wiki/wiki/Blan_Shoult",
+      "release": "BTC-22",
+      "status": "reference-only"
+    },
+    {
+      "tab": "bakutech",
+      "inventory_name": "Blan Shoult",
+      "mold": "Blan Shoult",
+      "attribute": "Haos",
+      "treatment": "Black and Gold",
+      "candidates": [
+        "560",
+        "580"
+      ],
+      "source": "https://bakugan.wiki/wiki/Blan_Shoult",
+      "release": "BCV-21 G edition",
+      "status": "reference-only"
+    },
+    {
+      "tab": "bakutech",
+      "inventory_name": "Sech Tavanel",
+      "mold": "Sechs Tavanel",
+      "attribute": "Haos",
+      "treatment": "standard",
+      "candidates": [
+        "640"
+      ],
+      "source": "https://bakugan.wiki/wiki/Sechs_Tavanel",
+      "release": "White PROM-02; verify actual release",
+      "status": "reference-only"
+    },
+    {
+      "tab": "bakutech",
+      "inventory_name": "Gren Dragaon",
+      "mold": "Gren Dragaon",
+      "attribute": "Pyrus",
+      "treatment": "standard",
+      "candidates": [
+        "580",
+        "590",
+        "600"
+      ],
+      "source": "https://bakugan.wiki/wiki/Gren_Dragaon",
+      "release": "2020 archive revision 2019-08-30; Physical Game; spelling-normalized Pyrus",
+      "status": "reference-only"
+    },
+    {
+      "tab": "bakutech",
+      "inventory_name": "Zero Munkis",
+      "mold": "Zero Munikis",
+      "attribute": "Darkus",
+      "treatment": "unspecified",
+      "candidates": [
+        "580",
+        "590",
+        "600"
+      ],
+      "source": "https://bakuganinfo.com/b/bt-zero-munikis/",
+      "release": "Secondary catalogue, examples only; independent verification required",
+      "status": "reference-only"
+    },
+    {
+      "tab": "bakutech",
+      "inventory_name": "Go Garyu",
+      "mold": "Go Garyu",
+      "attribute": "Aquos",
+      "treatment": "gold accent booster",
+      "candidates": [
+        "660",
+        "680"
+      ],
+      "source": "https://bakugan.wiki/wiki/Go_Garyu",
+      "release": "2020 archive Japanese official description explicitly states booster (gold replacing silver); NOT the owned Silver edition",
+      "status": "reference-only"
+    }
+  ],
+  "notes": [
+    "Current wiki uses B1/B2 Bakulog and Log templates that were added after the 2020 archive. Prefer current rendered availability tables.",
+    "BakuTech Japanese official descriptions and variation table cells can contain bare G-Power numbers; exclude anime infoboxes and Pentagon ratings.",
+    "Traps typically use attribute changes rather than G-Power; classify separately.",
+    "Archive Haos Infinity Helios wheel differs from initial candidate (last value 1150 vs 1100); verify against current physical table before merging.",
+    "Phantom Dharak has base+wing boost readings; do not interpret as BakuMutant components."
+  ]
+}
