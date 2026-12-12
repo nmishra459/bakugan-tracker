@@ -22,7 +22,7 @@ The [web app](https://nmishra459.github.io/bakugan-tracker/) requires no account
 
 For Windows x64, download and run the [standalone installer](https://github.com/nmishra459/bakugan-tracker/releases/latest/download/Bakugan-Tracker-standard-x64-setup.exe). No ZIP extraction, terminal or developer tools are needed. The installer downloads WebView2 if required. Once installed, the dashboard and bundled collection work offline, and new releases can be installed directly from the app.
 
-Windows may display a SmartScreen or publisher warning because the installer uses a self-signed certificate. See [DESKTOP.md](DESKTOP.md) for installation, signature verification and update details.
+Windows may display a SmartScreen or publisher warning because the installer uses a self-signed certificate. See [DESKTOP.md](docs/DESKTOP.md) for installation, signature verification and update details.
 
 > The bundled collection is the starting point. Use Edit to add, change or delete local records; changes stay in your browser or desktop profile.
 
@@ -50,17 +50,17 @@ The artwork engine includes:
 - Split-attribute and six-color rainbow pieces.
 - Cached artwork shared across collection visualizations and inventory, with related opening geometry for piece cards.
 
-See the [engineering guide](ENGINEERING.md) for the palette table, rendering architecture and implementation details.
+See the [engineering guide](docs/ENGINEERING.md) for the palette table, rendering architecture and implementation details.
 
 The footer Bakugan picker also personalizes the browser tab icon and running Windows window icon. The choice is saved locally; installer and mobile home-screen icons are unchanged.
 
 ## Local collection editing
 
-Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Use [the collection storage guide](ENGINEERING.md#shared-collection-storage) for persistence and migration details.
+Open Edit and select a record or create a new one. Edits are validated against the collection schema and saved locally, with session undo and redo. Use [the collection storage guide](docs/ENGINEERING.md#shared-collection-storage) for persistence and migration details.
 
 ## Cross-device sync
 
-In Edit → Sync, connect your own Supabase project using its URL, publishable or anon key and email/password account. Follow [SYNC.md](SYNC.md) to initialize the database. Sync now transfers collection records, Wishlist entries and locally added photos between devices. Sync is manual, requires sign-in after reload, and has an approximately 19 MB payload limit. Conflicting edits require an explicit choice; local display preferences are not synced.
+In Edit → Sync, connect your own Supabase project using its URL, publishable or anon key and email/password account. Follow [SYNC.md](docs/SYNC.md) to initialize the database. Sync now transfers collection records, Wishlist entries and locally added photos between devices. Sync is manual, requires sign-in after reload, and has an approximately 19 MB payload limit. Conflicting edits require an explicit choice; local display preferences are not synced.
 
 ## Backups
 
@@ -124,6 +124,7 @@ CI also measures performance and compares screenshots across screen sizes and th
 ### Repository structure
 
 ```text
+docs/          Engineering, desktop and sync guides
 dashboard/     Dashboard, artwork, visualizations and interface
 standalone/    Static runtime, editing, sync, backups and desktop integration
 src-tauri/     Native Windows application
@@ -137,9 +138,9 @@ vendor/        Bundled dependencies
 
 ### Documentation
 
-- [Engineering guide](ENGINEERING.md) - architecture, data schema, artwork, interface behavior and CI.
-- [Desktop guide](DESKTOP.md) - Windows builds, installer verification, signing and release automation.
-- [Sync setup](SYNC.md) - Supabase configuration and conflict handling.
+- [Engineering guide](docs/ENGINEERING.md) - architecture, data schema, artwork, interface behavior and CI.
+- [Desktop guide](docs/DESKTOP.md) - Windows builds, installer verification, signing and release automation.
+- [Sync setup](docs/SYNC.md) - Supabase configuration and conflict handling.
 
 ## Offline and on your phone
 

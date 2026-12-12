@@ -58,7 +58,7 @@ The production workflow runs after successful Collection checks on a push to `ma
 
 The Windows job signs and verifies the installer and installed executable, performs a silent installation and in-place reinstall with a profile sentinel, and checks that the installed process survives startup. The release job verifies the manifest version, built commit and installer checksum before uploading the assets to a draft release and publishing it.
 
-Production versions use semantic versioning from `package.json`. Run `node tools/version.cjs patch` (or `minor`, `major`) when preparing a release, then regenerate the offline manifest. The public `version.json` is generated from that value and checked by tests. The release gate skips an already published version and rejects a downgrade; candidates use the same source version but are never published automatically. Keep the updater signing identity unchanged. The retrospective milestone history is in [CHANGELOG.md](CHANGELOG.md).
+Production versions use semantic versioning from `package.json`. Run `node tools/version.cjs patch` (or `minor`, `major`) when preparing a release, then regenerate the offline manifest. The public `version.json` is generated from that value and checked by tests. The release gate skips an already published version and rejects a downgrade; candidates use the same source version but are never published automatically. Keep the updater signing identity unchanged. The retrospective milestone history is in [CHANGELOG.md](../CHANGELOG.md).
 
 Public release assets:
 

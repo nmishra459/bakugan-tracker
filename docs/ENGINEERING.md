@@ -1,6 +1,6 @@
 # Engineering guide
 
-Technical reference for Bakugan Tracker. For downloads and the feature overview, see [README.md](README.md). For native builds and signing, see [DESKTOP.md](DESKTOP.md).
+Technical reference for Bakugan Tracker. For downloads and the feature overview, see [README.md](../README.md). For native builds and signing, see [DESKTOP.md](DESKTOP.md).
 
 ## Running the static site
 
@@ -149,7 +149,7 @@ standalone/         runtime.js (collection persistence and runtime integration),
                     runtime-draw.js (render scheduling), runtime-page.js (page assembly and startup), model.js (validation, backups, migrations),
                     archive.js (the ZIP format), backup.js (the Backup dialog), photo-store.js (restored photos in
                     IndexedDB), desktop-update.js (native update controls), desktop-update.css (shared footer), settings-dialogs.css (sync/offline dialogs), and page chrome
-src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, DESKTOP.md explains it
+src-tauri/          the Windows app (Tauri 2); package.json holds its build scripts, docs/DESKTOP.md explains it
 data/               snapshot of the sheet tabs, in the same shape the Google Sheets API returns
 tools/              CSV importer, desktop asset staging, installer artwork, signing and release manifest utilities
 tests/              node --test tests/*.test.cjs (the browser tests need Playwright and Chromium);

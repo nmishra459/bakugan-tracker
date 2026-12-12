@@ -13,4 +13,4 @@ Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 Write-Host "Public thumbprint: $($cert.Thumbprint)"
 Write-Host "Private key: $pfx (keep encrypted and backed up; never commit)"
 Write-Host "Public certificate: $cer"
-Write-Host 'Follow DESKTOP.md to configure the protected GitHub environment.'
+Write-Host 'Follow docs/DESKTOP.md to configure the protected GitHub environment.'
