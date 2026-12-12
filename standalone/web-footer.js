@@ -66,6 +66,46 @@
   const meta=document.createElement('div');meta.className='bk-update-meta';
   credit.replaceWith(meta);meta.append(credit,button);host.append(dialog);
  }
+ function installChangelog(brand){
+  const host=brand.closest('.bk-web-footer'),button=brand.querySelector('button.bk-update-version');
+  if(!host||!button||host.querySelector('.bk-changelog-dialog'))return;
+  const dialog=document.createElement('dialog');dialog.className='bk-legal-dialog bk-changelog-dialog';dialog.setAttribute('aria-labelledby','bk-changelog-title');
+  dialog.innerHTML='<header><h2 id="bk-changelog-title">Changelog</h2><button type="button" data-close aria-label="Close changelog">×</button></header><p class="bk-changelog-intro"></p><div class="bk-changelog-reader" tabindex="0" role="region" aria-label="Release history"></div><p role="status"></p>';
+  const reader=dialog.querySelector('.bk-changelog-reader'),intro=dialog.querySelector('.bk-changelog-intro'),status=dialog.querySelector('[role=status]');
+  let cached=null,controller=null,request=0;
+  function render(text){
+   const entries=[],notes=[];
+   for(const line of text.split(/\r?\n/)){
+    const cells=line.trim().split('|').slice(1,-1).map(s=>s.trim());
+    if(cells.length===3&&/^\d+\.\d+\.\d+$/.test(cells[0]))entries.push(cells);
+    else if(line.trim()&&!line.startsWith('#')&&!line.startsWith('|'))notes.push(line.trim());
+   }
+   if(!entries.length)throw Error('No release entries');
+   intro.textContent=notes.join(' ');
+   const list=document.createElement('ol');list.className='bk-changelog-list';
+   for(const [version,,change] of entries.reverse()){
+    const item=document.createElement('li'),heading=document.createElement('div'),label=document.createElement('strong'),description=document.createElement('p');
+    label.textContent='v'+version;heading.append(label);
+    if(button.textContent==='v'+version){const current=document.createElement('span');current.className='bk-changelog-current';current.textContent='Current version';heading.append(current);}
+    description.textContent=change;item.append(heading,description);list.append(item);
+   }
+   reader.replaceChildren(list);reader.scrollTop=0;
+  }
+  button.setAttribute('aria-label','View changelog');button.title='View changelog';button.setAttribute('aria-haspopup','dialog');
+  button.addEventListener('click',async()=>{
+   if(dialog.open)return;
+   dialog.showModal();status.textContent='';reader.setAttribute('aria-busy','true');
+   const id=++request;controller?.abort();controller=new AbortController();
+   try{
+    if(cached===null){const response=await fetch('CHANGELOG.md',{signal:controller.signal});if(!response.ok)throw Error('Unavailable');const text=await response.text();if(id!==request)return;cached=text;}
+    render(cached);
+   }catch(_){if(id===request){cached=null;status.textContent='Changelog unavailable. Try again when online.';}}
+   finally{if(id===request)reader.removeAttribute('aria-busy');}
+  });
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{++request;controller?.abort();reader.removeAttribute('aria-busy');status.textContent='';button.focus();});
+  host.append(dialog);
+ }
  function install(brand){
   if(brand.querySelector('.bk-footer-ball'))return true;
   const art=window.bkBallArt, old=brand.querySelector(':scope > img');
@@ -94,7 +134,7 @@
   document.addEventListener('pointerdown',e=>{if(!picker.hidden&&!picker.contains(e.target)&&!trigger.contains(e.target))close();});
   brand.addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker.hidden){e.preventDefault();close();trigger.focus();}});
   brand.addEventListener('focusout',e=>{if(e.relatedTarget&&!brand.contains(e.relatedTarget))close();});
-  installLegal(brand);paint();return true;
+  installLegal(brand);installChangelog(brand);paint();return true;
  }
  window.bkInstallFooterPicker=install;
  if(window.bkPackagedDesktop)return;
@@ -103,7 +143,7 @@
   if(document.querySelector('.bk-web-footer'))return true;
   if(!footer||!window.bkBallArt)return false;
   footer.className='bk-desktop-update bk-web-footer';
-  footer.innerHTML='<div class="bk-update-brand"><img src="favicon.svg" width="24" height="24" alt=""><div class="bk-update-identity"><div class="bk-update-heading"><strong>Bakugan Tracker</strong><span class="bk-update-version"></span></div><span class="bk-update-credit">Developed by Poptrop459</span></div></div>';
+  footer.innerHTML='<div class="bk-update-brand"><img src="favicon.svg" width="24" height="24" alt=""><div class="bk-update-identity"><div class="bk-update-heading"><strong>Bakugan Tracker</strong><button type="button" class="bk-update-version"></button></div><span class="bk-update-credit">Developed by Poptrop459</span></div></div>';
   const version=footer.querySelector('.bk-update-version');
   fetch('version.json').then(r=>{if(!r.ok)throw Error('Version unavailable');return r.json();}).then(v=>{if(/^\d+\.\d+\.\d+$/.test(v.version))version.textContent='v'+v.version;}).catch(()=>{});
   install(footer.querySelector('.bk-update-brand'));return true;

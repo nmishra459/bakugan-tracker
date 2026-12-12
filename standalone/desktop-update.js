@@ -8,7 +8,7 @@
   const brand = document.createElement('div'); brand.className = 'bk-update-brand';
   const logo = document.createElement('img'); logo.src = 'favicon.svg'; logo.alt = ''; logo.width = 24; logo.height = 24;
   const title = document.createElement('strong'); title.textContent = 'Bakugan Tracker';
-  const version = document.createElement('span'); version.className = 'bk-update-version';
+  const version = document.createElement('button'); version.type = 'button'; version.className = 'bk-update-version';
   const identity = document.createElement('div'); identity.className = 'bk-update-identity';
   const heading = document.createElement('div'); heading.className = 'bk-update-heading';
   const credit = document.createElement('span'); credit.className = 'bk-update-credit'; credit.textContent = 'Developed by Poptrop459';

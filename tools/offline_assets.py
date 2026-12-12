@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 paths = {root / "index.html", root / "favicon.svg", root / "manifest.webmanifest", root / "version.json"}
 for directory in ("dashboard", "standalone", "vendor"):
     paths.update(p for p in (root / directory).rglob("*") if p.is_file() and p.suffix in {".js", ".css", ".html", ".woff2", ".png"})
-paths.update(root / p for p in ["LICENSE","THIRD-PARTY-NOTICES.md","vendor/LICENSE-d3.txt","dashboard/LICENSE-html-to-image.txt","dashboard/fonts/OFL-ChakraPetch.txt","dashboard/fonts/OFL-RussoOne.txt"])
+paths.update(root / p for p in ["LICENSE","CHANGELOG.md","THIRD-PARTY-NOTICES.md","vendor/LICENSE-d3.txt","dashboard/LICENSE-html-to-image.txt","dashboard/fonts/OFL-ChakraPetch.txt","dashboard/fonts/OFL-RussoOne.txt"])
 paths.update((root / "data").glob("*.json"))
 paths.update((root / "icons").glob("*.png"))
 ordered = sorted(paths)
