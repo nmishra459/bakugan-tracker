@@ -19,7 +19,6 @@ const placed=[];
 // Placed pieces are bucketed on a grid one collision-reach wide, so each test looks at the 3×3 cells around it only.
 const cell=2*items[0].r+space, grid=new Map(), key=(i,j)=>i*65536+j;
 const hits=(x,y,r)=>{const ci=Math.floor(x/cell),cj=Math.floor(y/cell);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const b=grid.get(key(i,j));if(b)for(const p of b){const dx=x-p.x,dy=y-p.y,m=r+p.r+space-1e-6;if(dx*dx+dy*dy<m*m)return true;}}return false;};
-const usable=w-2*pad;
 const target=Math.max(2*items[0].r,Math.sqrt(items.reduce((a,n)=>a+Math.PI*(n.r+space/2)**2,0)/.72)*.9);
 for(const n of items){
 const minX=pad+n.r,maxX=w-pad-n.r,minY=header+pad+n.r;

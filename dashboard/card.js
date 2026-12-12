@@ -5,7 +5,7 @@ const pct = d3.format('.0%');
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
 const SIX = [...window.bkSchema.attributes];
 const enc = (v) => encodeURIComponent(String(v));
-const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const {mk} = window.bkDom;
 const mark = (e, src, field, id) => { e.dataset.source = src; e.dataset.field = field; e.dataset.where = 'id=' + enc(id); return e; };
 const {spinnable} = window.bkCardMotion;
 const orbOf = (r, size) => {
@@ -19,18 +19,11 @@ const supOrder = () => supList().slice().sort((a, b) => (b.value ?? -1) - (a.val
 const factById = (id) => { const f = dash.data('facts'); return f.status === 'ok' && f.data ? f.data.find((x) => x.id === id) : null; };
 const subline = (r) => [r.attribute || 'No attribute', r.finish, r.notes].filter(Boolean).join(' · ');
 
-// Brawl state shared by the card's "Send to Brawl" button and the arena.
+// Shared Brawl arena state.
 const brawl = window.bkBrawl = window.bkBrawl || {a: null, b: null, phase: 'ready', next: 'a'};
-const sendToBrawl = (id) => {
-if (brawl.a === id || brawl.b === id) return;
-brawl[brawl.next] = id; brawl.next = brawl.next === 'a' ? 'b' : 'a'; brawl.phase = 'ready';
-dash.draw('brawl');
-document.querySelectorAll('#brawl').forEach((s) => s.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'}));
-};
 
 // A support piece's card: the same card, with the piece's shape in place of the ball and the details support pieces have.
 const SUP_C = {Pyrus: '#ff5a3d', Aquos: '#3b8cff', Darkus: '#9b6bff', Haos: '#ffc425', Subterra: '#d08a3e', Ventus: '#2fd07a'};
-const SUP_PL = window.BK_SUP.plural;
 const supCard = (el, st, r) => {
 el.classList.add('open');
 const back = mk('div', 'bk-cv-back'); back.addEventListener('click', st.close);
@@ -49,7 +42,7 @@ const nm = mk('h3', 'bk-tc-name', r.name);
 nm.append(mk('span', 'bk-tc-season', [r.type, r.season].filter(Boolean).join(' · ')));
 const sub = mk('div', 'bk-tc-sub', [r.accent ? r.accent + ' accent' : '', r.diecast ? 'Diecast' : '', r.notes].filter(Boolean).join(' · ') || 'Standard');
 const hero = mk('div', 'bk-tc-val', r.value == null ? '—' : money(r.value));
-const all = supList(), same = all.filter((p) => p.type === r.type), ord = supOrder();
+const all = supList();
 const stats = mk('div', 'bk-tc-stats');
 const stat = (label, v) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('span', 'l', label), mk('b', 'v', v)); stats.append(s); };
 // Rank and Beats among all support pieces, like a Bakugan card; copies of this exact piece.
@@ -88,7 +81,6 @@ const want = (st.y != null ? st.y - hr.top : (window.innerHeight / 2) - hr.top) 
 card.style.top = Math.max(16, Math.min(want, host.scrollHeight - ch - 16)) + 'px';
 if (st.fresh) { st.fresh = false; if (!matchMedia('(max-width:600px), (max-height:600px)').matches) requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: motion ? 'smooth' : 'auto'})); x.focus({preventScroll: true}); }
 else if (st.focusNav) { (st.focusNav === 'next' ? next : prev).focus({preventScroll: true}); st.focusNav = null; }
-void ord;
 };
 
 // Piece card: opens over the page wherever a piece is tapped.

@@ -9,13 +9,15 @@
   const localPhotos = new Map();
   window.bkPhotoUrl = (u) => (/^\/_blob\/[0-9a-f]{32}$/.test(u) ? localPhotos.get(u.slice(7)) || DATA + 'photos/' + u.slice(7) + '.webp' : u);
   const photoStore = window.bkCreatePhotoStore(localPhotos);
-  const {schedule,visible,register} = window.bkCreateDrawScheduler();
-  const {loaders,calcs,onData,model,state,calcState,dataChanged,parseDataset,prepare,apply} = window.bkCreateRuntimeData(schedule);
+  const modelApi = window.bkModel;
+  const readData = (id) => (calcs[id] ? calcState(id) : state(id));
+  const {schedule,visible,register} = window.bkCreateDrawScheduler(readData);
+  const {loaders,calcs,onData,model,state,calcState,dataChanged,parseDataset,prepare,apply} = window.bkCreateRuntimeData(modelApi,schedule);
   const storageKey = 'bk-collection-restore-v1';
   window.dash = {
     loader: (id, spec) => { loaders[id] = spec; },
     calc: (id, spec) => { calcs[id] = spec; },
-    data: (id) => (calcs[id] ? calcState(id) : state(id)),
+    data: readData,
     draw: register,
     refresh: () => {},
     onData: (fn) => { onData.push(fn); },
@@ -39,11 +41,11 @@
   // Only the preferences a backup knows how to check; caches stay behind.
   const settings = () => {
     const out = {};
-    for (const k of window.bkModel.settingKeys) { const v = localStorage.getItem(k); if (v !== null) out[k] = v; }
+    for (const k of modelApi.settingKeys) { const v = localStorage.getItem(k); if (v !== null) out[k] = v; }
     return out;
   };
   const collection = () => model.snapshots();
-  const backup = () => window.bkModel.validateBackup({format:'bakugan-tracker',version:2,datasets:collection(),settings:settings()});
+  const backup = () => modelApi.validateBackup({format:'bakugan-tracker',version:2,datasets:collection(),settings:settings()});
   const published = async id => {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
     try {
@@ -107,7 +109,7 @@
   };
   const restore = (candidate, photos, expected=revision) => exclusive(async()=>{
     if(expected!==revision)throw Error('Collection changed in another window. Reload before saving.');
-    const b=window.bkModel.migrate(candidate,collection());
+    const b=modelApi.migrate(candidate,collection());
     const prepared=await prepare(b.datasets);
     let nextMap = null;
     const ids = new Set(b.photos.ids);
@@ -129,7 +131,7 @@
   });
   // Back to the published collection and photos. Preferences are left alone.
   const reset = () => exclusive(async()=>{
-    const prepared=await Promise.all(window.bkModel.allNames.map(published));
+    const prepared=await Promise.all(modelApi.allNames.map(published));
     await commit(null,photoStore.available() ? {} : null,()=>{});
     apply(prepared);clearUndo();announce();
   });
@@ -157,7 +159,7 @@
   const travel=(from,to)=>exclusive(async()=>{
     if(!storageReady||!persistence||!from.length)return false;
     const target=from[from.length-1],current=capture();
-    const next=window.bkModel.validateBackup({...target.backup,settings:settings()});
+    const next=modelApi.validateBackup({...target.backup,settings:settings()});
     const prepared=await prepare(next.datasets);
     await commit(next,target.map,()=>{});
     from.pop();to.push(current);apply(prepared);announce();return true;
@@ -170,7 +172,7 @@
     return exclusive(async()=>{
       const next=await persistence.read();
       if(next.revision<=revision)return;
-      const prepared=next.backup?await prepare(next.backup.datasets):await Promise.all(window.bkModel.allNames.map(published));
+      const prepared=next.backup?await prepare(next.backup.datasets):await Promise.all(modelApi.allNames.map(published));
       await photoStore.show(next.photoMap);
       revision=next.revision;activePhotoMap=next.photoMap;restored=!!next.backup;
       apply(prepared);clearUndo();
@@ -208,7 +210,7 @@
   const syncApply=(payload,expected)=>exclusive(async()=>{
     if(!storageReady||!persistence||expected!==revision)throw Error('Local collection changed during sync. Retry.');
     if(payload?.format!=='bakugan-sync'||payload.version!==1)throw Error('Unsupported sync format');
-    const b=window.bkModel.validateBackup(payload.backup);
+    const b=modelApi.validateBackup(payload.backup);
     if(b.version!==2||!payload.photos||typeof payload.photos!=='object'||Array.isArray(payload.photos))throw Error('Invalid sync data');
     const prepared=await prepare(b.datasets),map={},blobs=new Map(),ids=new Set(b.photos.ids);
     for(const [id,p] of Object.entries(payload.photos)){
@@ -219,13 +221,13 @@
       blobs.set(id,{sha256:hash,type:p.type,bytes});map[id]={sha256:hash,type:p.type};
     }
     await photoStore.putBlobs(blobs);
-    await commit(window.bkModel.validateBackup({...b,settings:settings()}),map,()=>{});
+    await commit(modelApi.validateBackup({...b,settings:settings()}),map,()=>{});
     apply(prepared);clearUndo();announce();return revision;
   });
   const readArchive = async (bytes) => window.bkArchive.unpack(bytes);
   window.bkBackup = {export:backup, exportArchive, readArchive,
-    preview:b=>window.bkModel.diff(collection(),window.bkModel.migrate(b,collection()).datasets),restore,reset,
-    ignoredSettings:b=>window.bkModel.checkSettings(b && b.settings).ignored,
+    preview:b=>modelApi.diff(collection(),modelApi.migrate(b,collection()).datasets),restore,reset,
+    ignoredSettings:b=>modelApi.checkSettings(b && b.settings).ignored,
     isRestored:()=>restored};
   const migrateNativePhotos=async (map,readLegacy)=>{
     for(const [id,p] of Object.entries(map)){
@@ -259,8 +261,8 @@
           }
         }
         if(revision===0&&legacy()){
-          saved=window.bkModel.validateBackup(JSON.parse(legacy()));
-          if(saved.version===1){const wish=await published('wishlist');saved=window.bkModel.migrate(saved,{wishlist:wish.answer});}
+          saved=modelApi.validateBackup(JSON.parse(legacy()));
+          if(saved.version===1){const wish=await published('wishlist');saved=modelApi.migrate(saved,{wishlist:wish.answer});}
           const ids=new Set(saved.photos.ids);
           const map=Object.fromEntries(Object.entries(await within(photoStore.getMap(),5000,'Legacy photo index')).filter(([id])=>ids.has(id)));
           // Validate all loaders before migrating; do not erase old storage on failure.
@@ -271,8 +273,8 @@
         }
         await showPhotos();
       }else if(legacy()){
-        saved=window.bkModel.validateBackup(JSON.parse(legacy()));
-        if(saved.version===1){const wish=await published('wishlist');saved=window.bkModel.migrate(saved,{wishlist:wish.answer});}
+        saved=modelApi.validateBackup(JSON.parse(legacy()));
+        if(saved.version===1){const wish=await published('wishlist');saved=modelApi.migrate(saved,{wishlist:wish.answer});}
       }
       storageReady=true;restored=!!saved;
       if(saved){apply(await prepare(saved.datasets));return;}
@@ -288,14 +290,14 @@
       const root=document.querySelector('.bk');
       if(root)root.prepend(warning);
     }
-    await Promise.all(window.bkModel.allNames.map(async id=>{
+    await Promise.all(modelApi.allNames.map(async id=>{
       try {const p=await published(id);model.set(id,p.answer,p.data);}
       catch(e){console.error('dataset '+id,e);model.fail(id,e);}
       dataChanged();
     }));
   };
 
-  const start = () => window.bkStartDashboard({schedule,visible,loaders,state,loadData});
+  const start = () => window.bkStartDashboard({schedule,visible,loaders,state,loadData,datasetNames:modelApi.allNames});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start().catch(fail));
   else start().catch(fail);
   function fail(e) {

@@ -1,7 +1,7 @@
 {
 const money = d3.format('$,.0f'), pct = d3.format('.0%'), int = d3.format(',');
 const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches : true;
-const {C, BASE7, kind, clear, ballBg, defs, ball, attrBall, attrIcon, attrUri, cssBall} = window.bkBallArt;
+const {C, kind, ballBg, cssBall} = window.bkBallArt;
 const openCard = (r, ev) => window.dispatchEvent(new CustomEvent('bk:open', {detail: {id: r.id, y: ev && ev.clientY != null ? ev.clientY : null}}));
 window.bkOpen = openCard;
 const jumpSel = document.getElementById('bk-jump');

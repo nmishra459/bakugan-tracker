@@ -5,7 +5,7 @@ const FIGCOL = ['--dk', '--ha', '--su', '--ve', '--py', '--aq', '--dk', '--ve', 
 const CARDCOL = {'Copper Gate Cards': '#d9814a', 'Silver Gate Cards': '#c9d1dc', 'Gold Gate Cards': '#f2c14e', 'Blue Ability Cards': 'var(--aq)', 'Green Ability Cards': 'var(--ve)', 'Red Ability Cards': 'var(--py)'};
 const colorOf = (secs) => { const m = new Map(); secs.forEach((s, i) => m.set(s.section_id, CARDCOL[s.section] || 'var(' + FIGCOL[i % FIGCOL.length] + ')')); return m; };
 const enc = (v) => encodeURIComponent(String(v));
-const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const {mk} = window.bkDom;
 // Photos are the dashboard's own uploads; a static copy of the site can map them to the files it ships with.
 const safeImg = (u) => typeof u === 'string' && (u.startsWith('/_blob/') || u.startsWith('data:image/')) ? (window.bkPhotoUrl ? window.bkPhotoUrl(u) : u) : '';
 const short = (t) => t.replace(' Gate Cards', ' gate').replace(' Ability Cards', ' ability');
