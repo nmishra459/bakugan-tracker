@@ -1,7 +1,7 @@
 name: Windows desktop installer
 on:
   push:
-    branches: [main, desktop, desktop-startup-fix, collection-storage, feature/proprietary-license, feature/semantic-versioning, fix/desktop-release-script, refactor/web-layout]
+    branches: [main, desktop, desktop-startup-fix, collection-storage, feature/proprietary-license, feature/semantic-versioning, fix/desktop-release-script, refactor/web-layout, feature/persistent-sync-session]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,9 @@ jobs:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci --no-audit --no-fund
+      - run: npm run desktop:prepare
+      - run: npm run desktop:icons
+      - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml --bin bakugan-collection dpapi_session_roundtrip_and_clear
       - run: npm run desktop:build
       - uses: actions/upload-artifact@v4
         with:

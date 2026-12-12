@@ -24,19 +24,28 @@ const PROJECT = 'https://bktest.supabase.co', KEY = 'sb_publishable_test';
 // The same rules as sync/setup.sql: one row per account, revisions start at 1 and every write names the revision
 // it replaces.
 function fakeSupabase() {
-  const rows = new Map(), tokens = new Map(), state = {race: false};
+  const rows = new Map(), tokens = new Map(), refreshTokens=new Map(), state = {race: false,refreshes:0,signins:0};
+  let sequence=0;
+  function auth(who,email){const token='token-'+(++sequence),refresh='refresh-'+sequence;tokens.set(token,who);refreshTokens.set(refresh,{who,email});return {access_token:token,refresh_token:refresh,expires_in:3600,user:{id:who,email}};}
   const reply = (route, status, body) => route.fulfill({status, contentType: 'application/json', body: JSON.stringify(body)});
   const handle = async (route) => {
     const req = route.request(), url = new URL(req.url()), h = req.headers();
     if (h.apikey !== KEY) return reply(route, 401, {message: 'Invalid API key'});
     if (url.pathname === '/auth/v1/token') {
-      const {email, password} = JSON.parse(req.postData());
+      const body=JSON.parse(req.postData());
+      if(url.searchParams.get('grant_type')==='refresh_token'){
+        const old=refreshTokens.get(body.refresh_token);
+        if(!old)return reply(route,400,{error_code:'refresh_token_not_found'});
+        refreshTokens.delete(body.refresh_token);state.refreshes++;
+        return reply(route,200,auth(old.who,old.email));
+      }
+      const {email,password}=body;
       if (password !== 'correct horse') return reply(route, 400, {msg: 'Invalid login credentials'});
-      const token = 'token-' + tokens.size; tokens.set(token, 'user-' + email);
-      return reply(route, 200, {access_token: token, user: {id: 'user-' + email}});
+      state.signins++;return reply(route,200,auth('user-'+email,email));
     }
     const who = tokens.get((h.authorization || '').replace(/^Bearer /, ''));
     if (!who) return reply(route, 401, {message: 'JWT expired'});
+    if(url.pathname==='/auth/v1/logout'){assert.equal(url.searchParams.get('scope'),'local');return route.fulfill({status:204,body:''});}
     if (url.pathname === '/rest/v1/bakugan_collection' && req.method() === 'GET') {
       const row = rows.get(who);
       await reply(route, 200, row ? [row] : []);
@@ -156,6 +165,42 @@ test('collection sync between two devices', {skip: !chromium && !process.env.CI 
       assert.notEqual(cloud.rows.values().next().value.payload.backup.datasets.priced.values.find((r) => r[0] === second)[5], '$5');
     });
 
+    await t.test('reload and a new tab restore login, refresh once, and share local sign-out',async()=>{
+      const key='bakugan-sync-session:v1',before=cloud.state.signins;
+      const saved=await a.page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+      assert.ok(saved.refreshToken);assert.ok(!JSON.stringify(saved).includes('correct horse'));
+      assert.ok(!(await a.page.evaluate(()=>JSON.stringify(bkBackup.export()))).includes(saved.refreshToken));
+      assert.ok(!(await a.page.evaluate(async()=>JSON.stringify(await bkCollectionPersistence.syncSnapshot()))).includes(saved.refreshToken));
+      await a.page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key));s.expiresAt=0;localStorage.setItem(key,JSON.stringify(s));},key);
+      await a.page.reload();
+      await a.page.locator('.bk-tab[data-tab=config]').click();
+      await a.page.getByRole('button',{name:'Sync settings'}).click();
+      await a.dialog.locator('.bk-sync-account').waitFor();
+      assert.equal(await a.dialog.locator('[data-account]').textContent(),'nish@example.com');
+      const tab=await a.ctx.newPage();
+      try{
+        await tab.goto(url);
+        await tab.locator('.bk-tab[data-tab=config]').click();
+        await tab.getByRole('button',{name:'Sync settings'}).click();
+        await tab.locator('.bk-sync-account').waitFor();
+        const refreshes=cloud.state.refreshes;
+        await a.dialog.locator('[data-sync]').click();
+        await tab.locator('[data-sync]').click();
+        await a.page.waitForFunction(()=>!document.querySelector('[data-sync]').disabled);
+        await tab.waitForFunction(()=>!document.querySelector('[data-sync]').disabled);
+        assert.equal(cloud.state.refreshes,refreshes+1);
+        assert.equal(cloud.state.signins,before);
+        await tab.locator('[data-signout]').click();
+        await a.dialog.locator('form').waitFor({state:'visible'});
+        assert.equal(await a.page.evaluate(key=>localStorage.getItem(key),key),null);
+        await a.page.reload();
+        await a.page.locator('.bk-tab[data-tab=config]').click();
+        await a.page.getByRole('button',{name:'Sync settings'}).click();
+        await a.dialog.locator('form').waitFor({state:'visible'});
+        assert.equal(await a.dialog.locator('[name=password]').inputValue(),'');
+        assert.equal(await b.dialog.locator('.bk-sync-account').isVisible(),true);
+      }finally{await tab.close();}
+    });
     assert.deepEqual([...a.errors, ...b.errors], []);
   } finally {
     await browser.close(); server.close();

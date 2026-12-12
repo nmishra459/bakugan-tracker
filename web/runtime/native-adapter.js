@@ -4,6 +4,10 @@
 const invoke=root.__TAURI__?.core?.invoke;
 if(!invoke)return;
 root.bkNativeStorage=Object.freeze({
+ syncSession:{
+  read:()=>invoke('sync_session_read'),
+  write:value=>invoke('sync_session_write',{value})
+ },
  collectionAdapter:{
   read:()=>invoke('collection_read'),
   compareAndSwap:(expected,next)=>invoke('collection_cas',{expected,next})
