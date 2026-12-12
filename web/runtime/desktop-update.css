@@ -23,6 +23,8 @@ body:has(.bk-desktop-update:not([hidden])) .bk-developer-credit{display:none}
 
 /* Both platforms follow the same content edges as every dashboard page. */
 .bk:has(.bk-web-footer){padding-bottom:12px}
+/* Keep the complete native footer reachable even when window chrome obscures the last part of the viewport. */
+.bk:has(.bk-native-footer){padding-bottom:64px}
 .bk .bk-web-footer{background:transparent;color:var(--fg);border-color:var(--line);padding:18px 0 4px;margin:28px 0 0;--footer-muted:var(--mut);--footer-line:var(--line)}
 
 /* The footer emblem doubles as a compact, local-only customization control. */
