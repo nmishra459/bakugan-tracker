@@ -23,7 +23,14 @@ const STYPES = window.BK_SUP.types, ACCENTS = ['', ...window.bkSchema.accents];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'G', label: 'Value'}, {k: 'notes', c: 'H', label: 'Notes'}];
-const colsOf = (t) => (t.support ? [...SCOLS,...(local?[{k:'gPower',c:'I',label:'G-Power'}]:[])] : [...COLS.filter((c) => !c.onlySeason || t.season), ...(local ? [{k:'gPower', c:t.season?'H':'G', label:'G-Power'}] : [])]);
+// Display order is independent of the stored sheet column letters.
+const colsOf = (t) => {
+ const cols = t.support ? SCOLS : COLS.filter(c => !c.onlySeason || t.season);
+ const tail = ['season', 'value', 'notes'];
+ const power = {k:'gPower', c:t.support?'I':t.season?'H':'G', label:'G-Power'};
+ return [...cols.filter(c=>!tail.includes(c.k)), ...(local?[power]:[]),
+  ...tail.flatMap(k=>cols.filter(c=>c.k===k))];
+};
 const nameOf = (r) => r.bakugan || r.name || '';
 const {mk} = window.bkDom;
 const E = {tab: 'priced', q: '', msg: null};

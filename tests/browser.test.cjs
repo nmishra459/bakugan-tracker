@@ -889,6 +889,20 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
       await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
       const id=await page.evaluate(()=>bkBackup.export().datasets.priced.values[1][0]);
       await page.locator('.bk-tab[data-tab=config]').click();
+      // Check the visible column order across tabs without relying on stored array positions.
+      const headers=page.locator('.bk-ed-wrap:not(.bk-ed-ghost) .bk-ed-t thead th:not(.x)');
+      for(const [tab,expected] of [
+        ['priced',['#','Bakugan','Attribute','Finish / Edition','G-Power','Szn','Value','Notes']],
+        ['b1',['#','Bakugan','Attribute','Finish / Edition','G-Power','Value','Notes']],
+        ['bakutech',['#','Bakugan','Attribute','Finish / Edition','G-Power','Value','Notes']],
+        ['support',['#','Name','Type','Attribute','Accent','G-Power','Szn','Value','Notes']]
+      ]){
+        await page.locator('.bk-ed-tabs button[data-tab='+tab+']').click();
+        await page.waitForFunction(({expected,tab})=>document.querySelector('.bk-ed-tabs button[data-tab='+tab+']').getAttribute('aria-pressed')==='true'&&JSON.stringify([...document.querySelectorAll('.bk-ed-wrap:not(.bk-ed-ghost) .bk-ed-t thead th:not(.x)')].map(e=>e.textContent))===JSON.stringify(expected),{expected,tab});
+        assert.deepEqual(await headers.allTextContents(),expected);
+      }
+      await page.locator('.bk-ed-tabs button[data-tab=priced]').click();
+      await page.waitForFunction(()=>document.querySelector('.bk-ed-tabs button[data-tab=priced]').getAttribute('aria-pressed')==='true');
       const power=page.locator('.bk-ed tbody tr').first().getByLabel('G-Power',{exact:true});
       await power.fill('650/700/750');await power.press('Enter');
       await page.waitForFunction(id=>bkBackup.export().datasets.priced.values.find(r=>r[0]===id).at(-1)==='650/700/750',id);
