@@ -56,6 +56,7 @@ const a=r[support?4:2], p=r[support?6:5];
 if(a && a.split('/').some(x=>!attributes.has(x.trim()))) fail('invalid attribute');
 if(p && (!price.test(p) || !Number.isFinite(Number(p.replace(/[$,]/g,''))))) fail('invalid price');
 if(h.at(-1)==='G-Power' && !schema.parseGPower(r.at(-1))) fail('invalid G-Power');
+if(support && r[2]==='Trap' && r.at(-1)) fail('Traps do not have G-Power markings');
 if(name==='priced' && r[6] && !seasons.has(r[6])) fail('invalid season');
 if(support && (!types.has(r[2]) || (r[3] && !seasons.has(r[3])) || !accents.has(r[5]))) fail('invalid support classification');
 });
@@ -65,8 +66,8 @@ return clone(snapshot);
 const reserved = new Set(['bk-collection-restore-v1','bk-collection-restore-v2','__proto__','constructor','prototype']);
 // Dashboard preferences a backup may carry, each with the only values the dashboard writes.
 const prefs = {
-'bk-theme':['light','dark'], 'bk-pview':['tiers','table'], 'bk-spview':['tiers','table'], 'bk-iside':['bakugan','support'],
-'bk-cview':['champs','shelf'], 'bk-ckind':['bakugan','support'], 'bk-bkind':['bakugan','support'],
+'bk-theme':['light','dark'], 'bk-pview':['tiers','table','power'], 'bk-spview':['tiers','table'], 'bk-iside':['bakugan','support'],
+'bk-cview':['champs','shelf'], 'bk-ckind':['bakugan','support','power'], 'bk-bkind':['bakugan','support'],
 'bk-wsub':['bakugan','support','cards'], 'bk-wsize':['s','m','l'], 'bk-tier-compact':['0','1']
 };
 // Caches and in-flight state that only mean something in the browser that wrote them. Keys from retired
@@ -88,7 +89,7 @@ return {settings: kept, ignored};
 }
 const settingKeys = Object.keys(prefs);
 // The Support sheet used to contain a Diecast checkbox between Accent and Value.
-const oldSupportHeader = [...headers.support.slice(0,6),'Diecast',...headers.support.slice(6)];
+const oldSupportHeader = [...headers.support.slice(0,6),'Diecast',...headers.support.slice(6,-1)];
 function migrateSupport(snapshot) {
   const rows=snapshot?.values;
   if(!Array.isArray(rows)||!Array.isArray(rows[0])||JSON.stringify(rows[0].map(x=>String(x).trim()))!==JSON.stringify(oldSupportHeader))return snapshot;
@@ -100,7 +101,7 @@ function migrateSupport(snapshot) {
     if(!['','true','false'].includes(flag))fail('invalid legacy diecast flag');
     let notes=r[8];
     if(flag==='true'&&!/\bdiecast\b/i.test(notes))notes=notes.trim()?'Diecast; '+notes:'Diecast';
-    return [...r.slice(0,6),r[7],notes];
+    return [...r.slice(0,6),r[7],notes,''];
   })]};
 }
 function validateBackup(b) {

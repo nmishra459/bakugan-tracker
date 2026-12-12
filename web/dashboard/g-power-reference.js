@@ -87,7 +87,7 @@ Monarus|470,700|570||590||200,380,440,560,640
 Mutabrid|960|930|830|940||920
 Myriad Hades||||700|520|570,750
 Naga|440,660||450,560,620,640|420,450,480,500,640||550
-Neo Dragonoid|400,420,440,460,480,540,550,560,630,640,650,750,1000,2007|410,520|600|540|440,500,510,520,540,600|520,540|670
+Neo Dragonoid|400,420,440,460,480,540,550,560,630,640,650,750,1000|410,520|600|540|440,500,510,520,540,600|520,540|670
 Oberus||460|490|||360,380,470,560|660
 Olifus|950|||1100|1000,1150
 Orbeum|900|950||1020|910|1040
@@ -186,9 +186,27 @@ const specific={
  'priced|Hakapod|Darkus|':['650','780','800'],'priced|Clawsarus|Darkus|':['730','790'],
  'priced|Trister|Aquos|':['650/700/750/800/850/1000']
 };
+const support = {
+ 'Doomtronic|Darkus':['210'], 'Boomix|Copper':['80'], 'Boomix|Silver':['50'],
+ 'Zoompha|Pyrus':['200'], 'Zoompha|Darkus':['210'], 'Vicer|Copper':['160'], 'Vicer|Gold':['110'],
+ 'Chompixx|Silver':['70','100'], 'Razoid|Silver':['120'], 'Raytheus|Pyrus':['270'],
+ 'Rapilator|Pyrus':['280'], 'Lansor|Gold':['100'], 'JetKor|Silver':['50','70','180'], 'JetKor|Copper':['60','70'],
+ 'Twin Destructor|Copper':['100'], 'Twin Destructor|Gold':['90'], 'Gigarth|Gold':['110'],
+ 'Spartablaster|Gold':['70'], 'Spartablaster|Silver':['90'], 'Battle Turbine|Copper':['70'],
+ 'Vilantor Gear|Silver':['80'], 'Rock Hammer|Copper':['70','180'], 'Swayther|Gold':['80'],
+ 'Battle Crusher|Copper':['80','100'], 'AirKor|Gold':['50','70'], 'AirKor|Copper':['60','70'],
+ 'Axator Gear|Silver':['80'], 'Zukanator|Copper':['80','160'], 'Destrakon Gear|Gold':['90','180'],
+ 'Sonicanon|Silver':['40','50'], 'Sonicanon|Copper':['40','50'], 'Sonicanon|Gold':['30','60'],
+ 'Hyper Pulsor|Silver':['70'], 'Crosstriker|Gold':['50','60'], 'Crosstriker|Silver':['40','70'],
+ 'Bombaplode|Silver':['70','80'], 'Bombaplode|Gold':['80'], 'Slingpike|Copper':['30','60'],
+ 'Hammermor|Gold':['50','70'], 'Hammermor|Copper':['50','60']
+};
 const tabKey=t=>String(t||'').toLowerCase();
+const isSupport=r=>!!r.type;
+const isTrap=r=>r.type==='Trap';
 const lookup=(r,tab=r.tab)=>{
  tab=tabKey(tab);
+ if(isSupport(r)){if(isTrap(r)||r.diecast||/\b(custom|recast|frankenstein)\b/i.test(r.notes||''))return null;const v=support[[r.name,r.accent||r.attribute].join('|')];return v?{kind:'fixed',values:v,scope:'release',provisional:true}:null;}
  if(!['priced','b1','bakutech'].includes(tab)||!r.bakugan||/\b(custom|diecast|recast|frankenstein|paint.stripped)\b/i.test([r.bakugan,r.finish,r.notes].join(' ')))return null;
  const a=r.attribute || (/^clear$/i.test(r.finish||'')?'Clear':'');
  if(!attrs.includes(a))return null;
@@ -203,39 +221,58 @@ const lookup=(r,tab=r.tab)=>{
  if(tab!=='priced'&&entry.kind!=='fixed')return null;
  return {kind:entry.kind,values:entry.attributes[a],scope:'mold',provisional:true};
 };
-const details=ref=>!ref?'':ref.kind==='split'?'Upper: '+(ref.values.upper.join(', ')||'unknown')+'; lower: '+(ref.values.lower.map(p=>p.join('/')).join(', ')||'unknown'):ref.values.join(', ');
-const note='Provisional G-Power references; verify the printed markings on your piece.';
-const describe=r=>{
- if(r.gPowerText)return {text:r.gPowerText,detail:r.gPowerText,provisional:false};
- const ref=lookup(r);if(!ref)return {text:'—',detail:'G-Power not recorded',provisional:false};
- const detail=details(ref);let label;
- if(ref.kind==='split')label='Split';
- else if(ref.values.length===1)label=ref.values[0];
- else if(ref.values.every(v=>/^\d+$/.test(v))){const n=ref.values.map(Number);label=Math.min(...n)+'–'+Math.max(...n);}
- else label=ref.values.length+' variants';
- return {text:label,detail:'Provisional candidates: '+detail+'; size, treatment or release may differ.',provisional:true,ref};
+const details=ref=>!ref?'':ref.kind==='split'?'Upper: '+(ref.values.upper.join(', ')||'unknown')+'; lower pairs: '+(ref.values.lower.map(p=>p.join('/')).join(', ')||'unknown'):ref.values.join(', ');
+const note='* Provisional G-Powers. Verify the printed markings on your piece.';
+const rankNote='Highest recorded or provisional candidate; wheels use their highest reading. Conditional and unknown markings are unranked.';
+const range=ns=>ns.length?Math.min(...ns)===Math.max(...ns)?String(ns[0]):Math.min(...ns)+'–'+Math.max(...ns):'—';
+const parse=v=>/^\d+(?:\s*\/\s*\d+)*$/.test(String(v))?Math.max(...String(v).split('/').map(Number)):null;
+const describe=(r,tab=r.tab)=>{
+ if(isTrap(r))return {text:'N/A',detail:'Traps change attributes rather than add a printed G-Power.',provisional:false,score:null,markings:[]};
+ if(r.gPowerText){
+  const text=r.gPowerText,score=parse(text);
+  return {text,detail:text,provisional:false,score,markings:/^(unmarked|unreadable)$/.test(text)?[]:text.split(/[+/]/).map(x=>Number(x.trim())).filter(Number.isFinite)};
+ }
+ const ref=lookup(r,tab);
+ if(!ref)return {text:'—',detail:'G-Power not recorded',provisional:false,score:null,markings:[]};
+ const detail=details(ref);let label,score=null,markings=[];
+ if(ref.kind==='split'){
+  const up=ref.values.upper,low=ref.values.lower;
+  label=range(up)+(low.length?'+'+(low.length===1?low[0].join('/'):'…'):'');
+  markings=[...up,...low.flat()];
+ }else{
+  const v=ref.values,rankable=v.map(parse);
+  if(v.length===1)label=v[0];
+  else if(v.every(x=>/^\d+$/.test(x)))label=range(v.map(Number));
+  else if(rankable.every(x=>x!==null))label=range(rankable);
+  else label=v[0]+'…';
+  if(rankable.every(x=>x!==null))score=Math.max(...rankable);
+  markings=v.flatMap(x=>x.split(/[+/]/)).map(Number).filter(Number.isFinite);
+ }
+ return {text:label,detail:'Provisional: '+detail+'; size, treatment or release may differ.',provisional:true,score,markings,ref};
 };
+const powerScore=r=>describe(r).score;
+const rankLabel=r=>{const d=describe(r);return d.score===null?d.text+(d.provisional?'*':''):d.score+'G'+(d.provisional?'*':'');};
+const matches=(r,n,tab=r.tab)=>describe(r,tab).markings.includes(Number(n));
 const iconHTML='<svg class="bk-glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M46 12H21L10 23V43L21 54H46L54 46V29H32V37H45V43L41 47H25L19 41V26L25 20H46Z" fill="currentColor"/></svg>';
 const paint=(el,r)=>{
  const d=describe(r);el.replaceChildren();el.classList.add('bk-power');el.classList.toggle('provisional',d.provisional);
  const text=document.createElement('span');text.textContent=d.text;
- if(d.text!=='—'&&!['unmarked','unreadable'].includes(d.text)){const unit=document.createElement('span');unit.className='bk-power-unit';unit.innerHTML=iconHTML;el.append(unit);}
+ if(!['—','N/A','unmarked','unreadable'].includes(d.text)){const unit=document.createElement('span');unit.className='bk-power-unit';unit.innerHTML=iconHTML;el.append(unit);}
  el.append(text);if(d.provisional){const tag=document.createElement('sup');tag.textContent='*';el.append(tag);}
  el.title=d.detail;el.setAttribute('aria-label',d.detail);
  return d;
 };
 const attach=(input,host,r,tab)=>{
- const ref=lookup(r,tab);if(!ref)return;
- const detail=details(ref);
- input.title+=' '+note+' Candidates: '+detail;
- input.placeholder='—';
- if(ref.kind!=='split'){
-  const id='bk-g-power-'+tab+'-'+r.num,list=document.createElement('datalist');list.id=id;
-  for(const v of ref.values){const option=document.createElement('option');option.value=v;option.label='Provisional';list.append(option);}
-  host.append(list);input.setAttribute('list',id);
- }
- const hint=document.createElement('small');hint.className='bk-power-hint';hint.textContent='Ref: '+(ref.kind==='split'?'split markings':ref.values.length===1?ref.values[0]:ref.values.length+' candidates');hint.title=detail;host.append(hint);
+ const d=describe(r,tab);
+ if(isTrap(r)){input.placeholder='N/A';input.disabled=true;input.title=d.detail;return;}
+ input.placeholder=d.provisional?d.text+'*':'—';
+ input.classList.toggle('bk-provisional-input',d.provisional);
+ input.title+=' '+(d.provisional?d.detail:'');
+ const ref=lookup(r,tab);if(!ref||ref.kind==='split')return;
+ const id='bk-g-power-'+tab+'-'+r.num,list=document.createElement('datalist');list.id=id;
+ for(const v of ref.values){const option=document.createElement('option');option.value=v;option.label='Provisional';list.append(option);}
+ host.append(list);input.setAttribute('list',id);
 };
-const api={data,lookup,details,describe,paint,attach,iconHTML,note};
+const api={data,support,lookup,details,describe,powerScore,rankLabel,matches,paint,attach,iconHTML,note,rankNote};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.bkPowerReference=api;
 })(typeof window==='object'?window:globalThis);

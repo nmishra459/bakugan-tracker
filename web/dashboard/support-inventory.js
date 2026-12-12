@@ -48,10 +48,10 @@ const shown = () => { const rs = rowsOf() || []; const s = (q && q.value || '').
 paintA(); return rs.filter((r) => (!tpick.size || tpick.has(r.type)) && (!apick.size || apick.has(r.attribute)) && (!mpick.size || mpick.has(r.accent)) && (!s || [r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.diecast ? 'diecast' : ''].join(' ').toLowerCase().includes(s))); };
 let sortK = 'value', sortD = -1;
 const ths = inv ? [...inv.querySelectorAll('.bk-stable th[data-sk]')] : [];
-ths.forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sk; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'value' ? -1 : 1; } dash.draw('supTable'); }));
+ths.forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sk; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'value'||k==='gPower' ? -1 : 1; } dash.draw('supTable'); }));
 dash.draw('supTable', (el) => {
 if (!rowsOf()) return;
-const rs = shown().sort((a, b) => { const x = a[sortK], y = b[sortK]; const c = sortK === 'value' ? (x || 0) - (y || 0) : String(x || '').localeCompare(String(y || '')); return c * sortD || a.name.localeCompare(b.name); });
+const rs = shown().sort((a, b) => { const x = sortK==='gPower'?window.bkPowerReference.powerScore(a):a[sortK], y = sortK==='gPower'?window.bkPowerReference.powerScore(b):b[sortK]; if(sortK==='gPower'){if(x==null||y==null)return (x==null)-(y==null);return (x-y)*sortD||a.name.localeCompare(b.name);} const c = sortK === 'value' ? (x || 0) - (y || 0) : String(x || '').localeCompare(String(y || '')); return c * sortD || a.name.localeCompare(b.name); });
 ths.forEach((th) => th.setAttribute('aria-sort', th.dataset.sk === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'));
 el.replaceChildren(...rs.map((r) => {
 const tr = mk('tr'), nm = mk('td'), w = mk('span', 'bk-sname'); tr.className = 'bk-srow'; tr.addEventListener('click', (ev) => window.bkOpen && window.bkOpen(r, ev));
@@ -61,10 +61,10 @@ const at = mk('td'), aw = mk('span', 'bk-scell');
 if (r.attribute) { aw.append(window.bkAttrIcon ? window.bkAttrIcon(r.attribute, 16) : mk('i'), mk('span', null, r.attribute)); }
 if (r.accent) { const mi = mk('i', 'bk-msw'); mi.innerHTML = metalIcon(r.accent); aw.append(mi, mk('span', null, r.accent)); }
 if (!r.attribute && !r.accent) aw.append(mk('span', 'bk-mut', '—')); at.append(aw);
-tr.append(nm, ty, at, mk('td', 'num', r.value == null ? '' : money(r.value)));
+const gp=mk('td','num');window.bkPowerReference.paint(gp,r);tr.append(nm, ty, at,gp,mk('td', 'num', r.value == null ? '' : money(r.value)));
 return tr;
 }));
-if (!rs.length) { const tr = mk('tr'), td = mk('td', 'bk-sempty', 'Nothing matches.'); td.colSpan = 4; tr.append(td); el.append(tr); }
+if (!rs.length) { const tr = mk('tr'), td = mk('td', 'bk-sempty', 'Nothing matches.'); td.colSpan = 5; tr.append(td); el.append(tr); }
 });
 // The Support side's price spread: every support piece placed by price, in its own price bands, following the
 // search and type filter. Same parts as the Bakugan spread, so it moves and fades the same way.
@@ -201,8 +201,8 @@ if (exp) exp.addEventListener('click', async (ev) => {
 if (side !== 'support') return;
 ev.stopImmediatePropagation();
 const rs = shown();
-const head = ['#', 'Name', 'Type', 'Season', 'Attribute', 'Accent', 'Notes', 'Value (USD)'];
-const body = rs.map((r) => [r.num, r.name, r.type, r.season, r.attribute, r.accent, r.notes, r.value].map(cell).join(','));
+const head = ['#', 'Name', 'Type', 'Season', 'Attribute', 'Accent', 'Notes', 'G-Power', 'Provisional G-Power candidates', 'Value (USD)'];
+const body = rs.map((r) => [r.num, r.name, r.type, r.season, r.attribute, r.accent, r.notes,r.gPowerText,r.gPowerText?'':window.bkPowerReference.details(window.bkPowerReference.lookup(r)), r.value].map(cell).join(','));
 const csv = '﻿' + [head.join(','), ...body, ['', 'Total', '', '', '', '', '', '', sum(rs)].join(',')].join('\r\n');
 const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const name = 'bakugan-support-' + stamp + '.csv', blob = new Blob([csv], {type: 'text/csv'});

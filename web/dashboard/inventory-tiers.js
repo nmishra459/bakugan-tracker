@@ -11,7 +11,7 @@ if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier l
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
 const on = st.f.active(), sig = st.f.sig();
 const matching = a.data.filter(st.f.pass);
-const pieceKey = p => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes,p.season,p.tab,p.variant,p.mold]);
+const pieceKey = p => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes,p.season,p.tab,p.variant,p.mold,p.gPowerText]);
 const key = sig + '#' + matching.map(pieceKey).join('|');
 const applyOpen = () => el.querySelectorAll('.bk-tlrow').forEach(w => { const expanded = !!st.open[w.dataset.tier]; w.classList.toggle('expanded', expanded); const btn = w.querySelector('.bk-more'); if (btn) { btn.textContent = expanded ? 'Show fewer' : 'Show all ' + w.dataset.count; btn.setAttribute('aria-expanded', String(expanded)); } });
 if (st.key === key && el.childElementCount) { applyOpen(); return; }
@@ -81,7 +81,7 @@ const {chip,dot,nm,pr}=entry;
 if(entry.fingerprint!==fingerprint){
  entry.fingerprint=fingerprint;
  chip.setAttribute('aria-label',[p.attribute,p.finish,p.bakugan,money(p.value)].filter(Boolean).join(' '));
- chip.title=[p.attribute,p.finish,p.notes].filter(Boolean).join(' · ');
+ chip.title=[p.attribute,p.finish,p.notes,window.bkPowerReference.rankLabel(p)].filter(Boolean).join(' · ');
  const b=cssBall(p);dot.className=('dot '+b.cls).trim();dot.style.setProperty('--c',b.c);dot.style.background=ballBg(p);
  nm.textContent=(p.finish?p.finish+' ':'')+p.bakugan;pr.textContent=money(p.value);
 }

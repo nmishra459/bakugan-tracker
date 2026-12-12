@@ -16,6 +16,7 @@ const rowById = (id) => { const d = dash.data('all'); return d.status === 'ok' ?
 const supList = () => { const d = dash.data('support'); return d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
 const supById = (id) => (/^sup-/.test(String(id)) ? supList().find((r) => r.id === id) : null);
 const supOrder = () => supList().slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name) || String(a.id).localeCompare(String(b.id)));
+const allPowerRank=r=>{const d=dash.data('all'),s=window.bkPowerReference.powerScore(r);return s===null||d.status!=='ok'?null:1+d.data.filter(x=>{const v=window.bkPowerReference.powerScore(x);return v!==null&&v>s;}).length;};
 const factById = (id) => { const f = dash.data('facts'); return f.status === 'ok' && f.data ? f.data.find((x) => x.id === id) : null; };
 const subline = (r) => [r.attribute || 'No attribute', r.finish, r.notes].filter(Boolean).join(' · ');
 
@@ -48,7 +49,7 @@ const stat = (label, v) => { const s = mk('div', 'bk-tc-stat'); s.append(mk('spa
 // Rank and Beats among all support pieces, like a Bakugan card; copies of this exact piece.
 const copies = all.filter((p) => p.name.toLowerCase() === r.name.toLowerCase());
 if (r.value != null) { stat('Rank', '#' + (1 + all.filter((p) => (p.value ?? -1) > r.value).length)); stat('Beats', pct(all.length > 1 ? all.filter((p) => p.value != null && p.value < r.value).length / (all.length - 1) : 0)); }
-stat('Copies', String(copies.length));
+stat('Copies', String(copies.length));const supportPower=window.bkPowerReference.describe(r);stat(r.type==='Trap'?'G-Power':'G-Power bonus',supportPower.text+(supportPower.provisional?'*':''));stats.lastChild.title=supportPower.detail;
 // Coverage, as on a Bakugan card: which attributes (or, for BakuNano, which accents) of this piece you own.
 const vers = mk('div', 'bk-tc-vers'), dots = mk('div', 'bk-tc-dots bk-tc-sdots');
 const nano = r.type === 'BakuNano', opts = nano ? [...window.bkSchema.accents] : [...window.bkSchema.attributes];
@@ -131,6 +132,7 @@ if (f && f.beats != null) stat('Beats', mark(mk('b', 'v', pct(f.beats)), 'facts'
 if (f) stat('Copies', mark(mk('b', 'v', String(f.copies)), 'facts', 'copies', r.id));
 const gp=mk('b','v');const power=window.bkPowerReference.paint(gp,r);gp.style.overflowWrap='anywhere';if(power.text.length>7)gp.style.fontSize='16px';stat('G-Power',gp);
 const powerNote=power.provisional?mk('p','bk-power-note bk-tc-power-note',power.detail):null;
+const comparable=allPowerRank(r);if(comparable!=null){const rank=mk('b','v','#'+comparable+'*');rank.title=window.bkPowerReference.rankNote;stat('G rank',rank);}
 const vers = mk('div', 'bk-tc-vers'); vers.append(mk('span', 'l', 'Attribute coverage'));
 const owned = f ? f.versions.split(',') : [];
 const row = mk('div', 'bk-tc-dots');

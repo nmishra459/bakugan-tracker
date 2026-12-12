@@ -902,6 +902,30 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
+  await t.test('G-Power references, distribution, tiers and Showcase are integrated',async()=>{
+    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
+    try{
+      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+      await page.locator('.bk-tab[data-tab=config]').click();
+      const provisional=page.locator('.bk-ed .bk-provisional-input').first();
+      await provisional.waitFor();assert.match(await provisional.getAttribute('placeholder'),/\*$/);
+      assert.equal(await page.locator('.bk-ed .bk-power-hint').count(),0);
+      await page.locator('.bk-tab[data-tab=collection]').click().catch(async()=>{await page.locator('.bk-tab').first().click();});
+      await page.locator('[data-pv=power]').filter({hasText:'G-Power'}).first().click();
+      await page.locator('[data-draw=powerInventory] .bk-power-band').first().waitFor();
+      assert.equal(await page.locator('[data-draw=powerInventory] .bk-power-tier').count(),7);
+      await page.locator('[data-draw=powerInventory] .bk-power-tier summary').first().click();
+      await page.locator('[data-ck=power]').click();
+      await page.locator('[data-draw=powerChamps] .bk-power-rankrow').first().waitFor();
+      await page.locator('.bk-cvsw [data-cv=shelf]').click();
+      await page.locator('[data-draw=powerShelf] .bk-power-rankrow').first().waitFor();
+      await page.locator('.bk-power-breakdown summary').click();
+      await page.locator('[data-draw=powerBreakdown] select').selectOption('season');
+      await page.locator('[data-draw=powerBreakdown] .bk-power-group').first().waitFor();
+      assert.deepEqual(errors,[]);
+    }finally{await ctx.close();}
+  });
+
   await t.test('Removing a wishlist photo keeps remaining gallery visible without reload',async()=>{
     const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
     try{

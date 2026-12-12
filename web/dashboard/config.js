@@ -23,7 +23,7 @@ const STYPES = window.BK_SUP.types, ACCENTS = ['', ...window.bkSchema.accents];
 const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'Type', opts: STYPES}, {k: 'attribute', c: 'E', label: 'Attribute', opts: ATTRS},
 {k: 'accent', c: 'F', label: 'Accent', opts: ACCENTS}, {k: 'season', c: 'D', label: 'Season', opts: SEASONS},
 {k: 'value', c: 'G', label: 'Value'}, {k: 'notes', c: 'H', label: 'Notes'}];
-const colsOf = (t) => (t.support ? SCOLS : [...COLS.filter((c) => !c.onlySeason || t.season), ...(local ? [{k:'gPower', c:t.season?'H':'G', label:'G-Power'}] : [])]);
+const colsOf = (t) => (t.support ? [...SCOLS,...(local?[{k:'gPower',c:'I',label:'G-Power'}]:[])] : [...COLS.filter((c) => !c.onlySeason || t.season), ...(local ? [{k:'gPower', c:t.season?'H':'G', label:'G-Power'}] : [])]);
 const nameOf = (r) => r.bakugan || r.name || '';
 const {mk} = window.bkDom;
 const E = {tab: 'priced', q: '', msg: null};
@@ -113,7 +113,7 @@ let ui = null, setAdding = () => {};
 const applyFilter = () => {
 if (!ui) return;
 const c = cache[E.tab], q = E.q.trim().toLowerCase(); let n = 0;
-const missing = local && E.tab !== 'support' && /(?:^|\s)g:missing(?:\s|$)/.test(q);
+const missing = local && /(?:^|\s)g:missing(?:\s|$)/.test(q);
 const term = missing ? q.replace(/(?:^|\s)g:missing(?:\s|$)/g,' ').trim() : q;
 if (c) c.rows.forEach((x) => { const hit = (!term || x.text.includes(term)) && (!missing || x.powerMissing); x.tr.hidden = !hit; if (hit) n++; });
 const d = dash.data(E.tab), t = tabOf(E.tab);
@@ -157,7 +157,7 @@ del.classList.add('armed'); del.textContent = 'Delete'; del.setAttribute('aria-l
 clearTimeout(tm); tm = setTimeout(() => { del.classList.remove('armed'); del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + nameOf(r)); }, 3500);
 });
 td.append(del); tr.append(td); tb.append(tr);
-rows.push({tr, powerMissing: r.gPowerKind==='unknown', text: [r.num, nameOf(r), r.type, r.accent, r.diecast ? 'diecast' : '', r.attribute, r.finish, r.notes, r.season, ABBR[r.season],r.gPowerText].join(' ').toLowerCase()});
+rows.push({tr, powerMissing: r.type!=='Trap' && r.gPowerKind==='unknown', text: [r.num, nameOf(r), r.type, r.accent, r.diecast ? 'diecast' : '', r.attribute, r.finish, r.notes, r.season, ABBR[r.season],window.bkPowerReference.describe(r,t.id).text,r.gPowerText].join(' ').toLowerCase()});
 });
 return {tbody: tb, rows};
 };

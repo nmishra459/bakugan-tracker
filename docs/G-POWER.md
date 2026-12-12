@@ -1,9 +1,11 @@
 # G-Power
 
-G-Power reference readings are provisional. Verify the printed markings on each piece. The catalog suggests candidate readings by mold and attribute, and size, treatment or release may differ. An asterisk identifies provisional candidates in the table and piece card. A range summarizes the lowest and highest candidates, not a single measured value. The Edit column accepts the actual marking; suggestions never write to the collection by themselves. Unverified references are not ranked as measured powers, and CSV exports keep the two fields separate.
+An asterisk marks a provisional reading. The editor shows it directly in the input without silently saving an estimate. Select a candidate or enter the actual printed marking to record it. A range summarizes manufacturing alternatives, not readings on one wheel. Split upper/lower alternatives are not paired by guessing.
 
-Use `0` for a printed zero, `unmarked` or `unreadable` when appropriate, `650/700/750` for multiple readings on a piece, `670+130/210` for a BakuMutant (upper + smaller/larger lower markings), and `820+100` for a conditional boost. Preserve repeated wheel readings. Do not enter separate manufacturing alternatives as a wheel. Inventory sorting uses recorded fixed readings or the highest wheel reading; split, boost, provisional and missing values are not ranked.
+Inventory Table sorts on the highest comparable recorded or provisional reading. The G-Power inventory view includes a distribution and tiers; filters apply to both. Showcase has G-Power leaders by attribute and overall. Breakdown includes recorded, provisional, missing and comparable counts with attribute, season and treatment breakdowns. Brawl defaults to G-Power and can switch back to value. Ranking and charts use the highest documented candidate or wheel reading, and exclude conditional, unknown and unmarked powers. Rankings are estimates, not game outcomes.
 
-The older connected Google Sheets editor remains unchanged until its actual sheet headers are migrated. Web and desktop share the local editor. See [sync compatibility](SYNC.md#g-power-schema-compatibility).
+Support has a separate G-Power bonus column. Gear and BakuNano references use the accent, while Mobile Assaults and Battle Suits use their attribute. Traps are N/A. Support bonuses are never mixed into Bakugan rankings.
 
-In Edit, search `g:missing` for pieces with no recorded marking. Universal search accepts `650G` or `650 G` to match a recorded marking exactly, including individual wheel readings or components.
+Use `0` for a printed zero, `unmarked` or `unreadable` where appropriate, `650/700/750` for multiple readings on a wheel, `670+130/210` for a BakuMutant, and `820+100` for a conditional boost. Preserve repeated wheel readings. CSV export separates recorded and provisional values. Search `650G` for a recorded or provisional marking; in Edit, `g:missing` identifies pieces without recorded markings.
+
+Older backups are migrated on load. Web and desktop share the same editor. Update both before syncing; see [sync compatibility](SYNC.md#g-power-schema-compatibility).

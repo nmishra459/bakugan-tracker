@@ -20,3 +20,5 @@ Tabs coordinate authentication and collection sync via Web Locks to avoid racing
 ### G-Power schema compatibility
 
 The G-Power column is appended to B1, B2 and BakuTech snapshots. New clients migrate older snapshots on read. Update every device before synchronizing a collection containing this column; older clients may reject the newer snapshot. The first sync following an upgrade may require explicit conflict resolution because the content hash changes. Export a backup first. Do not use a stale device to overwrite a newer collection.
+
+The Support snapshot also appends a G-Power column. Older support snapshots and legacy Diecast backups migrate by appending a blank marking; sync all clients on the updated release before editing or restoring.

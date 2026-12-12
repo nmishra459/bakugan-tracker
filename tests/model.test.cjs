@@ -123,3 +123,8 @@ test('G-Power preserves wheels, split markings, statuses, and zero',()=>{
 test('G-Power preserves conditional additive markings without ranking them',()=>{
  const schema=require('../web/dashboard/schema.js');assert.deepEqual(schema.parseGPower('820+100'),{kind:'boost',text:'820+100',numeric:null,values:[820,100]});assert.equal(schema.parseGPower('890+10+30').kind,'boost');assert.equal(schema.parseGPower('820++100'),null);
 });
+
+test('Support G-Power migration and markings preserve existing classification',()=>{
+ const old=JSON.parse(JSON.stringify(datasets.support));old.values=old.values.map(r=>r.slice(0,-1));assert.deepEqual(model.validate('support',old),datasets.support);
+ const b=JSON.parse(JSON.stringify(datasets.support));const gear=b.values.find(r=>r[2]==='Battle Gear');gear[8]='80';assert.deepEqual(model.validate('support',b),b);const trap=b.values.find(r=>r[2]==='Trap');trap[8]='80';assert.throws(()=>model.validate('support',b),/Traps do not/);
+});

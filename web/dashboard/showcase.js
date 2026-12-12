@@ -27,7 +27,7 @@ let list;
 if (mode === 'low') list = pool.sort((x, y) => x.value - y.value || x.bakugan.localeCompare(y.bakugan));
 else list = pool.sort(byVal);
 list = list.slice(0, 12);
-const key = mode + '#' + list.map((r) => r.id + ':' + r.value + ':' + r.finish + ':' + r.notes).join('|');
+const key = mode + '#' + list.map((r) => r.id + ':' + r.value + ':' + r.finish + ':' + r.notes + ':' + r.gPowerText).join('|');
 if (st.key === key && el.childElementCount) return;
 const again = st.p && st.key != null;
 st.key = key;
@@ -45,7 +45,7 @@ const rk = document.createElement('div'); rk.className = 'rk'; rk.textContent = 
 const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.bakugan;
 const ft = document.createElement('div'); ft.className = 'ft'; ft.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · '); ft.title = ft.textContent; nm.title = r.bakugan;
 const pr = document.createElement('div'); pr.className = 'pr'; pr.textContent = money(r.value);
-card.append(orb, rk, nm, ft, pr); card.tabIndex = 0; card.addEventListener('click', (ev) => openCard(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openCard(r, null); }); return card;
+const gp=document.createElement('div');gp.className='bk-shelf-power';window.bkPowerReference.paint(gp,r);card.append(orb,rk,nm,ft,pr,gp); card.tabIndex = 0; card.addEventListener('click', (ev) => openCard(r, ev)); card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openCard(r, null); }); return card;
 }));
 }
 });
