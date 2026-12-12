@@ -8,9 +8,6 @@
 .bk-fback{position:absolute;z-index:2;margin-top:10px;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;min-height:30px;padding:0 12px 0 8px;border-radius:999px;border:1px solid var(--line);background:rgba(7,10,18,.85);color:#fff;cursor:pointer}
 .bk-fback svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bk-fback[hidden]{display:none}
-.bk-fig.zoomed .bk-fsvg{cursor:zoom-out}
-.bk-fsvg .lb text{user-select:none}
-.bk-fsvg{overflow:hidden;display:block}
 @media (max-width:600px){.bk-fmode{width:100%}.bk-fmode button{flex:1;padding:0 4px}}
 
 /* Display case stage (HTML + CSS transforms) */
@@ -39,21 +36,10 @@
 /* Display case with its group list */
 .bk-fig[data-draw=field]{display:flex;gap:24px;align-items:center;overflow:visible}
 .bk-fbox{position:relative;overflow:hidden;flex:none}
-.bk-fside{display:none}
-.bk-fig.has-side .bk-fside{display:grid;gap:4px;flex:1;min-width:0;align-content:center}
-.bk-fsr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:5px;align-items:center;padding:9px 10px;border:1px solid transparent;border-radius:12px;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
-.bk-fsr:hover,.bk-fsr.on{background:rgba(255,255,255,.04);border-color:color-mix(in srgb,var(--c) 35%,transparent)}
-.bk-fsr i{grid-row:1/3;width:26px;height:26px;border-radius:50%}
-.bk-fsr i.dot{width:12px;height:12px;margin:auto;background:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 60%,transparent)}
-.bk-fsr .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bk-fsr b{font-family:'BK Russo',system-ui, sans-serif;font-weight:400;font-size:15px;font-variant-numeric:tabular-nums}
-.bk-fsr small{grid-column:3;grid-row:2;justify-self:end;font-size:11px;color:var(--mut)}
-.bk-fsr em{grid-column:2;grid-row:2;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--w),rgba(255,255,255,.06) var(--w))}
 
 /* Display case: title and grouping switch together on the left; case + list centred as one block */
 .bk-fhead{justify-content:flex-start;gap:16px 20px}
 .bk-fig[data-draw=field]{justify-content:center;gap:40px}
-.bk-fig.has-side .bk-fside{flex:0 0 300px}
 .bk-fback{margin-top:4px}
 
 /* Cluster labels: their own layer above the balls, sitting inside the top of each cluster */
@@ -121,13 +107,11 @@
 /* ===== Polish layer: calmer surfaces, no neon glows or gradient text. Delete this block to undo. ===== */
 .bk{--bg:#090c13;--panel:#0e1219;--panel2:#0e1219;--line:rgba(255,255,255,.075);background:var(--bg)}
 .bk-title,.bk-title.wish{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f3f5f9}
-.bk-lede{color:#aab3c3}
-.bk-kpi{background:none}
 .bk-card{background:var(--panel);border-color:var(--line);border-radius:14px}
 .bk-card h2,.bk-wsec h2{font-family:'BK Chakra',system-ui, sans-serif;font-weight:700;font-size:19px;letter-spacing:.005em}
 .bk-card .sub{color:#8f99ab}
 /* glows off */
-.bk-aico,.bk-legend i,.bk-legend .bk-aico,.bk-row .dot,.bk-dots i,.bk-table .dot,.bk-sico,.bk-tico,.bk-wchip i,.bk-fsr i.dot,.bk-tc-dots i.on,.bk-chip .dot{box-shadow:none}
+.bk-aico,.bk-legend i,.bk-legend .bk-aico,.bk-row .dot,.bk-dots i,.bk-table .dot,.bk-sico,.bk-tico,.bk-wchip i,.bk-tc-dots i.on,.bk-chip .dot{box-shadow:none}
 .bk-ballc{box-shadow:none}
 .bk-donut path{filter:none!important}
 .bk-tc-val{text-shadow:none}
@@ -146,10 +130,9 @@
 .bk-pvhead{display:flex;justify-content:flex-start;margin:0 0 16px}
 .bk-pv:not([hidden]){animation:bkpvin .35s ease both}
 @keyframes bkpvin{from{opacity:0;transform:translateY(6px)}}
-.bk-pv .bk-sub-h{margin-top:0}
 @media (prefers-reduced-motion:reduce){.bk-pv:not([hidden]){animation:none}}
 /* Pieces: Top Shelf first; the filter bar sticks to the top while you scroll the chart and tiers, so it is always in reach */
-#all-pieces>h2+.bk-sub-h{margin-top:14px}
+
 #all-pieces .bk-tools.bk-stick{position:sticky;top:0;z-index:8;margin:22px calc(-1 * clamp(16px,2.4vw,26px)) 14px;padding:10px clamp(16px,2.4vw,26px);background:color-mix(in srgb,var(--panel) 97%,transparent)}
 #all-pieces .bk-tools.bk-stick+.sub{margin-top:4px}
 @media (max-width:600px){#all-pieces .bk-tools.bk-stick{top:60px;gap:8px;padding-top:8px;padding-bottom:8px}#all-pieces .bk-tools.bk-stick input{min-height:38px}}
@@ -186,7 +169,7 @@
 /* Breakdown: breathing room under the tallest panel view */
 #attributes.bk-dside{padding:8px 0 22px}
 /* ===== No glow: flat colour and neutral hairlines everywhere ===== */
-.bk-legend i,.bk-legend .bk-aico,.bk-row .dot,.bk-chip .dot,.bk-dots i,.bk-table .dot,.bk-aico,.bk-tc-dots i.on,.bk-wchip i,.bk-fsr i.dot,.bk-sico,.bk-tico,.bk-wsec h2::before,.bk-ballc,.bk-tc-sib .bk-ballc.on{box-shadow:none!important}
+.bk-legend i,.bk-legend .bk-aico,.bk-row .dot,.bk-chip .dot,.bk-dots i,.bk-table .dot,.bk-aico,.bk-tc-dots i.on,.bk-wchip i,.bk-sico,.bk-tico,.bk-wsec h2::before,.bk-ballc,.bk-tc-sib .bk-ballc.on{box-shadow:none!important}
 .bk-tc-val,.bk-vs,.bk-fighter.win .bk-fbadge{text-shadow:none!important}
 .bk-fighter.win .bk-orbx{filter:none}
 .bk-champ,.bk-champ:hover{border:1px solid var(--line)!important;box-shadow:none!important;transform:none!important;background:rgba(255,255,255,.02)!important}

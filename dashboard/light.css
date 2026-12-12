@@ -1,7 +1,4 @@
 .bk.light{--bg:#edeff4;--panel:#eaecf2;--panel2:#e7ebf1;--fg:#141922}
-.bk.light .bk-lede{color:#1a202b}
-.bk.light .bk-lede b{color:#171717}
-.bk.light .bk-kpi .v{color:#171717}
 .bk.light .bk-card h2{color:#171717}
 .bk.light .bk-card .sub b{color:#171717}
 .bk.light .bk-champ .tot b{color:#171717}
@@ -17,7 +14,7 @@
 .bk.light .bk-more:hover{color:#171717;border-color:#171717}
 .bk.light .bk-piece .nm{color:#171717}
 .bk.light .bk-piece .pr{color:#171717}
-.bk.light .bk-tools input,.bk.light .dash-select{background-color:rgba(24,32,48,0.095)}
+.bk.light .bk-tools input{background-color:rgba(24,32,48,0.095)}
 .bk.light .bk-af{background:rgba(24,32,48,0.076)}
 .bk.light .bk-af:hover{color:#171717;border-color:rgba(24,32,48,0.475)}
 .bk.light .bk-af[aria-pressed=true]{color:#171717;border-color:var(--c,#171717);background:color-mix(in srgb,var(--c,#171717) 16%,transparent)}
@@ -27,9 +24,6 @@
 .bk.light .bk-table th.sortable:hover,.bk.light .bk-table th[aria-sort=ascending],.bk.light .bk-table th[aria-sort=descending]{color:#171717}
 .bk.light .bk-table tbody tr:hover{background:rgba(24,32,48,0.076)}
 .bk.light .bk-table tbody tr.open{background:rgba(24,32,48,0.114)}
-.bk.light .bk-table tr.bk-tdet td{color:#1a202b;background:rgba(24,32,48,0.114)}
-.bk.light .bk-dg .val{color:#141922}
-.bk.light .bk-tdet button{background:rgba(24,32,48,0.095);color:#171717}
 .bk.light .bk-tip{background:rgba(255,255,255,.94);border:1px solid rgba(24,32,48,0.266);box-shadow:0 12px 30px rgba(20,28,44,0.175);color:#171717}
 .bk.light .bk-fig text{stroke:#eaecf2}
 .bk.light .bk-btn{background:color-mix(in srgb,var(--c,#ffc425) 22%,#e6eaf0);color:#171717}
@@ -62,7 +56,6 @@
 .bk.light .bk-gform h3{color:#171717}
 .bk.light .bk-wtoast>div{background:#141921;color:#eaecf2;box-shadow:0 12px 30px rgba(20,28,44,0.158)}
 .bk.light .bk-wtoast>div.bad{background:#241815;color:#efe6e5}
-.bk.light .bk-zl b{color:#171717}
 @media (hover:none){.bk.light .bk-af[aria-pressed=true]:hover{color:#171717;border-color:var(--c,#171717)}}
 .bk.light .bk-b1.bt{color:#eaecf2;background:#3a4352}
 .bk.light .bk-b1{background:#efe9e4}
@@ -74,10 +67,6 @@
 .bk.light .bk-sc:hover{color:#171717}
 .bk.light .bk-sc[aria-pressed=true]{color:#171717}
 @media (hover:none){.bk.light .bk-sc[aria-pressed=true]:hover{color:#171717}}
-.bk.light .bk-music{background:rgba(255,255,255,.28)}
-.bk.light .bk-mvol::-webkit-slider-thumb{background:#171717}
-.bk.light .bk-mvol::-moz-range-thumb{background:#171717}
-.bk.light .bk-mbtn:focus-visible{outline:2px solid rgba(24,32,48,0.550)}
 .bk.light .bk-findbtn{background:rgba(255,255,255,.28)}
 .bk.light .bk-find{background:rgba(255,255,255,.6)}
 .bk.light .bk-find-box{background:#e9ecf2;box-shadow:0 30px 80px -20px rgba(20,28,44,0.297)}
@@ -85,7 +74,6 @@
 .bk.light .bk-find-it[aria-selected=true]{background:rgba(24,32,48,0.133)}
 .bk.light .bk-ssort:hover{background:rgba(24,32,48,0.114)}
 .bk.light .bk-band b{color:#171717}
-.bk.light .bk-wlede b{color:#171717}
 .bk.light .bk-wchip:hover,.bk.light .bk-wchip.on{color:#171717;background:rgba(24,32,48,0.133)}
 .bk.light .bk-wadd:hover{color:#171717}
 .bk.light .bk-tc-nav{background:rgba(255,255,255,.25)}
@@ -97,7 +85,6 @@
 .bk.light .bk-fmode button[aria-pressed=true]{color:#171717;background:rgba(24,32,48,0.190)}
 .bk.light .bk-fback{background:rgba(255,255,255,.85);color:#171717}
 .bk.light .bk-fn{color:#171717;text-shadow:0 0 3px #eef0f5,0 0 6px #eef0f5}
-.bk.light .bk-fsr:hover,.bk.light .bk-fsr.on{background:rgba(24,32,48,0.076)}
 .bk.light .bk-fl{text-shadow:0 0 3px #edeff4,0 0 8px #edeff4,0 0 14px #edeff4}
 .bk.light .bk-fl small{color:#181e28}
 .bk.light .bk-mhead b{color:#171717}
@@ -139,17 +126,10 @@
 .bk.light .bk-spot,.bk.light .bk-fighter{background:rgba(24,32,48,0.038)!important}
 .bk.light .bk-tab[aria-selected=true]{background:rgba(24,32,48,0.152)!important}
 .bk.light .bk-wcap{background:rgba(255,255,255,.84);color:#171717}
-.bk.light .bk-table tr.bk-tdet td{background:rgba(24,32,48,0.057)!important}
-.bk.light .bk-sndp{box-shadow:0 18px 40px rgba(20,28,44,0.158)}
-.bk.light .bk-snd input[type=range]:focus-visible{outline:2px solid rgba(24,32,48,0.550)}
-.bk.light .bk-snd .sw i{background:#171717}
-.bk.light .bk-snd .sw:focus-visible{outline:2px solid rgba(24,32,48,0.550)}
 .bk.light .bk-fl{box-shadow:0 2px 8px rgba(20,28,44,0.122)}
 .bk.light .bk-fns .bk-fn{background:color-mix(in srgb,var(--bg,#eaecf2) 82%,transparent)}
 .bk.light .bk-stok:hover{background:color-mix(in srgb,var(--fg,#141922) 9%,transparent)}
 .bk.light .bk-stok:focus-visible{outline:2px solid var(--fg,#141922)}
-.bk.light .bk-sglab{background:var(--raise,#e8ebf1)}
-.bk.light .bk-stip{background:var(--raise,#e8ebf1)}
 /* Support discs use a light neutral base instead of the dark fallback. */
 .bk.light{--support-disc-base:#f4f5f8}
 .bk.light .bk-sbub{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
@@ -161,7 +141,6 @@
 .bk.light .bk-card,.bk.light .bk-ed-wrap,.bk.light .bk-tc{background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgba(24,32,48,.05)!important}
 .bk.light .bk-piece,.bk.light .bk-champ,.bk.light .bk-spot{background:#fafbfc!important;border:1px solid var(--line)!important}
 .bk.light .bk-wsec,.bk.light .bk-wsec:hover{background:transparent!important;border:0!important;box-shadow:none!important}
-.bk.light .bk-kpis,.bk.light .bk-kpi{border-color:var(--line)!important}
 .bk.light svg text[fill="#fff"]{fill:#1c2230}
 .bk.light svg text[fill="#8b96ab"],.bk.light svg tspan[fill="#8b96ab"]{fill:#5a6478}
 .bk.light .bk-fl,.bk.light .bk-fn{text-shadow:none;color:#1c2230}
@@ -173,7 +152,7 @@
 .bk.light .bk-wtoast>div{background:#1c2230;color:#f4f5f8}
 .bk.light .bk-tabs{background:rgba(24,32,48,.05)!important;border-color:var(--line)!important}
 .bk.light .bk-tab[aria-selected=true],.bk.light .bk-tab[data-tab][aria-selected=true]{background:#f8f9fb!important;box-shadow:0 1px 2px rgba(24,32,48,.1),inset 0 0 0 1px var(--line)!important;color:#1c2230}
-.bk.light .bk-findbtn,.bk.light .bk-themebtn,.bk.light .bk-music,.bk.light .bk-jumpbtn{background:rgba(24,32,48,.05)!important;border-color:var(--line)!important;opacity:1}
+.bk.light .bk-findbtn,.bk.light .bk-themebtn,.bk.light .bk-jumpbtn{background:rgba(24,32,48,.05)!important;border-color:var(--line)!important;opacity:1}
 .bk.light .bk-title,.bk.light .bk-title.wish{color:#1a1f2b}
 .bk.light .bk-fg>i{background:color-mix(in srgb,var(--c) 10%,transparent)}
 .bk.light .bk-tools .bk-afs,.bk.light .bk-sch .bk-sc,.bk.light .bk-wchip,.bk.light .bk-fmode{border-color:var(--line)!important}
