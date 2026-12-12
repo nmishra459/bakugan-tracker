@@ -15,4 +15,4 @@ Support has a separate G-Power bonus column. Gear and BakuNano references use ac
 
 Metric switches use the existing regroup, filter and ranking transitions in both directions. The desktop distribution retains the same ball nodes when changing scales; mobile uses the strip filter fade. Reduced-motion preferences suppress transitions.
 
-Piece cards retain the original price and three-stat layout. G-Power appears beneath the price; detailed candidate information and estimated power rank are available on the reading. The G insignia is used as a numeric unit or a standalone icon, not alongside the full G-Power label.
+Piece cards retain the original price and three-stat layout. G-Power appears beneath the price; detailed candidate information and estimated power rank are available on the reading. G-Power uses plain text labels and ordinary G units. The metric switch shares the Bakugan/Support sliding selection indicator, including reduced-motion support.
