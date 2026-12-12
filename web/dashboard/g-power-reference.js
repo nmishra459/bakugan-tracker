@@ -254,10 +254,10 @@ const powerScore=r=>describe(r).score;
 const rankLabel=r=>{const d=describe(r);return d.score===null?d.text+(d.provisional?'*':''):d.score+'G'+(d.provisional?'*':'');};
 const matches=(r,n,tab=r.tab)=>describe(r,tab).markings.includes(Number(n));
 const iconHTML='<svg class="bk-glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M46 12H21L10 23V43L21 54H46L54 46V29H32V37H45V43L41 47H25L19 41V26L25 20H46Z" fill="currentColor"/></svg>';
-const paint=(el,r)=>{
+const paint=(el,r,{unit:showUnit=true}={})=>{
  const d=describe(r);el.replaceChildren();el.classList.add('bk-power');el.classList.toggle('provisional',d.provisional);
- const text=document.createElement('span');text.textContent=d.text;
- if(!['—','N/A','unmarked','unreadable'].includes(d.text)){const unit=document.createElement('span');unit.className='bk-power-unit';unit.innerHTML=iconHTML;el.append(unit);}
+ const text=document.createElement('span');if(showUnit)text.textContent=d.text;else {const parts=d.text.split(/(?<=[/+])/);parts.forEach((part,i)=>{if(i)text.append(document.createElement('wbr'));text.append(part);});}
+ if(showUnit&&!['—','N/A','unmarked','unreadable'].includes(d.text)){const unit=document.createElement('span');unit.className='bk-power-unit';unit.innerHTML=iconHTML;el.append(unit);}
  el.append(text);if(d.provisional){const tag=document.createElement('sup');tag.textContent='*';el.append(tag);}
  el.title=d.detail;el.setAttribute('aria-label',d.detail);
  return d;

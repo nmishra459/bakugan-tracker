@@ -1007,8 +1007,11 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         await page.evaluate(mode=>document.querySelector('#display-case [data-mode='+mode+']').click(),mode);
         await page.waitForFunction(()=>document.querySelector('#display-case .bk-fz.moving'));
       }
+      // Brawl is lazily mounted; activate its visible arena before exercising controls.
+      await page.locator('[data-draw=brawl]').scrollIntoViewIfNeeded();
+      await page.locator('[data-draw=brawl] .bk-fighter').first().waitFor();
       for(const metric of ['price','power']){
-        await page.evaluate(metric=>document.querySelector('[data-brawl='+metric+']').click(),metric);
+        await page.locator('button[data-brawl='+metric+']').click();
         await page.waitForFunction(()=>document.querySelector('.bk-arena.bk-fadein'));
       }
       assert.deepEqual(errors,[]);
@@ -1026,6 +1029,38 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
           const animation=await page.locator('#all-pieces .bk-strips').evaluate(e=>getComputedStyle(e).animationName);
           assert.equal(animation,motion==='reduce'?'none':'bkrefade');
         }
+        assert.deepEqual(errors,[]);
+      }finally{await ctx.close();}
+    }
+  });
+
+  await t.test('Piece cards retain the three-stat layout and compact power reading',async()=>{
+    for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+      const {ctx,page,errors}=await open(browser,url,viewport);
+      try{
+        await page.waitForFunction(()=>dash.data('all').status==='ok'&&dash.data('facts').status==='ok'&&dash.data('support').status==='ok');
+        const id=await page.evaluate(()=>{const r=dash.data('all').data.find(r=>r.bakugan==='Boulderon'&&bkPowerReference.describe(r).text.includes('/'))||dash.data('all').data.find(r=>bkPowerReference.describe(r).text.includes('/'));bkOpen(r);return r.id;});
+        assert.ok(id);
+        const card=page.locator('.bk-tc');
+        await card.waitFor();
+        assert.equal(await card.locator('.bk-tc-stat').count(),3);
+        assert.deepEqual(await card.locator('.bk-tc-stat .l').allTextContents(),['Rank','Beats','Copies']);
+        assert.equal(await card.locator('.bk-tc-power .l').textContent(),'G-Power');
+        assert.equal(await card.locator('.bk-tc-power svg,.bk-tc-power-note').count(),0);
+        const reading=card.locator('.bk-tc-power .v');
+        assert.match(await reading.textContent(),/\d+\/\d+/);
+        assert.ok(await card.locator('.bk-tc-power-status').isVisible());
+        assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'power does not overflow the card');
+        assert.equal(await card.locator('.bk-tc-power').evaluate(el=>el.previousElementSibling.classList.contains('bk-tc-val')),true);
+        await page.keyboard.press('Escape');
+        await page.evaluate(()=>bkOpen(dash.data('support').data.find(r=>r.type==='Trap')));
+        await card.waitFor();
+        assert.equal(await card.locator('.bk-tc-power .v').textContent(),'N/A');
+        assert.ok(await card.locator('.bk-tc-stat').count()<=3);
+        assert.equal(await card.locator('.bk-tc-power-status').count(),0);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('button[data-metric=power] svg,button[data-brawl=power] svg,th[data-field=gPower] svg,th[data-sk=gPower] svg').count(),0);
+        assert.equal(await page.locator('#display-case button[data-mode=power] .bk-icon-label').textContent(),'Power');
         assert.deepEqual(errors,[]);
       }finally{await ctx.close();}
     }
