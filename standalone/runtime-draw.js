@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  window.bkCreateDrawScheduler = function () {
+  window.bkCreateDrawScheduler = function (readData) {
   // ---- drawings ----
   const draws = new Map(), made = new WeakMap(), widths = new WeakMap();
   let pending = null, frame = 0;
@@ -24,7 +24,7 @@
         if (spec.update) spec.update(el, made.get(el));
       }
       const src = (el.dataset.source || '').split(/\s+/).filter(Boolean);
-      if (src.length && src.every((s) => dash.data(s).status === 'ok')) el.classList.remove('dash-skeleton');
+      if (src.length && src.every((s) => readData(s).status === 'ok')) el.classList.remove('dash-skeleton');
     } catch (e) {
       console.error('draw ' + el.dataset.draw, e);
       if (typeof spec === 'object' && spec.unmount) { try { spec.unmount(el, made.get(el)); } catch (_) {} }

@@ -13,7 +13,7 @@ const TABS = [
 {id: 'support', name: 'Support', label: 'Support', sheetId: 9100, support: true}];
 const ATTRS = ['', 'Pyrus', 'Darkus', 'Aquos', 'Ventus', 'Subterra', 'Haos'];
 const SEASONS = ['', ...window.bkSchema.seasons.filter((x) => x !== 'BakuTech')];
-const ABBR = {'Battle Brawlers': 'BB', 'New Vestroia': 'NV', 'Gundalian Invaders': 'GI', 'Mechtanium Surge': 'MS'};
+const ABBR = window.bkDom.seasonAbbreviations;
 // Sheet columns: A #, B Bakugan, C Attribute, D Finish / Edition, E Notes, F Value, G Season (B2 only, from the Seasons tab).
 const COLS = [{k: 'bakugan', c: 'B', label: 'Bakugan'}, {k: 'attribute', c: 'C', label: 'Attribute', opts: ATTRS},
 {k: 'finish', c: 'D', label: 'Finish / Edition'}, {k: 'notes', c: 'E', label: 'Notes'}, {k: 'value', c: 'F', label: 'Value'},
@@ -25,7 +25,7 @@ const SCOLS = [{k: 'name', c: 'B', label: 'Name'}, {k: 'type', c: 'C', label: 'T
 {k: 'value', c: 'G', label: 'Value'}, {k: 'notes', c: 'H', label: 'Notes'}];
 const colsOf = (t) => (t.support ? SCOLS : COLS.filter((c) => !c.onlySeason || t.season));
 const nameOf = (r) => r.bakugan || r.name || '';
-const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const {mk} = window.bkDom;
 const E = {tab: 'priced', q: '', msg: null};
 const local = window.bkCollectionPersistence;
 let localBusy = false;
