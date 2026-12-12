@@ -1,11 +1,14 @@
 # G-Power
 
-An asterisk marks a provisional reading. The editor shows it directly in the input without silently saving an estimate. Select a candidate or enter the actual printed marking to record it. A range summarizes manufacturing alternatives, not readings on one wheel. Split upper/lower alternatives are not paired by guessing.
+An asterisk marks provisional readings. In Edit, select a candidate or enter a printed marking to record it. A range summarizes alternatives, not a wheel. Blank markings are preserved until edited.
 
-Inventory Table sorts on the highest comparable recorded or provisional reading. The G-Power inventory view includes a distribution and tiers; filters apply to both. Showcase has G-Power leaders by attribute and overall. Breakdown includes recorded, provisional, missing and comparable counts with attribute, season and treatment breakdowns. Brawl defaults to G-Power and can switch back to value. Ranking and charts use the highest documented candidate or wheel reading, and exclude conditional, unknown and unmarked powers. Rankings are estimates, not game outcomes.
+- Breakdown: choose G-Power alongside Attribute, Season, Price and Mold. The existing packed-ball chart, donut, attribute and season highlights and zoom controls group pieces by G-Power tier. Donut proportions represent piece counts.
+- Inventory: switch Value / G-Power to use the same distribution chart, tiers, compact layout, filters and table with power instead of price. The G-Power chart displays comparable readings and median per band; unranked pieces remain in the tier list and table.
+- Showcase: select G-Power independently of By attribute / Overall. Existing cards, attribute bars, filters and strongest/weakest order are reused. Support remains a separate collection category.
+- Brawl can compare G-Power or value. Support bonuses are displayed separately and are not included in Bakugan rankings.
 
-Support has a separate G-Power bonus column. Gear and BakuNano references use the accent, while Mobile Assaults and Battle Suits use their attribute. Traps are N/A. Support bonuses are never mixed into Bakugan rankings.
+Rankings use the highest recorded or provisional reading (including the highest wheel reading). Conditional boosts, split markings, unmarked and missing powers are not ranked. Medians based on provisional readings are marked with an asterisk. Rankings are estimates, not game outcomes.
 
-Use `0` for a printed zero, `unmarked` or `unreadable` where appropriate, `650/700/750` for multiple readings on a wheel, `670+130/210` for a BakuMutant, and `820+100` for a conditional boost. Preserve repeated wheel readings. CSV export separates recorded and provisional values. Search `650G` for a recorded or provisional marking; in Edit, `g:missing` identifies pieces without recorded markings.
+Use `0` for printed zero, `unmarked` or `unreadable` where appropriate, `650/700/750` for a wheel, `670+130/210` for a split marking, and `820+100` for a conditional boost. CSV exports separate recorded and provisional readings. Search `650G` for a matching marking; Edit's `g:missing` identifies unrecorded pieces.
 
-Older backups are migrated on load. Web and desktop share the same editor. Update both before syncing; see [sync compatibility](SYNC.md#g-power-schema-compatibility).
+Support has a separate G-Power bonus column. Gear and BakuNano references use accent; Mobile Assaults and Battle Suits use attribute. Traps are N/A. Older backups migrate on load. Update all clients before syncing.

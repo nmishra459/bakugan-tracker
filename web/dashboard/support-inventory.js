@@ -7,7 +7,7 @@ const isw = inv ? [...inv.querySelectorAll('[data-iside]')] : [];
 let side = 'bakugan';
 // Switching sides crossfades: the old side stays where it is and fades out over the new one as it fades in,
 // while the section's height glides from one to the other.
-const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); } else { try { dash.draw('swarm'); dash.draw('tierlist'); } catch (e) {} } };
+const swapSide = (s) => { side = s; isw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iside === s))); inv.classList.toggle('side-sup', s === 'support'); if (s === 'support') { dash.draw('supTable'); dash.draw('supSwarm'); dash.draw('supTiers'); } else { try { dash.draw('swarm'); dash.draw('tierlist');dash.draw('powerCoverage'); } catch (e) {} } };
 const ghosts = [];
 const clearGhosts = () => { ghosts.splice(0).forEach((e) => { e.classList.remove('bk-ghost'); ['display', 'position', 'top', 'left', 'width', 'margin', 'opacity', 'z-index'].forEach((k) => e.style.removeProperty(k)); }); };
 const setSide = (s, quiet) => {
@@ -203,7 +203,7 @@ ev.stopImmediatePropagation();
 const rs = shown();
 const head = ['#', 'Name', 'Type', 'Season', 'Attribute', 'Accent', 'Notes', 'G-Power', 'Provisional G-Power candidates', 'Value (USD)'];
 const body = rs.map((r) => [r.num, r.name, r.type, r.season, r.attribute, r.accent, r.notes,r.gPowerText,r.gPowerText?'':window.bkPowerReference.details(window.bkPowerReference.lookup(r)), r.value].map(cell).join(','));
-const csv = '﻿' + [head.join(','), ...body, ['', 'Total', '', '', '', '', '', '', sum(rs)].join(',')].join('\r\n');
+const csv = '﻿' + [head.join(','), ...body, ['', 'Total', '', '', '', '', '', '', '', sum(rs)].join(',')].join('\r\n');
 const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const name = 'bakugan-support-' + stamp + '.csv', blob = new Blob([csv], {type: 'text/csv'});
 try { const dl = await runtime.use('downloads'); if (dl) await dl.save({filename: name, data: blob}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } } catch (e) {}

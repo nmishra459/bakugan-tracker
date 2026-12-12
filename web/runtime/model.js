@@ -66,7 +66,7 @@ return clone(snapshot);
 const reserved = new Set(['bk-collection-restore-v1','bk-collection-restore-v2','__proto__','constructor','prototype']);
 // Dashboard preferences a backup may carry, each with the only values the dashboard writes.
 const prefs = {
-'bk-theme':['light','dark'], 'bk-pview':['tiers','table','power'], 'bk-spview':['tiers','table'], 'bk-iside':['bakugan','support'],
+'bk-theme':['light','dark'], 'bk-pview':['tiers','table','power'], 'bk-inventory-metric':['value','power'], 'bk-showcase-metric':['value','power'], 'bk-spview':['tiers','table'], 'bk-iside':['bakugan','support'],
 'bk-cview':['champs','shelf'], 'bk-ckind':['bakugan','support','power'], 'bk-bkind':['bakugan','support'],
 'bk-wsub':['bakugan','support','cards'], 'bk-wsize':['s','m','l'], 'bk-tier-compact':['0','1']
 };

@@ -16,7 +16,15 @@ const {filterBar} = window.bkFilters;
 // One filter bar for the whole Pieces section, made up front so it works whichever view is showing.
 // The shelf (under Top Pieces > Overall) has its own filter bar.
 const shelfF = filterBar(document.querySelector('#attribute-champions .bk-tpv[data-cv=shelf]'), () => { dash.draw('shelf'); });
-tierF = filterBar(document.getElementById('all-pieces'), () => { ['tierlist', 'swarm', 'shelf', 'shelfNote', 'table','powerInventory'].forEach((n) => dash.draw(n)); });
+tierF = filterBar(document.getElementById('all-pieces'), () => { ['tierlist', 'swarm', 'shelf', 'shelfNote', 'table','powerCoverage'].forEach((n) => dash.draw(n)); });
+dash.draw('powerCoverage',el=>{
+ const M=window.bkPowerMetric,d=dash.data('all');
+ el.hidden=M.get('inventory')!=='power'||d.status!=='ok';
+ if(el.hidden)return;
+ const rows=d.data.filter(tierF.pass),c=M.counts(rows);
+ el.textContent=c.comparable+'/'+rows.length+' ranked · '+c.provisional+' provisional*';
+ el.title='* Provisional G-Powers. Highest recorded or candidate reading; conditional and missing readings remain unranked.';
+});
 // Export: the Inventory, as filtered, downloads as a CSV that opens in Excel or Sheets.
 {
 const btn = document.getElementById('bk-export');
@@ -68,7 +76,7 @@ if (tip._r === r) { tip.hidden = false; return; } tip._r = r; tip.replaceChildre
 const a = document.createElement('div'); a.style.fontWeight = '600'; a.textContent = r.bakugan;
 const b = document.createElement('div'); b.className = 't2'; b.textContent = [r.attribute, r.finish, r.notes].filter(Boolean).join(' · ') || 'Standard';
 const c = document.createElement('div'); c.textContent = (r.value == null ? 'No value' : money(r.value)) + (r.tab === 'Priced' ? '' : ' · ' + r.tab);
-tip.append(a, b, c); tip.hidden = false;
+const gp=window.bkPowerReference.describe(r);if(gp.text!=='—')c.append(' · '+gp.text+(['unmarked','unreadable'].includes(gp.text)?'':' G')+(gp.provisional?'*':''));tip.append(a,b,c);tip.hidden=false;
 };
 const tipMove = (el, tip, x, y, w) => { tip.style.left = Math.max(0, Math.min(x + 14, w - 240)) + 'px'; tip.style.top = Math.max(0, y - 74) + 'px'; };
 const showTip = (el, tip, r, x, y) => {

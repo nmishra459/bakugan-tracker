@@ -9,7 +9,8 @@ if (window.bkLater(el, st, 'tierlist')) return;
 const t = dash.data('tierList'), a = dash.data('all');
 if (t.status === 'error' || a.status === 'error') { el.textContent = 'The tier list could not load.'; return; }
 if (t.status !== 'ok' || a.status !== 'ok') { if (!el.childElementCount) el.textContent = '—'; return; }
-const on = st.f.active(), sig = st.f.sig();
+const M=window.bkPowerMetric,power=M.get('inventory')==='power',score=power?M.score:r=>r.value,defs=power?M.tiers:TL,fmt=power?M.label:r=>money(r.value);
+const on = st.f.active(), sig = st.f.sig()+'|'+power;
 const matching = a.data.filter(st.f.pass);
 const pieceKey = p => JSON.stringify([p.id,p.value,p.finish,p.bakugan,p.attribute,p.group,p.notes,p.season,p.tab,p.variant,p.mold,p.gPowerText]);
 const key = sig + '#' + matching.map(pieceKey).join('|');
@@ -27,18 +28,20 @@ let k = 0, created = 0, reused = 0;
 // Detached filtered pieces remain available for the next filter; listeners follow current row data.
 const liveIds = new Set(a.data.map(p=>p.id));
 for (const id of st.chips.keys()) if (!liveIds.has(id)) st.chips.delete(id);
-const eligible = matching.filter(p => p.value != null && p.value >= 0);
+const eligible=matching.filter(p=>score(p)!=null&&score(p)>=0);
+const tierRows=power?M.keys.map(tier=>({tier})):t.data;
 // Sort once and partition once; every matching piece still gets its full artwork and animation.
-const buckets = new Map(t.data.map(row => [row.tier, []]));
-const ranges = t.data.map(row => ({tier: row.tier, lo: TL[row.tier][2], hi: TL[row.tier][3]}));
-for (const p of eligible.slice().sort((x,y)=>y.value-x.value||x.bakugan.localeCompare(y.bakugan))) {
-  const range = ranges.find(r=>p.value>=r.lo&&p.value<r.hi);
+const buckets = new Map(tierRows.map(row=>[row.tier,[]]));
+const ranges=tierRows.filter(row=>row.tier!=='U').map(row=>({tier:row.tier,lo:defs[row.tier][2],hi:defs[row.tier][3]}));
+for (const p of eligible.slice().sort((x,y)=>score(y)-score(x)||x.bakugan.localeCompare(y.bakugan))) {
+  const range = ranges.find(r=>score(p)>=r.lo&&score(p)<r.hi);
   if (range) buckets.get(range.tier).push(p);
 }
-const total = d3.sum(eligible, p => p.value);
-const median = d3.median(eligible, p => p.value);
-el.replaceChildren(...t.data.map((row) => {
-const [col, range, lo, hi] = TL[row.tier];
+if(power)buckets.set('U',matching.filter(p=>score(p)==null));
+const total=d3.sum(eligible,score);
+const median=d3.median(eligible,score);
+el.replaceChildren(...tierRows.map((row) => {
+const [col, range, lo, hi] = defs[row.tier];
 const wrap = document.createElement('div'); wrap.className = 'bk-tlrow'; wrap.dataset.tier = row.tier;
 const badge = document.createElement('div'); badge.className = 'bk-tlbadge'; badge.style.background = col;
 badge.style.boxShadow = 'inset -1px 0 0 rgba(0,0,0,.2)';
@@ -47,7 +50,8 @@ const r = document.createElement('div'); r.className = 'r'; r.textContent = rang
 const c = document.createElement('div'); c.className = 'c';
 const pcs = buckets.get(row.tier);
 const cp = document.createElement('span'), cv = document.createElement('span');
-if (on) { cp.textContent = pcs.length; cv.textContent = money(d3.sum(pcs, (p) => p.value)); }
+if(power){cp.textContent=pcs.length;const med=M.median(pcs);cv.textContent=med===null?'—':M.fmt(med)+(pcs.some(r=>window.bkPowerReference.describe(r).provisional)?'*':'');}
+else if (on) { cp.textContent = pcs.length; cv.textContent = money(d3.sum(pcs, (p) => p.value)); }
 else {
 cp.dataset.source = 'tierList'; cp.dataset.field = 'pieces'; cp.dataset.where = 'tier=' + row.tier; cp.textContent = row.pieces;
 cv.dataset.source = 'tierList'; cv.dataset.field = 'value'; cv.dataset.where = 'tier=' + row.tier; cv.textContent = money(row.value);
@@ -57,15 +61,15 @@ const chips = document.createElement('div'); chips.className = 'bk-chips';
 // The compact header mirrors the phone Price Spread bands; individual pieces stay unlabeled.
 const head = document.createElement('div'); head.className = 'bk-compact-head';
 const n = document.createElement('span'); n.className = 'n'; n.style.color = col; n.textContent = range;
-if (median != null && median >= lo && median < hi) n.append(Object.assign(document.createElement('em'), {textContent:'median ' + money(median)}));
-const value = d3.sum(pcs,p=>p.value);
-const count = document.createElement('span'); count.className = 'k'; count.textContent = pcs.length + ' pcs' + (value && total ? ' · ' + Math.round(value/total*100) + '%' : '');
-const amount = document.createElement('b'); amount.textContent = money(value);
+if (row.tier!=='U'&&median != null && median >= lo && median < hi) n.append(Object.assign(document.createElement('em'), {textContent:'median '+(power?M.fmt(median):money(median))}));
+const value=d3.sum(pcs,score);
+const count = document.createElement('span'); count.className = 'k'; count.textContent = pcs.length+' pcs'+(power?(matching.length?' · '+Math.round(pcs.length/matching.length*100)+'%':''):(value&&total?' · '+Math.round(value/total*100)+'%':''));
+const amount = document.createElement('b'); amount.textContent=power?cv.textContent:money(value);
 head.append(n,count,amount);
 wrap.dataset.count = pcs.length;
 wrap.classList.toggle('bk-tier-empty', !pcs.length);
 pcs.forEach((p, index) => {
-const fingerprint=pieceKey(p);
+const fingerprint=pieceKey(p)+'|'+power;
 let entry=st.chips.get(p.id);
 if (!entry) {
  const chip=document.createElement('span'), dot=document.createElement('i'), nm=document.createElement('span'), pr=document.createElement('b');
@@ -80,10 +84,10 @@ entry.row=p;
 const {chip,dot,nm,pr}=entry;
 if(entry.fingerprint!==fingerprint){
  entry.fingerprint=fingerprint;
- chip.setAttribute('aria-label',[p.attribute,p.finish,p.bakugan,money(p.value)].filter(Boolean).join(' '));
+ chip.setAttribute('aria-label',[p.attribute,p.finish,p.bakugan,fmt(p)].filter(Boolean).join(' '));
  chip.title=[p.attribute,p.finish,p.notes,window.bkPowerReference.rankLabel(p)].filter(Boolean).join(' · ');
  const b=cssBall(p);dot.className=('dot '+b.cls).trim();dot.style.setProperty('--c',b.c);dot.style.background=ballBg(p);
- nm.textContent=(p.finish?p.finish+' ':'')+p.bakugan;pr.textContent=money(p.value);
+ nm.textContent=(p.finish?p.finish+' ':'')+p.bakugan;pr.textContent=fmt(p);
 }
 chip.classList.toggle('bk-tier-extra',pcs.length>LIMIT+5&&index>=LIMIT);
 chip.style.setProperty('--d',Math.min(k++*12,1400)+'ms');

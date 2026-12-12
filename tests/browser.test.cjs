@@ -647,7 +647,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     await page.waitForFunction(()=>window.bkBallArt&&window.bk&&window.dash.data('wishlist').status==='ok');
     const icons=page.locator('button.bk-icon-switch');
     assert.equal(await icons.count(),12);
-    assert.equal(await page.locator('button.bk-icon-switch[data-pv=power]').count(),1);
+    assert.equal(await page.locator('button.bk-icon-switch[data-mode=power]').count(),1);
     for(const button of await icons.all()){
       const label=await button.getAttribute('aria-label');
       assert.equal(await button.locator('.bk-icon-label').textContent(),label);
@@ -904,28 +904,59 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     }finally{await ctx.close();}
   });
 
-  await t.test('G-Power references, distribution, tiers and Showcase are integrated',async()=>{
-    const {ctx,page,errors}=await open(browser,url,{width:1280,height:900});
-    try{
-      await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
-      await page.locator('.bk-tab[data-tab=config]').click();
-      const provisional=page.locator('.bk-ed .bk-provisional-input').first();
-      await provisional.waitFor();assert.match(await provisional.getAttribute('placeholder'),/\*$/);
-      assert.equal(await page.locator('.bk-ed .bk-power-hint').count(),0);
-      await page.locator('.bk-tab[data-tab=collection]').click().catch(async()=>{await page.locator('.bk-tab').first().click();});
-      await page.locator('[data-pv=power]').filter({hasText:'G-Power'}).first().click();
-      await page.locator('[data-draw=powerInventory] .bk-power-band').first().waitFor();
-      assert.equal(await page.locator('[data-draw=powerInventory] .bk-power-tier').count(),7);
-      await page.locator('[data-draw=powerInventory] .bk-power-tier summary').first().click();
-      await page.locator('[data-ck=power]').click();
-      await page.locator('[data-draw=powerChamps] .bk-power-rankrow').first().waitFor();
-      await page.locator('.bk-cvsw [data-cv=shelf]').click();
-      await page.locator('[data-draw=powerShelf] .bk-power-rankrow').first().waitFor();
-      await page.locator('.bk-power-breakdown summary').click();
-      await page.locator('[data-draw=powerBreakdown] select').selectOption('season');
-      await page.locator('[data-draw=powerBreakdown] .bk-power-group').first().waitFor();
-      assert.deepEqual(errors,[]);
-    }finally{await ctx.close();}
+  await t.test('G-Power uses the native Breakdown, swarm, tiers and Showcase renderers',async()=>{
+    for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+      const {ctx,page,errors}=await open(browser,url,viewport);
+      try{
+        await page.waitForFunction(()=>bkCollectionPersistence.ready()&&dash.data('all').status==='ok');
+        await page.locator('.bk-tab[data-tab=config]').click();
+        const provisional=page.locator('.bk-ed .bk-provisional-input').first();
+        await provisional.waitFor();assert.match(await provisional.getAttribute('placeholder'),/\*$/);
+        assert.equal(await page.locator('.bk-ed .bk-power-hint').count(),0);
+        await page.locator('.bk-tab[data-tab=collection]').click();
+        const expected=await page.evaluate(()=>({all:dash.data('all').data.length,ranked:dash.data('all').data.filter(r=>bkPowerMetric.score(r)!==null).length}));
+        await page.locator('#display-case [data-mode=power]').click();
+        await page.locator('#display-case .bk-dv[data-v=power].on .bk-donut svg path').first().waitFor();
+        await page.waitForFunction(()=>document.querySelector('#display-case .bk-dv[data-v=power].on .bk-dc .v').textContent===String(dash.data('all').data.length));
+        assert.ok(await page.locator('#display-case .bk-dcase:not(.bk-scase) .bk-fb').count()>0);
+        await page.locator('#display-case [data-mode=price]').click();
+        await page.locator('#display-case .bk-dv[data-v=price].on').waitFor();
+        await page.locator('[data-metric-scope=inventory] [data-metric=power]').click();
+        await page.waitForFunction(()=>document.querySelectorAll('#tier-list .bk-tlrow').length===7);
+        assert.equal(await page.locator('#tier-list .bk-tlrow[data-tier=U]').count(),1);
+        assert.equal(await page.locator('#tier-list .bk-tlrow').evaluateAll(rows=>rows.reduce((n,r)=>n+Number(r.dataset.count),0)),expected.all);
+        assert.equal(await page.locator('#all-pieces [data-metric=power]').getAttribute('aria-pressed'),'true');
+        if(viewport.width>600){
+          await page.waitForFunction(n=>document.querySelectorAll('#all-pieces .bk-swarm .bk-sb:not(.out)').length===n,expected.ranked);
+          await page.locator('#bk-tier-compact').click();
+          await page.locator('#tier-list .bk-compact-head').first().waitFor();
+          await page.locator('#bk-tier-compact').click();
+        }else{
+          await page.waitForFunction(n=>document.querySelectorAll('#all-pieces .bk-swarm .bk-strips .dots button').length===n,expected.ranked);
+        }
+        await page.locator('#all-pieces [data-pv=table]').click();
+        await page.waitForFunction(()=>document.querySelector('#all-pieces th[data-field=gPower]').getAttribute('aria-sort')==='descending');
+        await page.locator('#all-pieces [data-metric=value]').click();
+        await page.waitForFunction(()=>document.querySelector('#all-pieces th[data-field=value]').getAttribute('aria-sort')==='descending');
+        await page.locator('#all-pieces [data-pv=tiers]').click();
+        await page.locator('[data-metric-scope=showcase] [data-metric=power]').click();
+        await page.locator('#attribute-champions .bk-champs .bk-champ .pr').first().waitFor();
+        assert.match(await page.locator('#attribute-champions .bk-champs .bk-champ .pr').first().textContent(),/\d+G\*?$/);
+        assert.equal(await page.locator('#attribute-champions .bk-cksw button').count(),2);
+        await page.locator('#attribute-champions .bk-cvsw [data-cv=shelf]').click();
+        await page.locator('#attribute-champions .bk-tpv.on .bk-shelf .bk-piece').first().waitFor();
+        assert.match(await page.locator('#attribute-champions .bk-tpv.on .bk-piece .pr').first().textContent(),/\d+G\*?$/);
+        await page.locator('#bk-ssort').click();
+        assert.equal(await page.locator('#bk-ssort .lo').textContent(),'Weakest');
+        await page.locator('#attribute-champions [data-ck=support]').click();
+        await page.locator('#attribute-champions .bk-tpv.on .bk-supshelf .bk-piece').first().waitFor();
+        assert.equal(await page.locator('[data-metric-scope=showcase]').isVisible(),false);
+        await page.locator('#attribute-champions [data-ck=bakugan]').click();
+        assert.equal(await page.locator('[data-metric-scope=showcase] [data-metric=power]').getAttribute('aria-pressed'),'true');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal page overflow');
+        assert.deepEqual(errors,[]);
+      }finally{await ctx.close();}
+    }
   });
 
   await t.test('Removing a wishlist photo keeps remaining gallery visible without reload',async()=>{

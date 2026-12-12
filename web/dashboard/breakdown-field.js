@@ -31,7 +31,7 @@ update: (el, st) => {
 const d = dash.data('all');
 if (failed(el, d, 'The pieces could not load.')) return;
 // Nothing changed (same width, grouping and pieces): keep the layout as it is rather than working it out again.
-const fkey = JSON.stringify([el.parentElement.clientWidth, st.mode, d.data.map((r) => [r.id, r.bakugan, r.attribute, r.group, r.tab, r.season, r.finish, r.notes, r.value])]);
+const fkey = JSON.stringify([el.parentElement.clientWidth, st.mode, d.data.map((r) => [r.id, r.bakugan, r.attribute, r.group, r.tab, r.season, r.finish, r.notes, r.value, r.gPowerText])]);
 if (!el.parentElement.clientWidth || (st.fkey === fkey && !st.regroup && el.childElementCount)) return;
 st.fkey = fkey;
 // Wide screens: the round case on the left, a list of the groups beside it, so the card's width isn't wasted.
@@ -57,6 +57,7 @@ const seasonOf = (r) => (r.tab === 'BakuTech' ? 'BakuTech' : r.season || '');
 let defsG;
 if (st.mode === 'season') defsG = SEAS.map((s) => ({key: s || 'other', label: s || 'Other', color: SEASON_C[s] || '#8b96ab', test: (r) => seasonOf(r) === s, subs: SUBS[s]}));
 else if (st.mode === 'price') defsG = ['S', 'A', 'B', 'C', 'D', 'F'].map((t) => ({key: t, label: t + ' · ' + TL[t][1], color: TL[t][0], test: (r) => tierOf(r.value) === t}));
+else if(st.mode==='power') defsG=window.bkPowerMetric.keys.map(k=>({key:k,label:window.bkPowerMetric.tiers[k][1],color:window.bkPowerMetric.tiers[k][0],test:r=>window.bkPowerMetric.tier(r)===k}));
 else if (st.mode === 'mold') {
 const cnt = d3.rollup(pieces, (v) => v.length, (r) => window.bkMold(r.bakugan));
 const big = [...cnt].filter(([, n]) => n >= 4).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m);
@@ -69,7 +70,7 @@ else defsG = ['Pyrus', 'Aquos', 'Darkus', 'Haos', 'Subterra', 'Ventus', 'Attribu
 groups = defsG.map((g) => ({...g, items: pieces.filter(g.test)})).filter((g) => g.items.length);
 
 // ---- layout: pack each cluster round, then pack the clusters round too (room under each for its label) ----
-const wt = (r) => Math.pow(Math.max(r.value || 0, 3), .85);
+const wt = (r) => Math.pow(Math.max(st.mode==='power'?(window.bkPowerMetric.score(r)??150)/5:r.value||0,3),.85);
 const packItems = (items) => {
 // Biggest balls first: front-chain packing then grows outward evenly, so each cluster fills a round outline.
 const ns = items.slice().sort((a, b) => wt(b) - wt(a) || String(a.id).localeCompare(String(b.id))).map((r) => ({piece: r, r: Math.sqrt(wt(r)) + .45}));
@@ -189,7 +190,7 @@ e.style.setProperty('--x', g.cx + 'px'); e.style.setProperty('--y', g.cy + 'px')
 let lab = st.lEls.get(g.key);
 if (!lab) { lab = document.createElement('div'); lab.className = 'bk-fl enter'; lab.append(document.createElement('b'), document.createElement('small')); stage.querySelector('.bk-fls').append(lab); st.lEls.set(g.key, lab); const L0 = lab; requestAnimationFrame(() => requestAnimationFrame(() => L0.classList.remove('enter'))); }
 lab.style.setProperty('--c', g.color); lab.style.setProperty('--x', g.cx + 'px'); lab.style.setProperty('--y', (g.cy - g.rr) + 'px');
-lab.querySelector('b').textContent = g.label; lab.querySelector('small').textContent = money(g.total) + ' · ' + g.items.length;
+lab.querySelector('b').textContent = g.label; lab.querySelector('small').textContent = st.mode==='power'?g.items.length+' pcs':money(g.total)+' · '+g.items.length;
 lab.classList.toggle('nolab', !g.lab);
 
 if (e.classList.contains('enter')) requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('enter')));
