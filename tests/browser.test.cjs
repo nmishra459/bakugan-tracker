@@ -515,7 +515,7 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
     assert.ok((await local()).every(u=>u.startsWith('blob:')));
     assert.equal(await page.evaluate(()=>localStorage.getItem('bk-wsize')),'l');
     // Restoring the same archive again lands in the same place.
-    const once=await exportNow();await restoreZip();assert.deepEqual(await exportNow(),once);
+    const once=await exportNow();assert.deepEqual(once.settings,prefs,'restore must preserve exact saved preferences');await restoreZip();assert.deepEqual(await exportNow(),once);
     // Survives a reload, photos included.
     await page.reload();await ready();
     assert.ok((await local()).every(u=>u.startsWith('blob:')));
@@ -934,11 +934,11 @@ test('standalone site in a browser', {skip: !chromium && !process.env.CI && 'Pla
         }else{
           await page.waitForFunction(n=>document.querySelectorAll('#all-pieces .bk-swarm .bk-strips .dots button').length===n,expected.ranked);
         }
-        await page.locator('#all-pieces [data-pv=table]').click();
+        await page.locator('#all-pieces button[data-pv=table]').click();
         await page.waitForFunction(()=>document.querySelector('#all-pieces th[data-field=gPower]').getAttribute('aria-sort')==='descending');
         await page.locator('#all-pieces [data-metric=value]').click();
         await page.waitForFunction(()=>document.querySelector('#all-pieces th[data-field=value]').getAttribute('aria-sort')==='descending');
-        await page.locator('#all-pieces [data-pv=tiers]').click();
+        await page.locator('#all-pieces button[data-pv=tiers]').click();
         await page.locator('[data-metric-scope=showcase] [data-metric=power]').click();
         await page.locator('#attribute-champions .bk-champs .bk-champ .pr').first().waitFor();
         assert.match(await page.locator('#attribute-champions .bk-champs .bk-champ .pr').first().textContent(),/\d+G\*?$/);
