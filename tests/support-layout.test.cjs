@@ -43,3 +43,14 @@ const l=layout(groups,840);
 assert.ok(l.height<=500,'height '+l.height);
 assert.equal(l.tiles.reduce((n,t)=>n+t.nodes.length,0),rows.length);
 });
+
+test('Support layout can size the same original rows by a different metric',()=>{
+ const rs=[{id:'a',value:50,bonus:50},{id:'b',value:5,bonus:250},{id:'c',value:5,bonus:null}];
+ const gs=[{key:'A',rs}];
+ const price=layout(gs,840).tiles[0].nodes,power=layout(gs,840,{metric:r=>r.bonus}).tiles[0].nodes;
+ const rad=(ns,id)=>ns.find(n=>n.row.id===id).r;
+ assert.ok(rad(price,'a')>rad(price,'b'));
+ assert.ok(rad(power,'b')>rad(power,'a'));
+ assert.ok(rad(power,'c')>0);
+ assert.ok(power.every(n=>rs.includes(n.row)));
+});

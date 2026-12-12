@@ -20,3 +20,11 @@ test('metric binding never writes defaults on mount, including after backup rest
  stored.delete('bk-inventory-metric');stored.set('bk-pview','power');M.bind('inventory',()=>{});assert.equal(M.get('inventory'),'power');assert.deepEqual(writes,[]);
  }finally{global.document=oldDoc;global.localStorage=oldStore;M.set('inventory','value');}
 });
+
+test('Support bonus tiers use their own scale and separate Traps from missing markings',()=>{
+ for(const [v,k] of [['0','F'],['49','F'],['50','D'],['100','C'],['150','B'],['200','A'],['250','S'],['','U'],['80+20','U']]){
+  assert.equal(M.supportTier({type:'Battle Gear',gPowerText:v}),k,v);
+ }
+ assert.equal(M.supportTier({type:'Trap'}),'N');
+ assert.equal(M.supportTier({type:'Battle Gear',name:'JetKor',accent:'Copper'}),'D');
+});
